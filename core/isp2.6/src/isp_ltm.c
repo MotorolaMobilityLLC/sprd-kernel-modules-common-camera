@@ -846,6 +846,7 @@ static int ispltm_pipe_proc(void *handle, void *param)
 		ispltm_sync_config_get(ctx, &ctx->hists);
 		pre_fid = atomic_read(&sync->pre_fid);
 		ctx->map.bypass = sync->pre_hist_bypass;
+		ctx->hists.bypass = 1;
 		pr_debug("LTM capture ctx_id %d, map %d\n", ctx->ctx_id, ctx->map.bypass);
 		if (!ctx->map.bypass) {
 			while (ctx->fid > pre_fid) {
@@ -883,6 +884,16 @@ static int ispltm_pipe_proc(void *handle, void *param)
 					ret = -1;
 					break;
 				}
+			}
+			/*
+			* Capture size ratio must be same as preview size ratio
+			* Because Capture Stats depend on Preview Stats
+			* Transform (A/B != C/D) to (A*D != B*C)
+			*/
+			if ((sync->pre_frame_w * ctx->frame_height) != (sync->pre_frame_h * ctx->frame_width)) {
+				pr_err("fail to match prv size with cap size\n");
+				ctx->map.bypass = 1;
+				ret = -1;
 			}
 		}
 
