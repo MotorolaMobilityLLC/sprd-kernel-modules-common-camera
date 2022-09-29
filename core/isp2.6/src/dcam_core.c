@@ -598,7 +598,8 @@ static int dcamcore_statis_buffer_unmap(struct dcam_sw_context *pctx)
 				stats_type, j, mfd, ion_buf->offset[0]);
 			if (ion_buf->mapping_state & CAM_BUF_MAPPING_KERNEL)
 				cam_buf_kunmap(ion_buf);
-			cam_buf_iommu_unmap(ion_buf);
+			if (ion_buf->mapping_state & CAM_BUF_MAPPING_DEV)
+				cam_buf_iommu_unmap(ion_buf);
 			cam_buf_ionbuf_put(ion_buf);
 			memset(ion_buf->iova, 0, sizeof(ion_buf->iova));
 			memset(ion_buf->addr_k, 0, sizeof(ion_buf->addr_k));
@@ -2001,7 +2002,11 @@ static int dcamcore_dev_start(void *dcam_handle, int online)
 	}
 
 	if (pctx->is_4in1 == 0)
-		dcam_init_lsc(pm, 1);
+		ret = dcam_init_lsc(pm, 1);
+	if (ret < 0) {
+		pr_err("fail to init lsc\n");
+		return ret;
+	}
 
 	if (pctx->slw_type == DCAM_SLW_FMCU)
 		ret = dcam_path_fmcu_slw_queue_set(pctx);
@@ -2073,7 +2078,7 @@ static int dcamcore_dev_stop(void *dcam_handle, enum dcam_stop_cmd pause)
 		dcam_int_tracker_reset(hw_ctx_id);
 	}
 
-	if (!pctx->offline && pause != DCAM_DEV_ERR) {
+	if (!pctx->offline && pause != DCAM_DEV_ERR && !pctx->virtualsensor) {
 		dcamcore_thread_stop(&pctx->dcam_interruption_proc_thrd);
 		cam_queue_clear(&pctx->interruption_sts_queue, struct camera_interrupt, list);
 	}
@@ -2491,7 +2496,7 @@ static int dcamcore_context_put(void *dcam_handle, int ctx_id)
 		cam_queue_clear(&pctx->proc_queue, struct camera_frame, list);
 		cam_queue_clear(&pctx->fullpath_mv_queue, struct camera_frame, list);
 		cam_queue_clear(&pctx->binpath_mv_queue, struct camera_frame, list);
-		if (pctx->offline) {
+		if (pctx->offline || pctx->virtualsensor) {
 			dcamcore_thread_stop(&pctx->dcam_interruption_proc_thrd);
 			cam_queue_clear(&pctx->interruption_sts_queue, struct camera_interrupt, list);
 		}
@@ -2549,6 +2554,7 @@ static int dcamcore_scene_fdrl_get(uint32_t prj_id,
 		}
 		break;
 	case QOGIRN6pro:
+	case QOGIRN6L:
 		if (out->raw_alg_type == RAW_ALG_MFNR) {
 			out->start_ctrl = DCAM_START_CTRL_EN;
 			out->callback_ctrl = DCAM_CALLBACK_CTRL_USER;
@@ -2599,6 +2605,7 @@ static int dcamcore_scene_fdrh_get(uint32_t prj_id,
 		}
 		break;
 	case QOGIRN6pro:
+	case QOGIRN6L:
 		if (out->raw_alg_type == RAW_ALG_FDR_V1) {
 			out->start_ctrl = DCAM_START_CTRL_EN;
 			out->callback_ctrl = DCAM_CALLBACK_CTRL_ISP;

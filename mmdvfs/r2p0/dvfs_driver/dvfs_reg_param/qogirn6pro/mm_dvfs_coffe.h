@@ -20,7 +20,7 @@
 #define CPP_FREQ_UPD_HDSK_EN 1
 #define CPP_GFREE_WAIT_DELAY 308
 #define CPP_SW_TRIG_EN   0
-#define CPP_WORK_INDEX_DEF 3
+#define CPP_WORK_INDEX_DEF 4
 #define CPP_IDLE_INDEX_DEF 0
 #define CPP_DFS_EN 1
 

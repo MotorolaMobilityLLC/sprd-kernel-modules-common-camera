@@ -26,6 +26,7 @@ extern struct cam_hw_info sharkl5_hw_info;
 extern struct cam_hw_info sharkl5pro_hw_info;
 extern struct cam_hw_info qogirl6_hw_info;
 extern struct cam_hw_info qogirn6pro_hw_info;
+extern struct cam_hw_info qogirn6l_hw_info;
 
 typedef int (*hw_ioctl_fun)(void *handle, void *arg);
 typedef int (*isp_k_blk_func)(void *handle);
@@ -41,6 +42,7 @@ enum cam_prj_id {
 	SHARKL5pro,
 	QOGIRN6pro,
 	QOGIRL6,
+	QOGIRN6L,
 	PROJECT_MAX
 };
 
@@ -202,6 +204,7 @@ enum dcam_hw_cfg_cmd {
 	DCAM_HW_DISCONECT_CSI,
 	DCAM_HW_CONECT_CSI,
 	DCAM_HW_FORCE_EN_CSI,
+	DCAM_HW_FETCH_STATUS_GET,
 	DCAM_HW_CFG_HIST_ROI_UPDATE,
 	DCAM_HW_CFG_STORE_ADDR,
 	DCAM_HW_CFG_FMCU_CMD,

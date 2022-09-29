@@ -2681,6 +2681,7 @@ static int ispcore_postproc_irq(void *handle)
 						(int)pframe->buf.size[j], (int)path->reserve_buf_size[j]);
 				}
 			}
+			cam_buf_iommu_unmap(&pframe->buf);
 			pctx->isp_cb_func(ISP_CB_RET_DST_BUF, pframe, pctx->cb_priv_data);
 		}
 	}
@@ -2955,7 +2956,7 @@ static int ispcore_frame_proc(void *isp_handle, void *param, int ctx_id)
 			if (++(pctx->slw_frm_cnt) < pctx->uinfo.slowmotion_count)
 				return ret;
 		} else {
-			if(dev->isp_hw->prj_id == QOGIRN6pro || stream_ctrl_cnt == 0)
+			if(dev->isp_hw->prj_id == QOGIRN6pro || stream_ctrl_cnt == 0 || dev->isp_hw->prj_id == QOGIRN6L)
 				ispcore_stream_state_get(pctx);
 		}
 		if (atomic_read(&pctx->user_cnt) > 0)
@@ -3195,8 +3196,6 @@ static int ispcore_path_cfg(void *isp_handle,
 	case ISP_PATH_RETURN_OUTPUT_BUF:
 		pframe = (struct camera_frame *)param;
 		pframe->priv_data = path;
-		if (pframe->buf.mapping_state & CAM_BUF_MAPPING_DEV)
-			cam_buf_iommu_unmap(&pframe->buf);
 		ret = cam_queue_enqueue_front(&path->out_buf_queue, &pframe->list);
 		break;
 	case ISP_PATH_CFG_PYR_DEC_BUF:
@@ -4041,6 +4040,8 @@ static int ispcore_context_put(void *isp_handle, int ctx_id)
 			udelay(500);
 		};
 
+		if (pctx->isp_receive_param)
+			cam_queue_recycle_blk_param(&pctx->param_share_queue, pctx->isp_receive_param);
 		pr_debug("isp%d, share q cnt %d, buf q cnt %d\n",
 			pctx->ctx_id, cam_queue_cnt_get(&pctx->param_share_queue), cam_queue_cnt_get(&pctx->param_buf_queue));
 		mutex_lock(&pctx->blkpm_q_lock);
@@ -4366,7 +4367,9 @@ dec_err:
 	}
 err_init:
 	hw->isp_ioctl(hw, ISP_HW_CFG_STOP, NULL);
+	atomic_set(&dev->pd_clk_rdy, 0);
 	isp_drv_hw_deinit(dev);
+	mutex_destroy(&dev->path_mutex);
 	atomic_dec(&dev->enable);
 	pr_err("fail to open isp dev!\n");
 	return ret;
@@ -4385,21 +4388,20 @@ static int ispcore_dev_close(void *isp_handle)
 
 	dev = (struct isp_pipe_dev *)isp_handle;
 	hw = dev->isp_hw;
-	if (atomic_dec_return(&dev->enable) == 0) {
+	if (atomic_dec_return(&dev->enable) == 0 && atomic_read(&dev->pd_clk_rdy)) {
 		ret = hw->isp_ioctl(hw, ISP_HW_CFG_STOP, NULL);
 		ret = ispcore_context_deinit(dev);
-		mutex_destroy(&dev->path_mutex);
 		if (dev->pyr_dec_handle && hw->ip_isp->pyr_dec_support) {
 			isp_pyr_dec_dev_put(dev->pyr_dec_handle);
 			dev->pyr_dec_handle = NULL;
 		}
-		ret = isp_drv_hw_deinit(dev);
 		atomic_set(&dev->pd_clk_rdy, 0);
+		ret = isp_drv_hw_deinit(dev);
+		mutex_destroy(&dev->path_mutex);
 	}
 
 	pr_info("isp dev disable done\n");
 	return ret;
-
 }
 
 static int ispcore_dev_reset(void *isp_handle, void *param)
@@ -4424,7 +4426,7 @@ static int ispcore_dev_reset(void *isp_handle, void *param)
 	hw = (struct cam_hw_info *)param;
 
 	cam_kproperty_get("auto/chipid", chip_type, "-1");
-	if (hw->prj_id == QOGIRN6pro) {
+	if (hw->prj_id == QOGIRN6pro || hw->prj_id == QOGIRN6L) {
 		sprd_iommu_restore(&hw->soc_isp->pdev->dev);
 		return 0;
 	}
@@ -4524,6 +4526,7 @@ static int ispcore_scene_fdr_set(uint32_t prj_id,
 			}
 			break;
 		case QOGIRN6pro:
+		case QOGIRN6L:
 			if (i == 0) {
 				fdr_ctrl->start_ctrl = ISP_START_CTRL_DIS;
 			} else {

@@ -293,6 +293,8 @@ enum {
 	MM_MTX_DATA_CLK,
 	VOTE_MAX_CLK,
 };
+#define DVFS_VERSION_N6P
+
 #define DVFS_REG_RD(reg)       (REG_RD(REGS_MM_DVFS_AHB_BASE+reg))
 #define DVFS_REG_WR(reg, val)  (REG_WR((REGS_MM_DVFS_AHB_BASE+reg), (val)))
 

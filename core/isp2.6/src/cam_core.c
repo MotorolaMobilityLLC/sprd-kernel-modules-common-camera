@@ -311,6 +311,7 @@ struct camera_module {
 	atomic_t state;
 	atomic_t timeout_flag;
 	uint32_t master_flag; /* master cam capture flag */
+	uint32_t compat_flag;
 	struct mutex lock;
 	struct camera_group *grp;
 	uint32_t exit_flag;/*= 1, normal exit, =0, abnormal exit*/
@@ -390,6 +391,7 @@ struct camera_module {
 	uint32_t auto_3dnr;/* 1: enable hw,and alloc buffer before stream on */
 	struct sprd_img_flash_info flash_info;
 	uint32_t flash_skip_fid;
+	uint32_t is_flash_status;
 	uint32_t path_state;
 
 	struct camera_buf pmbuf_array[PARAM_BUF_NUM_MAX];
@@ -742,8 +744,6 @@ static void camcore_empty_frame_put(void *param)
 	frame = (struct camera_frame *)param;
 	module = frame->priv_data;
 
-	if (frame->buf.mapping_state & CAM_BUF_MAPPING_DEV)
-		cam_buf_iommu_unmap(&frame->buf);
 	if (frame->priv_data) {
 		if (!frame->irq_type)
 			kfree(frame->priv_data);
@@ -2692,8 +2692,6 @@ static int camcore_isp_callback(enum isp_cb_type type, void *param, void *priv_d
 		if (atomic_read(&module->state) == CAM_RUNNING) {
 			if (module->cap_status == CAM_CAPTURE_RAWPROC) {
 				pr_info("raw proc return dst frame %px\n", pframe);
-				if (pframe->buf.mapping_state & CAM_BUF_MAPPING_DEV)
-					cam_buf_iommu_unmap(&pframe->buf);
 				cam_buf_ionbuf_put(&pframe->buf);
 				module->cap_status = CAM_CAPTURE_RAWPROC_DONE;
 				pframe->irq_type = CAMERA_IRQ_DONE;
@@ -2740,8 +2738,6 @@ static int camcore_isp_callback(enum isp_cb_type type, void *param, void *priv_d
 			}
 			ret = cam_queue_enqueue(&module->frm_queue, &pframe->list);
 			if (ret) {
-				if (pframe->buf.mapping_state & CAM_BUF_MAPPING_DEV)
-					cam_buf_iommu_unmap(&pframe->buf);
 				cam_buf_ionbuf_put(&pframe->buf);
 				cam_queue_empty_frame_put(pframe);
 			} else {
@@ -2750,8 +2746,6 @@ static int camcore_isp_callback(enum isp_cb_type type, void *param, void *priv_d
 					ch_id, pframe, pframe->evt, pframe->buf.mfd[0]);
 			}
 		} else {
-			if (pframe->buf.mapping_state & CAM_BUF_MAPPING_DEV)
-				cam_buf_iommu_unmap(&pframe->buf);
 			cam_buf_ionbuf_put(&pframe->buf);
 			cam_queue_empty_frame_put(pframe);
 		}
@@ -3064,6 +3058,19 @@ static int camcore_dcam_callback(enum dcam_cb_type type, void *param, void *priv
 			pr_debug("dcam path %d. outdata: %08x %08x %08x %08x\n",
 				channel->dcam_path_id, ptr[0], ptr[1], ptr[2], ptr[3]);
 		}
+
+		if (atomic_read(&module->state) != CAM_RUNNING || module->paused) {
+			pr_info("stream off or paused. put frame %px, state:%d\n", pframe, module->state);
+			if (pframe->buf.type == CAM_BUF_KERNEL) {
+				cam_queue_enqueue(&channel->share_buf_queue, &pframe->list);
+			} else {
+				/* 4in1 or raw buffer is allocate from user */
+				cam_buf_ionbuf_put(&pframe->buf);
+				cam_queue_empty_frame_put(pframe);
+			}
+			return 0;
+		}
+
 		if (channel->ch_id == CAM_CH_CAP && pframe->irq_property != CAM_FRAME_COMMON) {
 			int32_t isp_ctx_id;
 			if (pframe->irq_property == CAM_FRAME_FDRL || pframe->irq_property == CAM_FRAME_RAW_PROC)
@@ -3115,16 +3122,7 @@ static int camcore_dcam_callback(enum dcam_cb_type type, void *param, void *priv
 				isp_ctx_id);
 			return ret;
 		}
-		if (atomic_read(&module->state) != CAM_RUNNING || module->paused) {
-			pr_info("stream off or paused. put frame %px, state:%d\n", pframe, module->state);
-			if (pframe->buf.type == CAM_BUF_KERNEL) {
-				cam_queue_enqueue(&channel->share_buf_queue, &pframe->list);
-			} else {
-				/* 4in1 or raw buffer is allocate from user */
-				cam_buf_ionbuf_put(&pframe->buf);
-				cam_queue_empty_frame_put(pframe);
-			}
-		} else if (channel->ch_id == CAM_CH_RAW) {
+		if (channel->ch_id == CAM_CH_RAW) {
 			/* RAW capture or test_dcam only */
 			if (g_dbg_dump.dump_en == DUMP_PATH_RAW_BIN) {
 				if (module->dump_thrd.thread_task) {
@@ -3556,17 +3554,10 @@ static int camcore_dcam_callback(enum dcam_cb_type type, void *param, void *priv
 		pframe->irq_type = CAMERA_IRQ_STATIS;
 		/* temp: statis/irq share same queue with frame data. */
 		/* todo: separate statis/irq and frame queue. */
+		if ((pframe->irq_property != STATIS_PARAM) && (module->flash_skip_fid != 0))
+			pframe->is_flash_status = module->is_flash_status;
 
-		if ((pframe->irq_property != STATIS_PARAM)
-			&& (module->flash_skip_fid == pframe->fid)
-			&& (module->flash_skip_fid != 0)) {
-			ret = module->dcam_dev_handle->dcam_pipe_ops->ioctl(dcam_sw_ctx,
-						DCAM_IOCTL_CFG_STATIS_BUF_SKIP,
-						pframe);
-
-			return ret;
-		}
-
+		pr_debug("pframe->fid %d is_flash_status %d irq_property %d\n",pframe->fid, pframe->is_flash_status, pframe->irq_property);
 		if (g_dbg_dump.dump_en == DUMP_DCAM_PDAF &&
 			module->dump_base.dump_enqueue != NULL
 			&& pframe->irq_property == STATIS_PDAF) {
@@ -3599,9 +3590,10 @@ static int camcore_dcam_callback(enum dcam_cb_type type, void *param, void *priv
 				(module->flash_info.led1_ctrl && module->flash_info.led1_status < FLASH_STATUS_MAX)) {
 				module->flash_core_handle->flash_core_ops->start_flash(module->flash_core_handle,
 					&module->flash_info.set_param);
-				if (module->flash_info.flash_last_status != module->flash_info.led0_status)
+				if (module->flash_info.flash_last_status != module->flash_info.led0_status) {
 					module->flash_skip_fid = pframe->fid;
-				else
+					module->is_flash_status = module->flash_info.led0_status;
+				} else
 					pr_info("do not need skip");
 				pr_info("skip_fram=%d\n", pframe->fid);
 				module->flash_info.flash_last_status = module->flash_info.led0_status;
@@ -5147,6 +5139,7 @@ static int camcore_aux_dcam_init(struct camera_module *module,
 	uint32_t dcam_path_id, opened = 0, newdcam = 0;
 	struct dcam_pipe_dev *dcam = NULL;
 	struct camera_group *grp = NULL;
+	struct dcam_sw_context *dcam_sw = NULL;
 	struct dcam_sw_context *dcam_aux_sw = NULL;
 	struct dcam_path_cfg_param ch_desc;
 	uint32_t dcam_idx = DCAM_HW_CONTEXT_0;
@@ -5163,6 +5156,7 @@ static int camcore_aux_dcam_init(struct camera_module *module,
 	}
 
 	grp = module->grp;
+	dcam_sw = &module->dcam_dev_handle->sw_ctx[module->cur_sw_ctx_id];
 
 	if (module->paused) {
 		dcam = module->dcam_dev_handle;
@@ -5178,6 +5172,7 @@ static int camcore_aux_dcam_init(struct camera_module *module,
 		return -EFAULT;
 	}
 	dcam_aux_sw = &dcam->sw_ctx[module->offline_cxt_id];
+	dcam_aux_sw->is_raw_alg = dcam_sw->is_raw_alg;
 	module->aux_dcam_dev = dcam;
 	for (; dcam_idx < DCAM_HW_CONTEXT_MAX; dcam_idx++) {
 		if (dcam_idx != module->dcam_idx) {
@@ -5206,7 +5201,7 @@ static int camcore_aux_dcam_init(struct camera_module *module,
 
 get_path:
 	if (grp->hw_info->prj_id == QOGIRL6 || grp->hw_info->prj_id == SHARKL5pro ||
-		grp->hw_info->prj_id == QOGIRN6pro)
+		grp->hw_info->prj_id == QOGIRN6pro || grp->hw_info->prj_id == QOGIRN6L)
 		dcam_path_id = DCAM_PATH_FULL;
 	else
 		dcam_path_id = DCAM_PATH_BIN;
@@ -5524,7 +5519,7 @@ static int camcore_channel_init(struct camera_module *module,
 {
 	int ret = 0;
 	int isp_ctx_id = 0, isp_path_id = 0, dcam_path_id = 0;
-	int slave_path_id = 0;
+	int slave_path_id = 0, bpc_raw_flag = 0;
 	int new_isp_ctx, new_isp_path, new_dcam_path;
 	struct channel_context *channel_prev = NULL;
 	struct channel_context *channel_cap = NULL;
@@ -5664,8 +5659,13 @@ static int camcore_channel_init(struct camera_module *module,
 	dcam_sw_ctx = &module->dcam_dev_handle->sw_ctx[module->cur_sw_ctx_id];
 	if (channel->ch_id == CAM_CH_RAW && module->cam_uinfo.need_dcam_raw && (module->channel[CAM_CH_CAP].enable
 		|| module->channel[CAM_CH_VID].enable)) {
-		dcam_path_id = DCAM_PATH_RAW;
-		dcam_sw_ctx->need_dcam_raw = 1;
+		if (module->grp->hw_info->prj_id == QOGIRN6pro) {
+			module->cam_uinfo.need_dcam_raw = 0;
+			bpc_raw_flag = 1;
+		} else {
+			dcam_path_id = DCAM_PATH_RAW;
+			dcam_sw_ctx->need_dcam_raw = 1;
+		}
 	}
 	pr_info("cam%d, simulator=%d\n", module->idx, module->simulator);
 	if (new_dcam_path) {
@@ -5686,6 +5686,10 @@ static int camcore_channel_init(struct camera_module *module,
 			ch_desc.is_raw = 1;
 			dcam_sw_ctx->is_raw_alg = 1;
 			dcam_sw_ctx->raw_alg_type = module->cam_uinfo.raw_alg_type;
+		}
+		if (bpc_raw_flag) {
+			ch_desc.is_raw = 0;
+			ch_desc.raw_src = BPC_RAW_SRC_SEL;
 		}
 		if (ch_desc.is_raw && module->grp->hw_info->ip_dcam[0]->dcam_raw_path_id == DCAM_PATH_RAW &&
 			!module->raw_callback && (channel->ch_id != CAM_CH_DCAM_VCH))
@@ -5779,10 +5783,10 @@ static int camcore_channel_init(struct camera_module *module,
 		if ((dcam_path_id == DCAM_PATH_RAW) && (format == DCAM_CAP_MODE_YUV))
 			ch_desc.dcam_out_fmt = DCAM_STORE_YUV422;
 
-		pr_debug("ch%d, dcam path%d, cap fmt%d, is raw %d, slice mode %d, dcam out format 0x%lx, bits %d, raw fmt %d"
+		pr_debug("ch%d, dcam path%d, cap fmt%d, is raw %d, slice mode %d, dcam out format 0x%lx, bits %d, raw fmt %d raw_src %d"
 			", sensor raw fmt %d, dcam raw fmt %d\n",
 			channel->ch_id, dcam_path_id, format, ch_desc.is_raw, module->cam_uinfo.dcam_slice_mode,
-			ch_desc.dcam_out_fmt, ch_desc.dcam_out_bits, ch_desc.raw_fmt,
+			ch_desc.dcam_out_fmt, ch_desc.dcam_out_bits, ch_desc.raw_fmt, ch_desc.raw_src,
 			channel->ch_uinfo.sensor_raw_fmt, channel->ch_uinfo.dcam_raw_fmt);
 
 		/* auto_3dnr:hw enable, channel->uinfo_3dnr == 1: hw enable */
@@ -6781,7 +6785,7 @@ static int camcore_raw_pre_proc(
 	ch_desc.is_4in1 = module->cam_uinfo.is_4in1;
 	ch_desc.raw_cap = 1;
 	ch_desc.endian.y_endian = ENDIAN_LITTLE;
-	if (hw->prj_id == QOGIRN6pro) {
+	if (hw->prj_id == QOGIRN6pro || hw->prj_id == QOGIRN6L) {
 		ch_desc.dcam_out_bits = module->grp->hw_info->ip_dcam[0]->dcam_output_support[0];
 		ch_desc.dcam_out_fmt = DCAM_STORE_YVU420;
 	} else
@@ -6856,7 +6860,7 @@ static int camcore_raw_pre_proc(
 	memset(&ctx_desc, 0, sizeof(ctx_desc));
 	ctx_desc.pack_bits = ch->ch_uinfo.dcam_raw_fmt;
 	ctx_desc.in_fmt = proc_info->src_format;
-	if (hw->prj_id == QOGIRN6pro) {
+	if (hw->prj_id == QOGIRN6pro || hw->prj_id == QOGIRN6L) {
 		ctx_desc.in_fmt = camcore_format_dcam_translate(ch_desc.dcam_out_fmt);
 		ctx_desc.data_in_bits = ch_desc.dcam_out_bits;
 	}
@@ -7929,7 +7933,7 @@ static int camcore_offline_proc(void *param)
 
 	hw = module->grp->hw_info;
 
-	pr_debug("enter\n");
+	pr_debug("enter is raw alg:%d\n", pctx->is_raw_alg);
 	ret = wait_for_completion_interruptible_timeout(&pctx->frm_done, DCAM_OFFLINE_TIMEOUT);
 	if (ret <= 0) {
 		pr_err("fail to wait dcam context %d.\n", pctx->sw_ctx_id);
@@ -7958,7 +7962,7 @@ static int camcore_offline_proc(void *param)
 			return -1;
 		}
 	}
-	pr_debug("bind  hw context %d\n", pctx->hw_ctx_id);
+	pr_debug("bind hw context %d\n", pctx->hw_ctx_id);
 
 	if (pctx->dcam_slice_mode == CAM_OFFLINE_SLICE_SW) {
 		ret = dcam_core_offline_slices_sw_start(pctx);
@@ -8247,10 +8251,6 @@ static long camcore_ioctl(struct file *file, unsigned int cmd,
 	struct camera_module *module = NULL;
 	struct cam_ioctl_cmd *ioctl_cmd_p = NULL;
 	int nr = _IOC_NR(cmd);
-	void __user *data32 = compat_ptr(arg);
-
-	if (!file->f_op || !file->f_op->unlocked_ioctl)
-		return -ENOTTY;
 
 	pr_debug("cam ioctl, cmd:0x%x, cmdnum %d\n", cmd, nr);
 
@@ -8263,11 +8263,6 @@ static long camcore_ioctl(struct file *file, unsigned int cmd,
 	if (unlikely(!(nr >= 0 && nr < ARRAY_SIZE(ioctl_cmds_table)))) {
 		pr_info("invalid cmd: 0x%xn", cmd);
 		return -EINVAL;
-	}
-
-	if (cmd == COMPAT_SPRD_ISP_IO_CFG_PARAM) {
-		cmd = SPRD_ISP_IO_CFG_PARAM;
-		nr = _IOC_NR(cmd);
 	}
 
 	ioctl_cmd_p = &ioctl_cmds_table[nr];
@@ -8291,7 +8286,7 @@ static long camcore_ioctl(struct file *file, unsigned int cmd,
 	}
 	down_read(&module->grp->switch_recovery_lock);
 	if (cmd == SPRD_IMG_IO_SET_KEY || module->private_key == 1) {
-		ret = ioctl_cmd_p->cmd_proc(module, (unsigned long)data32);
+		ret = ioctl_cmd_p->cmd_proc(module, arg);
 		if (ret) {
 			pr_debug("fail to ioctl cmd:%x, nr:%d, func %ps\n",
 				cmd, nr, ioctl_cmd_p->cmd_proc);
@@ -8309,6 +8304,40 @@ exit:
 
 	return ret;
 }
+
+#ifdef CONFIG_COMPAT
+static long camcore_ioctl_compat(struct file *file,
+	unsigned int cmd, unsigned long arg)
+{
+
+	long ret = 0L;
+	struct camera_module *module = NULL;
+	void __user *data32 = compat_ptr(arg);
+
+	if (!file->f_op || !file->f_op->unlocked_ioctl)
+		return -ENOTTY;
+
+	module = (struct camera_module *)file->private_data;
+	if (!module) {
+		pr_err("fail to get valid input ptr\n");
+		return -EFAULT;
+	}
+
+	module->compat_flag = 1;
+	pr_debug("cmd [0x%x][%d]\n", cmd, _IOC_NR(cmd));
+
+	switch (cmd) {
+	case COMPAT_SPRD_ISP_IO_CFG_PARAM:
+		ret = file->f_op->unlocked_ioctl(file, SPRD_ISP_IO_CFG_PARAM,
+			(unsigned long)data32);
+		break;
+	default:
+		ret = file->f_op->unlocked_ioctl(file, cmd, (unsigned long)data32);
+		break;
+	}
+	return ret;
+}
+#endif
 
 static int camcore_recovery_proc(void *param)
 {
@@ -8483,8 +8512,6 @@ rewait:
 				|| (pframe->irq_type == CAMERA_IRQ_PRE_FDR)
 				|| (pframe->irq_type == CAMERA_IRQ_RAW_IMG)
 				|| (pframe->irq_type == CAMERA_IRQ_RAW_BPC_IMG)) {
-				if (pframe->buf.mapping_state & CAM_BUF_MAPPING_DEV)
-					cam_buf_iommu_unmap(&pframe->buf);
 				cam_buf_ionbuf_put(&pframe->buf);
 				pchannel = &module->channel[pframe->channel_id];
 				if (pframe->buf.mfd[0] == pchannel->reserved_buf_fd) {
@@ -8505,6 +8532,7 @@ rewait:
 			read_op.parm.frame.height = pframe->height;
 			read_op.parm.frame.real_index = pframe->fid;
 			read_op.parm.frame.frame_id = pframe->fid;
+			read_op.parm.frame.is_flash_status = pframe->is_flash_status;
 			/*
 			 * read_op.parm.frame.sec = pframe->time.tv_sec;
 			 * read_op.parm.frame.usec = pframe->time.tv_usec;
@@ -8774,20 +8802,6 @@ static int camcore_open(struct inode *node, struct file *file)
 		/* should check all needed interface here. */
 		spin_lock_irqsave(&grp->module_lock, flag);
 
-		if (grp->hw_info && grp->hw_info->soc_dcam->pdev)
-			ret = cam_buf_iommudev_reg(
-				&grp->hw_info->soc_dcam->pdev->dev,
-				CAM_IOMMUDEV_DCAM);
-
-		if (grp->hw_info && grp->hw_info->soc_dcam_lite && grp->hw_info->soc_dcam_lite->pdev)
-			ret = cam_buf_iommudev_reg(
-				&grp->hw_info->soc_dcam_lite->pdev->dev,
-				CAM_IOMMUDEV_DCAM_LITE);
-
-		if (grp->hw_info && grp->hw_info->soc_isp->pdev)
-			ret = cam_buf_iommudev_reg(
-				&grp->hw_info->soc_isp->pdev->dev,
-				CAM_IOMMUDEV_ISP);
 		rwlock_init(&grp->hw_info->soc_dcam->cam_ahb_lock);
 		g_empty_frm_q = &grp->empty_frm_q;
 		cam_queue_init(g_empty_frm_q, CAM_EMP_Q_LEN_MAX,
@@ -8940,10 +8954,6 @@ static int camcore_release(struct inode *node, struct file *file)
 
 	if (atomic_dec_return(&group->camera_opened) == 0) {
 		spin_lock_irqsave(&group->module_lock, flag);
-
-		cam_buf_iommudev_unreg(CAM_IOMMUDEV_DCAM);
-		cam_buf_iommudev_unreg(CAM_IOMMUDEV_DCAM_LITE);
-		cam_buf_iommudev_unreg(CAM_IOMMUDEV_ISP);
 		if (group->mul_share_pyr_rec_buf) {
 			camcore_k_frame_put(group->mul_share_pyr_rec_buf);
 			group->mul_share_pyr_rec_buf = NULL;
@@ -8991,7 +9001,7 @@ static const struct file_operations image_fops = {
 	.open = camcore_open,
 	.unlocked_ioctl = camcore_ioctl,
 #ifdef CONFIG_COMPAT
-	.compat_ioctl = camcore_ioctl,
+	.compat_ioctl = camcore_ioctl_compat,
 #endif
 	.release = camcore_release,
 	.read = camcore_read,
@@ -9064,6 +9074,20 @@ static int camcore_probe(struct platform_device *pdev)
 		goto probe_pw_fail;
 	}
 
+	if (group->hw_info && group->hw_info->soc_dcam->pdev)
+		ret = cam_buf_iommudev_reg(
+			&group->hw_info->soc_dcam->pdev->dev,
+			CAM_IOMMUDEV_DCAM);
+
+	if (group->hw_info && group->hw_info->soc_dcam_lite && group->hw_info->soc_dcam_lite->pdev)
+		ret = cam_buf_iommudev_reg(
+			&group->hw_info->soc_dcam_lite->pdev->dev,
+			CAM_IOMMUDEV_DCAM_LITE);
+
+	if (group->hw_info && group->hw_info->soc_isp->pdev)
+		ret = cam_buf_iommudev_reg(
+			&group->hw_info->soc_isp->pdev->dev,
+			CAM_IOMMUDEV_ISP);
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 	pm_runtime_set_active(&pdev->dev);
 	pm_runtime_enable(&pdev->dev);
@@ -9102,6 +9126,9 @@ static int camcore_remove(struct platform_device *pdev)
 
 	group = image_dev.this_device->platform_data;
 	if (group) {
+		cam_buf_iommudev_unreg(CAM_IOMMUDEV_DCAM);
+		cam_buf_iommudev_unreg(CAM_IOMMUDEV_DCAM_LITE);
+		cam_buf_iommudev_unreg(CAM_IOMMUDEV_ISP);
 		if (group->ca_conn)
 			cam_trusty_disconnect();
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
