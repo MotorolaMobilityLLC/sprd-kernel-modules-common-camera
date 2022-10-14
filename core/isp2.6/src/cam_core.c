@@ -1518,6 +1518,11 @@ static int camcore_buffers_alloc_num(struct channel_context *channel,
 	if (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.is_dual)
 		num = 7;
 
+	if (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.is_dual && module->master_flag) /*for dual hdr*/
+		num += 3;
+	if (channel->ch_id == CAM_CH_CAP && !module->cam_uinfo.is_dual && !channel->zsl_buffer_num)
+		num += 3;
+
 	/* 4in1 non-zsl capture for single frame */
 	if ((module->cam_uinfo.is_4in1 || module->cam_uinfo.dcam_slice_mode)
 		&& channel->ch_id == CAM_CH_CAP &&
@@ -3349,8 +3354,7 @@ static int camcore_dcam_callback(enum dcam_cb_type type, void *param, void *priv
 
 				mutex_lock(&grp->dual_deal_lock);
 				if (module->master_flag == 1) {
-					if ((atomic_read(&module->capture_frames_dcam) == 0 && atomic_read(&module->cap_flag) == 1)
-						|| pframe->boot_sensor_time < module->capture_times) {
+					if (pframe->boot_sensor_time < module->capture_times) {
 						pframe = camcore_dual_fifo_queue(module, pframe, channel);
 						mutex_unlock(&grp->dual_deal_lock);
 						if (!pframe)
@@ -3513,6 +3517,11 @@ static int camcore_dcam_callback(enum dcam_cb_type type, void *param, void *priv
 					}
 					pr_info("cam%d cap type[%d] num[%d] frame_id %d\n", module->idx, module->dcam_cap_status, cap_frame, pframe->fid);
 				}
+			} else if (module->dcam_cap_status == DCAM_CAPTURE_START && pframe->boot_sensor_time < module->capture_times) {
+				pr_debug("cam%d cap skip frame type[%d] cap_time[%lld] sof_time[%lld]\n", module->idx, module->dcam_cap_status,
+					module->capture_times, pframe->boot_sensor_time);
+				ret = module->dcam_dev_handle->dcam_pipe_ops->cfg_path(dcam_sw_ctx, DCAM_PATH_CFG_OUTPUT_BUF, channel->dcam_path_id, pframe);
+				return ret;
 			}
 			/* to isp */
 			/* skip first frame for online capture (in case of non-zsl) because lsc abnormal */
@@ -6135,6 +6144,10 @@ static int camcore_mes_proc(void *param)
 	if (wait_for_completion_interruptible(&mes_base->mes_com) == 0) {
 
 		temp_pframe = cam_queue_dequeue(&mes_base->mes_queue,struct camera_frame, list);
+		if (temp_pframe == NULL) {
+			pr_err("fail to get temp_pframe buf\n");
+			return -EFAULT;
+		}
 		channel = &module->channel[temp_pframe->channel_id];
 		if (channel_raw->ch_uinfo.dst_size.w == channel_cap->ch_uinfo.dst_size.w)
 			dump_path = CAM_CH_CAP;
@@ -7596,7 +7609,7 @@ static int camcore_csi_switch_disconnect(struct camera_module *module, uint32_t 
 		path = &sw_ctx->path[j];
 		if (path == NULL)
 			continue;
-		frame = cam_queue_dequeue(&path->result_queue, struct camera_frame, list);
+		frame = cam_queue_del_tail(&path->result_queue, struct camera_frame, list);
 		while (frame) {
 			pr_debug("DCAM%u path%d fid %u\n", sw_ctx->sw_ctx_id, j, frame->fid);
 
@@ -7626,12 +7639,11 @@ static int camcore_csi_switch_disconnect(struct camera_module *module, uint32_t 
 			if (frame->is_reserved)
 				cam_queue_enqueue(&path->reserved_buf_queue, &frame->list);
 			else {
-				cam_queue_enqueue(&path->out_buf_queue, &frame->list);
+				cam_queue_enqueue_front(&path->out_buf_queue, &frame->list);
 				if (path->path_id == DCAM_PATH_FULL)
 					cam_buf_iommu_unmap(&frame->buf);
 			}
-
-			frame = cam_queue_dequeue(&path->result_queue, struct camera_frame, list);
+			frame = cam_queue_del_tail(&path->result_queue, struct camera_frame, list);
 		}
 	}
 
@@ -9154,6 +9166,8 @@ static const struct of_device_id sprd_cam_of_match[] = {
 	{ .compatible = "sprd,qogirl6-cam", .data = &qogirl6_hw_info},
 	#elif defined (PROJ_QOGIRN6PRO)
 	{ .compatible = "sprd,qogirn6pro-cam", .data = &qogirn6pro_hw_info},
+	#elif defined (PROJ_QOGIRN6L)
+	{ .compatible = "sprd,qogirn6l-cam", .data = &qogirn6l_hw_info},
 	#endif
 	{ },
 };
