@@ -2676,7 +2676,7 @@ static int camcore_isp_callback(enum isp_cb_type type, void *param, void *priv_d
 				}
 			} else {
 				if (module->cam_uinfo.need_dcam_raw && (pframe->channel_id == CAM_CH_CAP
-						|| pframe->channel_id == CAM_CH_PRE)) {
+						)) {
 					complete(&module->mes_thrd.thread_com);
 					ret = cam_queue_enqueue(&module->mes_base.mes_queue, &pframe->list);
 					if (ret == 0)
@@ -6153,6 +6153,7 @@ static int camcore_mes_proc(void *param)
 			dump_path = CAM_CH_CAP;
 		else
 			dump_path = CAM_CH_PRE;
+		pr_info("current id %d, width %d, raw width %d\n", temp_pframe->channel_id, temp_pframe->width, channel_raw->ch_uinfo.dst_size.w);
 		if (channel_raw->ch_uinfo.dst_size.w != temp_pframe->width) {
 			if ((channel_raw->ch_uinfo.dst_size.w > temp_pframe->width) && (dump_path == CAM_CH_PRE))
 				pr_debug("pre zoom scene\n");
