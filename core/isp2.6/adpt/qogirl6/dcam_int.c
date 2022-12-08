@@ -211,7 +211,6 @@ static void dcamint_sof_event_dispatch(struct dcam_sw_context *sw_ctx)
 		frame->irq_type = CAMERA_IRQ_DONE;
 		frame->irq_property = IRQ_DCAM_SOF;
 		frame->fid = sw_ctx->base_fid + sw_ctx->frame_index;
-		pr_info("boot_sensor_time:%lld, fid:%d\n", frame->boot_sensor_time, frame->fid);
 		sw_ctx->dcam_cb_func(DCAM_CB_IRQ_EVENT, frame, sw_ctx->cb_priv_data);
 	}
 }
