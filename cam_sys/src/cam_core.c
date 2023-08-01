@@ -1610,7 +1610,7 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 	}
 
 	if (module->cam_uinfo.is_raw_alg) {
-		if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AI_SFNR) {
+		if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) {
 			*pipeline_type = CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2YUV;
 			if (module->cam_uinfo.zsl_num != 0)
 				*pipeline_type = CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2YUV;
@@ -2277,7 +2277,7 @@ static int camcore_shutoff_param_prepare(struct camera_module *module,
 		return 1;
 	}
 
-	if (module->cap_scene == CAPTURE_AI_SFNR && !module->cam_uinfo.param_frame_sync) {
+	if (module->cap_scene == CAPTURE_AINR && !module->cam_uinfo.param_frame_sync) {
 		pipeline_shutoff->node_type = CAM_NODE_TYPE_DCAM_ONLINE;
 		CAM_NODE_SHUTOFF_PARAM_INIT(pipeline_shutoff->node_shutoff);
 		atomic_set(&node_shutoff->outport_shutoff[PORT_FULL_OUT].cap_cnt, shutoff_cnt + 1);
@@ -2473,7 +2473,7 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 				postproc_param->need_cfg_dcam = 1;
 				postproc_param->need_cfg_isp = 1;
 				postproc_param->need_cfg_zoom = 1;
-				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AI_SFNR)
+				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR)
 					postproc_param->isp_node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 				else
 					postproc_param->isp_node_id = ISP_NODE_MODE_CAP_ID;

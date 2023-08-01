@@ -2062,7 +2062,7 @@ uint32_t cam_scene_dcamonline_buffers_alloc_num(void *channel_ptr, void *module_
 		num = 0;
 
 	if (channel->ch_id == CAM_CH_CAP && ((module->cam_uinfo.param_frame_sync ||
-		module->cam_uinfo.alg_type != ALG_TYPE_CAP_AI_SFNR) && module->cam_uinfo.is_raw_alg))
+		module->cam_uinfo.alg_type != ALG_TYPE_CAP_AINR) && module->cam_uinfo.is_raw_alg))
 		num = 0;
 
 	/* extend buffer queue for slow motion */
@@ -2087,14 +2087,14 @@ uint32_t cam_scene_dcamoffline_buffers_alloc_num(void *channel_ptr, void *module
 	module = (struct camera_module *)module_ptr;
 	channel = (struct channel_context *)channel_ptr;
 
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AI_SFNR)
+	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR)
 		num = 0;
 
 	if (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR)
 		num = 5;
 
 	if (channel->ch_id == CAM_CH_CAP && ((module->cam_uinfo.param_frame_sync ||
-		module->cam_uinfo.alg_type != ALG_TYPE_CAP_AI_SFNR) && module->cam_uinfo.is_raw_alg))
+		module->cam_uinfo.alg_type != ALG_TYPE_CAP_AINR) && module->cam_uinfo.is_raw_alg))
 		num = 0;
 
 	if (module->offline_icap_scene && channel->ch_id == CAM_CH_CAP) {

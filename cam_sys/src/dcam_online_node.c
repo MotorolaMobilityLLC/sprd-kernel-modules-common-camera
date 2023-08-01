@@ -1483,7 +1483,7 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &node->port_queue.head, list) {
 		if (atomic_read(&port->user_cnt) > 0) {
-			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AI_SFNR && !node->param_frame_sync)
+			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR && !node->param_frame_sync)
 				atomic_set(&port->is_shutoff, 0);
 
 			patharg.path_id = dcamonline_portid_convert_to_pathid(port->port_id);
@@ -1552,9 +1552,8 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 				}
 			}
 
-			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AI_SFNR && !node->param_frame_sync) {
-				port->port_cfg_cb_func((void *)&frame,
-					DCAM_PORT_BUFFER_CFG_GET, port);
+			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR && !node->param_frame_sync) {
+				port->port_cfg_cb_func((void *)&frame, DCAM_PORT_BUFFER_CFG_GET, port);
 				if (frame)
 					cam_queue_empty_frame_put(frame);
 				CAM_NODE_SHUTOFF_PARAM_INIT(node_shutoff);

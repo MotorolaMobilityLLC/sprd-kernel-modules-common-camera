@@ -23,7 +23,7 @@ extern uint32_t g_dbg_raw2frgb_switch;
 	uint32_t __s = scene;          \
 	(__s == CAPTURE_FDR            \
 	|| __s == CAPTURE_HW3DNR       \
-	|| __s == CAPTURE_AI_SFNR);    \
+	|| __s == CAPTURE_AINR);    \
 })
 
 /* Static Variables Declaration */
@@ -1900,7 +1900,7 @@ static int camioctl_capture_start(struct camera_module *module,
 		if ((module->cap_scene == CAPTURE_SW3DNR ||
 			module->cap_scene == CAPTURE_FDR ||
 			module->cap_scene == CAPTURE_RAWALG ||
-			module->cap_scene == CAPTURE_AI_SFNR ||
+			module->cap_scene == CAPTURE_AINR ||
 			module->cap_scene == CAPTURE_HDR ||
 			module->cap_scene == CAPTURE_FLASH) &&
 			(param.timestamp != 0))
@@ -1953,7 +1953,7 @@ static int camioctl_capture_start(struct camera_module *module,
 	if (module->cam_uinfo.is_4in1 || module->cam_uinfo.dcam_slice_mode || module->cam_uinfo.is_longexp)
 		cap_param.no_need_skip_frame_scene = 1;
 	if ((!module->cam_uinfo.dcam_slice_mode && module->cam_uinfo.zsl_num != 0
-		&& !module->cam_uinfo.is_4in1 && (module->cap_scene != CAPTURE_AI_SFNR)) || module->cam_uinfo.is_dual)
+		&& !module->cam_uinfo.is_4in1 && (module->cap_scene != CAPTURE_AINR)) || module->cam_uinfo.is_dual)
 		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);
 	else
 		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);

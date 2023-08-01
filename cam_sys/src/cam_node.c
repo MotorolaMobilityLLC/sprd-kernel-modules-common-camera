@@ -123,8 +123,17 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				|| (node_type == CAM_NODE_TYPE_DATA_COPY &&
 				node->cap_param.offline_icap_scene)
 				|| cap_param->cap_opt_frame_scene) {
-				pframe->common.link_to = cap_new_link;
-				atomic_dec(&cap_param->cap_cnt);
+				if (cap_param->cap_scene == CAPTURE_AINR) {
+					pr_info("mfd:%d.\n", pframe->common.buf.mfd);
+					if (pframe->common.buf.mfd) {
+						pframe->common.link_to = cap_new_link;
+						atomic_dec(&cap_param->cap_cnt);
+					} else
+						pframe->common.link_to = cap_ori_link;
+				} else {
+					pframe->common.link_to = cap_new_link;
+					atomic_dec(&cap_param->cap_cnt);
+				}
 			} else
 				pframe->common.link_to = cap_ori_link;
 		}
@@ -146,7 +155,7 @@ static void camnode_frame_flag_update(struct cam_node *node, struct cam_frame *p
 {
 	if (node->cap_param.cap_scene == CAPTURE_FDR ||
 		node->cap_param.cap_scene == CAPTURE_HW3DNR ||
-		node->cap_param.cap_scene == CAPTURE_AI_SFNR) {
+		node->cap_param.cap_scene == CAPTURE_AINR) {
 		pframe->common.xtm_conflict.need_ltm_map = 0;
 		pframe->common.xtm_conflict.need_ltm_hist = 0;
 		pframe->common.xtm_conflict.need_gtm_map = 0;
