@@ -156,7 +156,7 @@ static int sprd_flash_ic_open_torch(void *drvd, uint8_t idx)
 		mdelay(5);
 		pull_up_gpio(0);
 		sprd_pin_set_pwm(pwm);
-		pwm_set_config( pwm, 30);
+		pwm_set_config( pwm, 35); //30
 	}
 	__pm_stay_awake(drv_data->pd_wake_lock);
 	return 0;
