@@ -138,6 +138,11 @@ struct isp_xtm_conflict_info {
 	uint32_t gtm_mod_en;
 };
 
+struct isp_xtm_nonzsl_info {
+	uint32_t hist_eb;
+	struct img_size full_size;
+};
+
 struct camera_zoom_frame {
 	struct sprd_img_rect zoom_crop;
 	struct sprd_img_rect total_zoom_crop;
@@ -215,6 +220,7 @@ struct camera_frame {
 	struct img_slice_info slice_info;
 
 	struct sprd_img_ltm_info ltm_info;
+	struct isp_xtm_nonzsl_info nonzsl_xtm;
 };
 
 enum camera_frame_type {
@@ -256,7 +262,6 @@ struct cam_queue_frame_manager {
 	struct cam_frame *frame_array[CAM_EMP_ARRAY_LEN_MAX];
 	struct camera_queue empty_frame_q;
 	spinlock_t frame_lock;
-	struct rw_semaphore check_lock;
 };
 
 #define CAM_QUEUE_LIST_ADD_CHECK(head, _list) ({ \
@@ -279,12 +284,12 @@ struct cam_queue_frame_manager {
 	if (prev->next != entry || next->prev != entry) { \
 		prev->next = next; \
 		next->prev = prev; \
-		prev == LIST_POISON2; \
-		next == LIST_POISON1; \
+		prev = LIST_POISON2; \
+		next = LIST_POISON1; \
 	} \
 	if (next == NULL || prev == NULL) { \
-		prev == LIST_POISON2; \
-		next == LIST_POISON1; \
+		prev = LIST_POISON2; \
+		next = LIST_POISON1; \
 	} \
 	if (prev == LIST_POISON2 || next == LIST_POISON1) \
 		ret = 1; \
@@ -557,8 +562,6 @@ struct cam_queue_frame_manager {
 
 struct cam_frame *cam_queue_dequeue_if(struct camera_queue *q, enum cam_en_status (*filter)(struct cam_frame *, void *), void *data);
 int cam_queue_same_frame_get(struct camera_queue *q0, struct cam_frame **pf0, int64_t t_sec, int64_t t_usec);
-void cam_queue_frame_check_lock(void);
-void cam_queue_frame_check_unlock(void);
 int cam_queue_frame_array_check(uint32_t mode);
 struct cam_frame * cam_queue_empty_blk_param_get(struct camera_queue *q);
 void cam_queue_empty_frame_put(void *pframe);

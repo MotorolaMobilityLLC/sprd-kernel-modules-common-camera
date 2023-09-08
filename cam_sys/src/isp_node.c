@@ -149,14 +149,15 @@ static int ispnode_hw_ts_cal(struct isp_node *inode)
 	return 0;
 }
 
-static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc_type type)
+static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc_type type, void *param)
 {
-	int i = 0, ret = 0;
+	int i = 0, ret = 0, result_queue_cnt = 0;
 	struct isp_port *port = NULL;
 	struct isp_node *inode = NULL;
 	struct isp_pipe_dev *dev = NULL;
 	struct cam_frame *pframe = NULL;
 	struct isp_port_cfg port_cfg = {0};
+	enum cam_en_status *is_reset = NULL;
 
 	dev = (struct isp_pipe_dev *)handle;
 	if (!handle || type >= POSTPROC_MAX) {
@@ -177,6 +178,31 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 
 	switch (type) {
 	case POSTPROC_FRAME_DONE:
+		if (inode->is_fast_stop) {
+			struct isp_port_cfg port_cfg = {0};
+			struct isp_port *port = NULL;
+			if (inode->uinfo.enable_slowmotion == 0) {
+				inode->dev->isp_ops->unbind(inode);
+			}
+			if (inode->is_dual)
+				complete(&dev->frm_done);
+			port_cfg.faststop = &inode->is_fast_stop;
+			port_cfg.faststop_done = inode->fast_stop_done;
+			port_cfg.out_buf_clear = 0;
+			port_cfg.result_queue_ops = CAM_QUEUE_FRONT;
+			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
+				if (atomic_read(&port->user_cnt) > 0 && atomic_read(&port->is_work) > 0) {
+					if (port->type == PORT_TRANSFER_IN) {
+						result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, inode->buf_manager_handle);
+					}
+					port->port_cfg_cb_func(&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
+				}
+			}
+			for (i = 0; i < result_queue_cnt; i++) {
+				complete(&inode->frm_done);
+			}
+			break;
+		}
 		if (inode->uinfo.enable_slowmotion == 0) {
 			inode->dev->isp_ops->unbind(inode);
 			complete(&inode->frm_done);
@@ -184,19 +210,6 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 				complete(&dev->frm_done);
 		}
 
-		if (inode->is_fast_stop) {
-			struct isp_port_cfg port_cfg = {0};
-			struct isp_port *port = NULL;
-			port_cfg.faststop = &inode->is_fast_stop;
-			port_cfg.faststop_done = inode->fast_stop_done;
-			port_cfg.out_buf_clear = 0;
-			port_cfg.result_queue_ops = CAM_QUEUE_FRONT;
-			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
-				if (atomic_read(&port->user_cnt) > 0 && atomic_read(&port->is_work) > 0)
-					port->port_cfg_cb_func(&port_cfg, ISP_PORT_FAST_STOP, port);
-			}
-			break;
-		}
 		ispnode_postproc_frame_return(inode);
 		break;
 	case POSTPROC_SLOWMOTION_FRAMEDONE:
@@ -215,7 +228,6 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		if (unlikely(pframe->common.is_reserved)) {
 			cam_queue_empty_frame_put(pframe);
 		} else {
-			pframe->common.ltm_info.channel_id = inode->ch_id;
 			if (inode->ultra_cap_en)
 				pframe->common.ltm_info.channel_id = CAM_CH_CAP;
 			inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
@@ -246,9 +258,12 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
 		break;
 	case POSTPROC_FRAME_ERROR_DONE:
-		CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
-			port->data_cb_func(CAM_CB_ISP_DEV_ERR, &ret, port->data_cb_handle);
-			break;
+		is_reset = VOID_PTR_TO(param, enum cam_en_status);
+		if (*is_reset) {
+			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
+				port->data_cb_func(CAM_CB_ISP_DEV_ERR, &ret, port->data_cb_handle);
+				break;
+			}
 		}
 		port_cfg.out_buf_clear = 0;
 		port_cfg.result_queue_ops = CAM_QUEUE_TAIL;
@@ -533,9 +548,9 @@ static int ispnode_ltm_frame_process(struct isp_node *inode, struct isp_port_cfg
 	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_HIST_BYPASS, &port_cfg->src_frame->common.xtm_conflict.need_ltm_hist);
 	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_MAP_BYPASS, &port_cfg->src_frame->common.xtm_conflict.need_ltm_map);
 	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_MODE, &inode->pipe_src.mode_ltm);
-	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_FRAME_ID, &port_cfg->src_frame->common.fid);
+	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_FRAME_ID, port_cfg->src_frame);
 	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_SIZE_INFO, &port_cfg->src_crop);
-	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_MAP_BUF, &inode->isp_using_param->ltm_rgb_info.ltm_map);
+	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_MAP_BUF, inode->isp_using_param);
 	ret = rgb_ltm->ltm_ops.pipe_proc(rgb_ltm, &inode->isp_using_param->ltm_rgb_info);
 	if (ret == -1) {
 		inode->pipe_src.mode_ltm = MODE_LTM_OFF;
@@ -953,7 +968,17 @@ static int ispnode_start_proc(void *node)
 		ret = -EFAULT;
 		goto exit;
 	}
-
+	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
+		if (port->type == PORT_TRANSFER_IN && atomic_read(&port->user_cnt) > 0) {
+			result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, inode->buf_manager_handle);
+			if (result_queue_cnt == 0) {
+				if (inode->blk_param_node && inode->blk_param_node->isp_blk.param_block)
+					cam_queue_recycle_blk_param(&inode->param_share_queue, inode->blk_param_node);
+				inode->dev->isp_ops->unbind(inode);
+				return 0;
+			}
+		}
+	}
 	loop = 0;
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (port->type == PORT_TRANSFER_OUT && atomic_read(&port->user_cnt) > 0 && atomic_read(&port->is_work) > 0) {
@@ -1495,7 +1520,6 @@ uint32_t isp_node_config(void *node, enum isp_node_cfg_cmd cmd, void *param)
 		param_frame = cam_queue_empty_blk_param_get(&inode->param_share_queue);
 		if (param_frame) {
 			param_frame->isp_blk.fid = postproc_param->fid;
-
 			/* Temp get param from mw by do offset on base addr, need to discuss
 				param & image buf share set way in offline proc scene. */
 			ret |= copy_from_user((void *)&param_frame->isp_blk.param_block->post_cnr_h_info,
@@ -1579,7 +1603,11 @@ uint32_t isp_node_config(void *node, enum isp_node_cfg_cmd cmd, void *param)
 				}
 
 				if (param_frame) {
-					memcpy(param_frame->isp_blk.param_block, &inode->isp_k_param, sizeof(struct dcam_isp_k_block));
+					if (param_status->blkpm_ptr) {
+						inode->dev->isp_hw->isp_ioctl(param_frame->isp_blk.param_block, ISP_HW_CFG_BLOCKPARAM_CFG, param_status->blkpm_ptr);
+						memcpy(&inode->isp_k_param, param_frame->isp_blk.param_block, sizeof(struct dcam_isp_k_block));
+					} else
+						memcpy(param_frame->isp_blk.param_block, &inode->isp_k_param, sizeof(struct dcam_isp_k_block));
 					param_frame->isp_blk.update = param_status->update;
 					param_frame->isp_blk.fid = param_status->frame_id;
 					ret = CAM_QUEUE_ENQUEUE(&inode->param_buf_queue, &param_frame->list);
@@ -1609,6 +1637,9 @@ uint32_t isp_node_config(void *node, enum isp_node_cfg_cmd cmd, void *param)
 			if (port->type == PORT_TRANSFER_IN && atomic_read(&port->user_cnt) > 0)
 				port->port_cfg_cb_func(&port_cfg, ISP_PORT_FAST_STOP, port);
 		}
+		break;
+	case ISP_NODE_CFG_XTM_EN:
+		*((uint32_t *)param) = !inode->isp_k_param.ltm_rgb_info.ltm_stat.bypass;
 		break;
 	default:
 		pr_err("fail to support vaild cmd:%d\n", cmd);
@@ -1870,7 +1901,7 @@ void *isp_node_get(uint32_t node_id, struct isp_node_desc *param)
 	node->ultra_cap_en = param->ultra_cap_en;
 	*param->node_dev = node;
 
-	pr_info("node id %d cur_ctx_id %d cfg_id %d blkparam_node_num:%d\n", node_id, node->pctx_hw_id, node->cfg_id, param->blkparam_node_num);
+	pr_info("ch id:%d, node id %d cur_ctx_id %d cfg_id %d blkparam_node_num:%d\n", node->ch_id, node_id, node->pctx_hw_id, node->cfg_id, param->blkparam_node_num);
 
 exit:
 	if (param->is_high_fps) {
