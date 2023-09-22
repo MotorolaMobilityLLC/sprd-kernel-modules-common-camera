@@ -34,6 +34,27 @@ static uint32_t ispnode_slice_needed(struct isp_node *node)
 	return 0;
 }
 
+static int ispnode_ltm_hist_done(struct isp_node *inode)
+{
+	struct cam_frame *pframe = NULL;
+	int ret = 0;
+
+	pframe = cam_buf_manager_buf_dequeue(&inode->ltmhist_resultpool, NULL, inode->buf_manager_handle);
+	if (!pframe) {
+		pr_warn("warning: no frame in node[%d] ltmhist_result_queue\n", inode->node_id);
+		ret = -EFAULT;
+		return ret;
+	}
+	if (unlikely(pframe->common.is_reserved)) {
+		cam_queue_empty_frame_put(pframe);
+	} else {
+		if (inode->ultra_cap_en)
+			pframe->common.ltm_info.channel_id = CAM_CH_CAP;
+		inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
+	}
+	return 0;
+}
+
 static int ispnode_postproc_frame_return(struct isp_node *inode)
 {
 	struct isp_port *port = NULL;
@@ -149,13 +170,38 @@ static int ispnode_hw_ts_cal(struct isp_node *inode)
 	return 0;
 }
 
+static int ispnode_hist2_done(struct isp_node *inode, uint32_t hw_idx,struct isp_pipe_dev *dev)
+{
+	struct cam_frame *pframe = NULL;
+	int ret = 0;
+	if (inode->node_id != 0) {
+		ret = -EFAULT;
+		return -1;
+	}
+	pframe = cam_buf_manager_buf_dequeue(&inode->hist2_pool, NULL, inode->buf_manager_handle);
+	if (!pframe) {
+		pr_debug("isp ctx_id[%d] hist2_result_queue unavailable\n", inode->node_id);
+		ret = -EFAULT;
+		return ret;
+	}
+	ret = isp_hwctx_hist2_frame_prepare(pframe, hw_idx, dev);
+	if (ret) {
+		ret = cam_buf_manager_buf_enqueue(&inode->hist2_pool, pframe, NULL, inode->buf_manager_handle);
+		if (ret)
+			pr_err("fail to enqueue hist2 frame\n");
+		return -1;
+	}
+	inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
+
+	return ret;
+}
+
 static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc_type type, void *param)
 {
 	int i = 0, ret = 0, result_queue_cnt = 0;
 	struct isp_port *port = NULL;
 	struct isp_node *inode = NULL;
 	struct isp_pipe_dev *dev = NULL;
-	struct cam_frame *pframe = NULL;
 	struct isp_port_cfg port_cfg = {0};
 	enum cam_en_status *is_reset = NULL;
 
@@ -203,7 +249,11 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 			}
 			break;
 		}
+		if (inode->ltm_hist_enable)
+			ispnode_ltm_hist_done(inode);
 		if (inode->uinfo.enable_slowmotion == 0) {
+			if (dev->hw_ctx[hw_idx].hist_enable)
+				ispnode_hist2_done(inode, hw_idx, dev);
 			inode->dev->isp_ops->unbind(inode);
 			complete(&inode->frm_done);
 			if (inode->is_dual)
@@ -218,44 +268,12 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		for (i = 0; i < inode->uinfo.slowmotion_count - 1; i++)
 			ispnode_postproc_frame_return(inode);
 		break;
-	case POSTPROC_RGB_LTM_HISTS_DONE:
-		pframe = cam_buf_manager_buf_dequeue(&inode->ltmhist_resultpool, NULL, inode->buf_manager_handle);
-		if (!pframe) {
-			pr_warn("warning: no frame in node[%d] ltmhist_result_queue\n", inode->node_id);
-			ret = -EFAULT;
-			goto exit;
-		}
-		if (unlikely(pframe->common.is_reserved)) {
-			cam_queue_empty_frame_put(pframe);
-		} else {
-			if (inode->ultra_cap_en)
-				pframe->common.ltm_info.channel_id = CAM_CH_CAP;
-			inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
-		}
-		break;
 	case POSTPROC_RGB_GTM_HISTS_DONE:
 		ispnode_rgb_gtm_hist_done_process(inode, hw_idx, dev);
 		break;
 	case POSTPROC_HIST_CAL_DONE:
 		/* only use isp hist in preview channel */
-		if (inode->node_id != 0) {
-			ret = -EFAULT;
-			goto exit;
-		}
-		pframe = cam_buf_manager_buf_dequeue(&inode->hist2_pool, NULL, inode->buf_manager_handle);
-		if (!pframe) {
-			pr_debug("isp ctx_id[%d] hist2_result_queue unavailable\n", inode->node_id);
-			ret = -EFAULT;
-			goto exit;
-		}
-		ret = isp_hwctx_hist2_frame_prepare(pframe, hw_idx, dev);
-		if (ret) {
-			ret = cam_buf_manager_buf_enqueue(&inode->hist2_pool, pframe, NULL, inode->buf_manager_handle);
-			if (ret)
-				pr_err("fail to enqueue hist2 frame\n");
-			goto exit;
-		}
-		inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
+		ispnode_hist2_done(inode, hw_idx, dev);
 		break;
 	case POSTPROC_FRAME_ERROR_DONE:
 		is_reset = VOID_PTR_TO(param, enum cam_en_status);
@@ -284,7 +302,7 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 	default:
 		pr_err("fail to get type:%d\n", type);
 	}
-exit:
+
 	inode->in_irq_postproc = 0;
 	return ret;
 }
@@ -311,12 +329,26 @@ static uint32_t ispnode_fid_across_context_get(struct isp_node *inode, enum came
 	return target_fid;
 }
 
-static int ispnode_blkparam_adapt(struct isp_node *inode)
+static int ispnode_hist_roi_update(struct cam_hw_info *hw, uint32_t cfg_id, struct isp_dev_hist2_info *hist2_info)
+{
+	int ret = 0;
+	struct isp_hw_hist_roi hist_arg = {0};
+
+	hist_arg.hist_roi = &hist2_info->hist_roi;
+	hist_arg.bypass = hist2_info->bypass;
+	hist_arg.ctx_id = cfg_id;
+	hw->isp_ioctl(hw, ISP_HW_CFG_UPDATE_HIST_ROI, &hist_arg);
+
+	return ret;
+}
+
+static int ispnode_blkparam_adapt(struct isp_node *inode, struct isp_hw_context *pctx_hw)
 {
 	struct isp_hw_k_blk_func sub_blk_func = {0};
 	struct isp_port_blksize_desc size_desc = {0};
 	struct isp_port *port = NULL;
 	struct isp_k_block_param block_param = {0};
+	struct isp_dev_hist2_info hist2_info = {0};
 
 	size_desc.ch_id = inode->ch_id;
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
@@ -338,7 +370,18 @@ static int ispnode_blkparam_adapt(struct isp_node *inode)
 	inode->isp_using_param->sn_size = size_desc.sn_size;
 	inode->isp_using_param->src_w = size_desc.src_size.w;
 	inode->isp_using_param->src_h = size_desc.src_size.h;
+	if (!inode->isp_using_param->hist2_info.bypass && inode->ch_id != CAM_CH_CAP) {
+		hist2_info.hist_roi.start_x = 0;
+		hist2_info.hist_roi.start_y = 0;
 
+		hist2_info.hist_roi.end_x = pctx_hw->pipe_info.fetch.in_trim.size_x - 1;
+		hist2_info.hist_roi.end_y = pctx_hw->pipe_info.fetch.in_trim.size_y - 1;
+		pctx_hw->hist_enable = 1;
+		hist2_info.bypass = 0;
+	} else {
+		hist2_info.bypass = 1;
+		pctx_hw->hist_enable = 0;
+	}
 	if (inode->ch_id == CAM_CH_CAP && inode->pipe_src.mode_ltm == MODE_LTM_CAP) {
 		inode->isp_k_param.ltm_rgb_info.ltm_stat.bypass = 1;
 		inode->isp_using_param->ltm_rgb_info.ltm_stat.bypass = 1;
@@ -348,6 +391,8 @@ static int ispnode_blkparam_adapt(struct isp_node *inode)
 	block_param.isp_using_param = inode->isp_using_param;
 	pr_debug("ch_id: %d ctx_id:%d size(%d %d) => (%d %d)\n", inode->ch_id, inode->node_id,
 		size_desc.old_width, size_desc.old_height, size_desc.new_width, size_desc.new_height);
+
+	ispnode_hist_roi_update(inode->dev->isp_hw, inode->cfg_id, &hist2_info);
 
 	sub_blk_func.index = ISP_K_BLK_NLM_UPDATE;
 	inode->dev->isp_hw->isp_ioctl(inode->dev->isp_hw, ISP_HW_CFG_K_BLK_FUNC_GET, &sub_blk_func);
@@ -545,8 +590,10 @@ static int ispnode_ltm_frame_process(struct isp_node *inode, struct isp_port_cfg
 	}
 
 	rgb_ltm = (struct isp_ltm_ctx_desc *)inode->rgb_ltm_handle;
-	if (!rgb_ltm)
+	if (!rgb_ltm) {
+		port_cfg->ltm_hist_bypass = 1;
 		return 0;
+	}
 
 	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_HIST_BYPASS, &port_cfg->src_frame->common.xtm_conflict.need_ltm_hist);
 	rgb_ltm->ltm_ops.cfg_param(rgb_ltm, ISP_LTM_CFG_MAP_BYPASS, &port_cfg->src_frame->common.xtm_conflict.need_ltm_map);
@@ -559,7 +606,7 @@ static int ispnode_ltm_frame_process(struct isp_node *inode, struct isp_port_cfg
 		inode->pipe_src.mode_ltm = MODE_LTM_OFF;
 		pr_err("fail to rgb LTM cfg frame, CAM_DISABLE\n");
 	}
-
+	port_cfg->ltm_hist_bypass = rgb_ltm->hists.bypass;
 	return ret;
 }
 
@@ -745,28 +792,6 @@ static uint32_t ispnode_slw_need_vid_num(struct isp_node_uinfo *uinfo)
 	return vid_valid_count;
 }
 
-static int ispnode_hist_roi_update(struct cam_hw_info *hw, uint32_t cfg_id, struct isp_hw_fetch_info *fetch)
-{
-	int ret = 0;
-	struct isp_dev_hist2_info hist2_info = {0};
-	struct isp_hw_hist_roi hist_arg = {0};
-
-	pr_debug("cfg_id %d, hist_roi w[%d] h[%d]\n",
-		cfg_id, fetch->in_trim.size_x, fetch->in_trim.size_y);
-
-	hist2_info.hist_roi.start_x = 0;
-	hist2_info.hist_roi.start_y = 0;
-
-	hist2_info.hist_roi.end_x = fetch->in_trim.size_x - 1;
-	hist2_info.hist_roi.end_y = fetch->in_trim.size_y - 1;
-
-	hist_arg.hist_roi = &hist2_info.hist_roi;
-	hist_arg.ctx_id = cfg_id;
-	hw->isp_ioctl(hw, ISP_HW_CFG_UPDATE_HIST_ROI, &hist_arg);
-
-	return ret;
-}
-
 static void ispnode_3dnr_cap_stream_state_set(struct isp_node *node, struct camera_frame *pframe)
 {
 	struct isp_3dnr_ctx_desc *nr3_ctx = NULL;
@@ -924,9 +949,8 @@ static int ispnode_start_proc(void *node)
 			inode->attach_cam_id, inode->node_type, inode->node_id, inode->cfg_id,
 			port_cfg.src_frame->common.fid, port_cfg.src_frame->common.channel_id,
 			port_cfg.src_frame->common.buf.mfd, port_cfg.src_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
-	ispnode_hist_roi_update(inode->dev->isp_hw, inode->cfg_id, &pctx_hw->pipe_info.fetch);
 	/* update NR param for crop/scaling image */
-	ispnode_blkparam_adapt(inode);
+	ispnode_blkparam_adapt(inode, pctx_hw);
 
 	pctx_hw->isp_k_param = &inode->isp_k_param;
 	pctx_hw->isp_using_param = inode->isp_using_param;
@@ -953,6 +977,7 @@ static int ispnode_start_proc(void *node)
 		slc_cfg.gtm_rgb_eb = inode->pipe_src.gtm_rgb;
 		slc_cfg.rgb_gtm = (struct isp_gtm_ctx_desc *)inode->rgb_gtm_handle;
 		slc_cfg.nr3_ctx = (struct isp_3dnr_ctx_desc *)inode->nr3_handle;
+		slc_cfg.hist2_eb = !inode->isp_using_param->hist2_info.bypass;
 		pctx_hw->rec_handle = inode->rec_handle;
 		pctx_hw->nr3_fbc_fbd = inode->pipe_src.nr3_fbc_fbd;
 		ret = isp_hwctx_slice_fmcu(pctx_hw, &slc_cfg);
@@ -974,7 +999,7 @@ static int ispnode_start_proc(void *node)
 				pr_err("fail to set fmcu slw queue\n");
 		}
 	}
-
+	inode->ltm_hist_enable = !port_cfg.ltm_hist_bypass;
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (port->type == PORT_TRANSFER_IN && atomic_read(&port->user_cnt) > 0) {
 			result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, inode->buf_manager_handle);

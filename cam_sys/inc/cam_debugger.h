@@ -108,6 +108,8 @@ void camdebugger_dcam_reg_read(struct seq_file *s, uint32_t idx);
 
 void camdebugger_zoom_mode_write(struct cam_hw_info *hw, char *name, char *param, uint32_t idx);
 void camdebugger_zoom_mode_read(struct seq_file *s, uint32_t idx);
+void camdebugger_preview_full_size_write(struct cam_hw_info *hw, char *name, char *param, uint32_t idx);
+void camdebugger_preview_full_size_read(struct seq_file *s, uint32_t idx);
 
 void camdebugger_fbc_control_write(struct cam_hw_info *hw, char *name, char *param, uint32_t idx);
 void camdebugger_fbc_control_read(struct seq_file *s, uint32_t idx);

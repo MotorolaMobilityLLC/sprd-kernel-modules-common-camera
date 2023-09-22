@@ -1317,6 +1317,7 @@ static struct isp_cfg_pre_param isp_hw_cfg_param_func_tab[ISP_BLOCK_TOTAL - ISP_
 	[ISP_BLOCK_YNR - ISP_BLOCK_BASE]      = {ISP_BLOCK_YNR,      isp_k_cpy_ynr},
 	[ISP_BLOCK_YRANDOM- ISP_BLOCK_BASE]   = {ISP_BLOCK_YRANDOM,  isp_k_cpy_yrandom},
 	[ISP_BLOCK_3DNR - ISP_BLOCK_BASE]     = {ISP_BLOCK_3DNR,     isp_k_cpy_3dnr},
+	[ISP_BLOCK_HIST2 - ISP_BLOCK_BASE]    = {ISP_BLOCK_HIST2,    isp_k_cpy_hist2},
 };
 
 static int isphw_param_get(void *handle, void *arg)
@@ -1916,6 +1917,62 @@ static int isphw_slice_nofilter(void *handle, void *arg)
 	return 0;
 }
 
+static int isphw_slice_hist2(void *handle, void *arg)
+{
+	struct isp_hw_slice_hist2 *hist2_cfg = NULL;
+	struct slice_hist2_info *slice_hist2 = NULL;
+	uint32_t addr = 0, cmd = 0;
+
+	hist2_cfg = (struct isp_hw_slice_hist2 *)arg;
+	slice_hist2 = hist2_cfg->slice_hist2;
+
+	addr = ISP_GET_REG(ISP_HIST2_PARAM);
+	cmd = ISP_REG_RD(hist2_cfg->idx, ISP_HIST2_PARAM);
+	cmd = (cmd & ~BIT(2)) | ((slice_hist2->memory_clear_dis << 2) & BIT(2));
+	FMCU_PUSH(hist2_cfg->fmcu, addr, cmd);
+
+	addr = ISP_GET_REG(ISP_HIST2_ROI_S0);
+	cmd = ((slice_hist2->slice_roi.start_col & 0xFFFF) << 16) |
+		(slice_hist2->slice_roi.start_row & 0xFFFF);
+	FMCU_PUSH(hist2_cfg->fmcu, addr, cmd);
+
+	addr = ISP_GET_REG(ISP_HIST2_ROI_E0);
+	cmd = ((slice_hist2->slice_roi.end_col & 0xFFFF) << 16) |
+		(slice_hist2->slice_roi.end_row & 0xFFFF);
+	FMCU_PUSH(hist2_cfg->fmcu, addr, cmd);
+
+	addr = ISP_GET_REG(ISP_HIST2_CFG_RDY);
+	cmd = 0x1;
+	FMCU_PUSH(hist2_cfg->fmcu, addr, cmd);
+
+	return 0;
+}
+
+static int isphw_slice_hist2_set(void *handle, void *arg)
+{
+	struct isp_hw_slice_hist2 *hist2_cfg = NULL;
+	struct slice_hist2_info *slice_hist2 = NULL;
+	uint32_t cmd = 0;
+
+	hist2_cfg = (struct isp_hw_slice_hist2 *)arg;
+	slice_hist2 = hist2_cfg->slice_hist2;
+
+	ISP_REG_MWR(hist2_cfg->idx, ISP_HIST2_PARAM, BIT(2), slice_hist2->memory_clear_dis << 2);
+
+	cmd = ((slice_hist2->slice_roi.start_col & 0xFFFF) << 16) |
+		(slice_hist2->slice_roi.start_row & 0xFFFF);
+	ISP_REG_WR(hist2_cfg->idx, ISP_HIST2_ROI_S0, cmd);
+
+	cmd = ((slice_hist2->slice_roi.end_col & 0xFFFF) << 16) |
+		(slice_hist2->slice_roi.end_row & 0xFFFF);
+	ISP_REG_WR(hist2_cfg->idx, ISP_HIST2_ROI_E0, cmd);
+
+	cmd = 0x1;
+	ISP_REG_WR(hist2_cfg->idx, ISP_HIST2_CFG_RDY, cmd);
+
+	return 0;
+}
+
 static int isphw_slice_3dnr_crop(void *handle, void *arg)
 {
 	uint32_t addr = 0, cmd = 0;
@@ -2510,11 +2567,33 @@ static int isphw_hist_roi_update(void *handle, void *arg)
 
 	hist_arg = (struct isp_hw_hist_roi *)arg;
 
+	if (hist_arg->bypass)
+		ISP_REG_MWR(hist_arg->ctx_id, ISP_HIST2_PARAM, BIT_0, 0x1);
 	val = (hist_arg->hist_roi->start_y & 0xFFFF) | ((hist_arg->hist_roi->start_x & 0xFFFF) << 16);
 	ISP_REG_WR(hist_arg->ctx_id, ISP_HIST2_ROI_S0, val);
 
 	val = (hist_arg->hist_roi->end_y & 0xFFFF) | ((hist_arg->hist_roi->end_x & 0xFFFF) << 16);
 	ISP_REG_WR(hist_arg->ctx_id, ISP_HIST2_ROI_E0, val);
+
+	return 0;
+}
+
+static int isphw_hist_value_read(void *handle, void *arg)
+{
+	uint32_t i = 0;
+	uint32_t sum = 0;
+	struct isp_hw_hist_val *hist_val;
+
+	if (!arg) {
+		pr_err("fail to get hw ctx\n");
+		return -1;
+	}
+	hist_val = (struct isp_hw_hist_val *)arg;
+	for (i = 0; i < ISP_HIST_VALUE_SIZE; i++) {
+		hist_val->hist_buf[i] = ISP_HREG_RD(ISP_HIST2_BUF0_ADDR + i * 4);
+		sum += hist_val->hist_buf[i];
+	}
+	hist_val->sum = sum;
 
 	return 0;
 }
@@ -2757,6 +2836,8 @@ static struct hw_io_ctrl_fun isp_ioctl_fun_tab[] = {
 	{ISP_HW_CFG_SLICE_NR_INFO,           isphw_slice_nr_info},
 	{ISP_HW_CFG_SLICE_FMCU_CMD,          isphw_slices_fmcu_cmds},
 	{ISP_HW_CFG_SLICE_NOFILTER,          isphw_slice_nofilter},
+	{ISP_HW_CFG_SLICE_HIST2,             isphw_slice_hist2},
+	{ISP_HW_CFG_SLICE_HIST2_SET,         isphw_slice_hist2_set},
 	{ISP_HW_CFG_SLICE_3DNR_CROP,         isphw_slice_3dnr_crop},
 	{ISP_HW_CFG_SLICE_3DNR_STORE,        isphw_slice_3dnr_store},
 	{ISP_HW_CFG_SLICE_3DNR_MEMCTRL,      isphw_slice_3dnr_memctrl},
@@ -2775,6 +2856,7 @@ static struct hw_io_ctrl_fun isp_ioctl_fun_tab[] = {
 	{ISP_HW_CFG_CMD_READY,               isphw_cfg_cmd_ready},
 	{ISP_HW_CFG_START_ISP,               isphw_isp_start_cfg},
 	{ISP_HW_CFG_UPDATE_HIST_ROI,         isphw_hist_roi_update},
+	{ISP_HW_CFG_HIST_READ_VAL,           isphw_hist_value_read},
 	{ISP_HW_CFG_FETCH_START,             isphw_fetch_start},
 	{ISP_HW_CFG_FMCU_START,              isphw_fmcu_start},
 	{ISP_HW_CFG_YUV_BLOCK_BYPASS,        isphw_yuv_block_bypass},

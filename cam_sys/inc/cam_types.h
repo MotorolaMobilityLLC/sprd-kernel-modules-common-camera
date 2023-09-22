@@ -33,6 +33,7 @@
 #define PYR_DEC_WIDTH_ALIGN             4
 #define PYR_DEC_HEIGHT_ALIGN            2
 #define TIME_SIZE_RATIO                 1000000
+#define ZOOM_FULL_SIZE_WIDTH_LIMIT      3840
 
 #ifdef PERFORMANCE_DEBUG_ON
 #define PERFORMANCE_DEBUG pr_info
@@ -88,6 +89,7 @@ enum cam_en_status {
 /* for global camera control */
 struct cam_global_ctrl {
 	uint32_t dcam_zoom_mode;
+	uint32_t preview_full_size;
 	uint32_t isp_wmode;
 	uint32_t isp_linebuf_len;
 };

@@ -23,7 +23,6 @@
 enum isp_postproc_type {
 	POSTPROC_FRAME_DONE,
 	POSTPROC_SLOWMOTION_FRAMEDONE,
-	POSTPROC_RGB_LTM_HISTS_DONE,
 	POSTPROC_RGB_GTM_HISTS_DONE,
 	POSTPROC_HIST_CAL_DONE,
 	POSTPROC_FRAME_ERROR_DONE,
@@ -57,7 +56,6 @@ struct isp_hw_context {
 	timespec hw_start_ts;
 	void *slice_ctx;
 	void *rec_handle;
-	uint32_t ltm_procslice_cnt;
 	uint32_t is_last_slice;
 	uint32_t valid_slc_num;
 	uint32_t pyr_layer_num;
@@ -68,8 +66,7 @@ struct isp_hw_context {
 	struct completion slice_done;
 	enum isp_work_mode wmode;
 	isp_irq_postproc postproc_func;
-	spinlock_t yhist_read_lock;
-	uint32_t yhist_value[ISP_HIST_VALUE_SIZE + 1]; /* 256+1 */
+	uint32_t hist_enable;
 };
 
 struct isp_start_param {

@@ -170,6 +170,7 @@ struct isp_node {
 	struct cam_buf_pool_id gtmhist_resultpool;
 	struct cam_buf_pool_id ltmhist_outpool;
 	struct cam_buf_pool_id ltmhist_resultpool;
+	enum cam_en_status ltm_hist_enable;
 	struct isp_int_ctxs_com ctxs_com;
 
 	void *rgb_ltm_handle;

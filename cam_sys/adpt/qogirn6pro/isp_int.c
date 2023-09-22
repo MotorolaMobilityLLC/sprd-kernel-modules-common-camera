@@ -348,7 +348,6 @@ isp_int_isr isp_isr_handler[32] = {
 	[ISP_INT_FMCU_LOAD_DONE] = isp_int_common_fmcu_load_done,
 	[ISP_INT_FMCU_SHADOW_DONE] = isp_int_common_fmcu_shadow_done,
 	[ISP_INT_FMCU_STORE_DONE] = isp_int_common_fmcu_store_done,
-	[ISP_INT_RGB_LTMHISTS_DONE] = isp_int_common_rgb_ltm_hists_done,
 };
 
 struct isp_int_ctxs_com isp_int_ctxs[4] = {

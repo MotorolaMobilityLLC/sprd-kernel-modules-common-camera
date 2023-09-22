@@ -657,6 +657,7 @@ static struct dcam_hw_abt dcamhw_ability = {
 	.store_3dnr_fmt[4] = CAM_YUV420_2FRAME_10,
 	.store_3dnr_fmt[5] = CAM_YVU420_2FRAME_10,
 	.dcam_zoom_mode = ZOOM_SCALER,
+	.preview_full_size = CAM_DISABLE,
 	.save_band_for_bigsize = 1,
 	.rgb_gtm_support = CAM_ENABLE,
 	.dcam_block[0] = DCAM_BLOCK_BLC,

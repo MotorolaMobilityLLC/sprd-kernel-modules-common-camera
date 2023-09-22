@@ -109,8 +109,6 @@ static int ispdev_context_init(struct isp_pipe_dev *dev)
 		bind_fmcu = 0;
 		pctx_hw->postproc_func = NULL;
 		init_completion(&pctx_hw->slice_done);
-		spin_lock_init(&pctx_hw->yhist_read_lock);
-		memset(pctx_hw->yhist_value, 0, sizeof(uint32_t) * (ISP_HIST_VALUE_SIZE + 1));
 		if (unlikely(dev->wmode == ISP_AP_MODE)) {
 			/* for AP mode, multi-context is not supported */
 			if (i != ISP_CONTEXT_HW_P0) {

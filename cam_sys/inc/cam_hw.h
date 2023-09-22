@@ -234,15 +234,18 @@ enum isp_hw_cfg_cmd {
 	ISP_HW_CFG_FBD_SLICE_SET,
 	ISP_HW_CFG_FBD_ADDR_SET,
 	ISP_HW_CFG_LTM_SLICE_SET,
+	ISP_HW_CFG_LTM_SLICE,
 	ISP_HW_CFG_NR3_FBC_SLICE_SET,
 	ISP_HW_CFG_NR3_FBD_SLICE_SET,
 	ISP_HW_CFG_SLW_FMCU_CMDS,
 	ISP_HW_CFG_FMCU_CFG,
 	ISP_HW_CFG_SLICE_FETCH,
+	ISP_HW_CFG_SLICE_HIST2_SET,
 	ISP_HW_CFG_SLICE_NR_INFO,
 	ISP_HW_CFG_SLICE_FMCU_CMD,
 	ISP_HW_CFG_SLICE_FMCU_PYR_REC_CMD,
 	ISP_HW_CFG_SLICE_NOFILTER,
+	ISP_HW_CFG_SLICE_HIST2,
 	ISP_HW_CFG_SLICE_3DNR_CROP,
 	ISP_HW_CFG_SLICE_3DNR_STORE,
 	ISP_HW_CFG_SLICE_3DNR_MEMCTRL,
@@ -261,6 +264,7 @@ enum isp_hw_cfg_cmd {
 	ISP_HW_CFG_CMD_READY,
 	ISP_HW_CFG_START_ISP,
 	ISP_HW_CFG_UPDATE_HIST_ROI,
+	ISP_HW_CFG_HIST_READ_VAL,
 	ISP_HW_CFG_FETCH_START,
 	ISP_HW_CFG_FMCU_START,
 	ISP_HW_CFG_YUV_BLOCK_BYPASS,
@@ -504,7 +508,13 @@ struct isp_hw_path_scaler {
 
 struct isp_hw_hist_roi {
 	uint32_t ctx_id;
+	uint32_t bypass;
 	struct isp_coord *hist_roi;
+};
+
+struct isp_hw_hist_val {
+	uint32_t *hist_buf;
+	uint32_t sum;
 };
 
 struct isp_hw_cfg_map {
@@ -546,6 +556,12 @@ struct isp_hw_slice_3dnr_crop {
 struct isp_hw_slice_nofilter {
 	struct slice_noisefilter_info *noisefilter_info;
 	struct isp_fmcu_ctx_desc *fmcu;
+};
+
+struct isp_hw_slice_hist2 {
+	struct isp_fmcu_ctx_desc *fmcu;
+	struct slice_hist2_info *slice_hist2;
+	uint32_t idx;
 };
 
 struct dcam_hw_fetch_block {
@@ -897,6 +913,7 @@ struct isp_hw_nr3_fbc_slice {
 };
 
 struct isp_hw_ltm_slice {
+	uint32_t idx;
 	struct isp_fmcu_ctx_desc *fmcu_handle;
 	struct slice_ltm_map_info *map;
 	struct slice_ltm_hist_info *hist;
@@ -1311,6 +1328,7 @@ struct dcam_hw_abt {
 	uint32_t store_pyr_fmt;
 	uint32_t store_3dnr_fmt[CAM_FORMAT_MAX];
 	uint32_t dcam_zoom_mode;
+	enum cam_en_status preview_full_size;
 	uint32_t save_band_for_bigsize;
 	enum dcam_output_strategy output_strategy;
 	uint32_t dcam_block[ISP_BLOCK_TOTAL];

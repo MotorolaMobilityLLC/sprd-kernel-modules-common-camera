@@ -75,6 +75,7 @@ struct isp_port_cfg {
 	struct cam_frame *src_frame;
 	struct cam_frame *superzoom_frame;
 	struct isp_ltm_ctx_desc *rgb_ltm;
+	uint32_t ltm_hist_bypass;
 	struct isp_pipe_info *pipe_info;
 	enum sprd_cam_sec_mode sec_mode;
 	struct isp_hw_slw_fmcu_cmds *slw;

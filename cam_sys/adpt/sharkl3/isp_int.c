@@ -48,26 +48,6 @@ static const uint32_t isp_irq_process[] = {
 	ISP_INT_ISP_ALL_DONE,
 };
 
-static void ispint_hist_value_read(struct isp_hw_context *hw_ctx)
-{
-	uint32_t i = 0;
-	uint32_t sum = 0;
-	unsigned long flag = 0;
-
-	if (!hw_ctx) {
-		pr_err("fail to get hw ctx\n");
-		return;
-	}
-
-	spin_lock_irqsave(&hw_ctx->yhist_read_lock, flag);
-	for (i = 0; i < ISP_HIST_VALUE_SIZE; i++) {
-		hw_ctx->yhist_value[i] = ISP_HREG_RD(ISP_HIST_BUF0_CH0 + i * 4);
-		sum += hw_ctx->yhist_value[i];
-	}
-	hw_ctx->yhist_value[i] = sum;
-	spin_unlock_irqrestore(&hw_ctx->yhist_read_lock, flag);
-}
-
 static void ispint_hist_cal_done(enum isp_context_hw_id hw_idx, void *isp_handle)
 {
 	struct isp_pipe_dev *dev = NULL;
@@ -75,8 +55,6 @@ static void ispint_hist_cal_done(enum isp_context_hw_id hw_idx, void *isp_handle
 
 	dev = (struct isp_pipe_dev *)isp_handle;
 	pctx_hw = &dev->hw_ctx[hw_idx];
-	ispint_hist_value_read(pctx_hw);
-
 	if (pctx_hw->postproc_func)
 		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_HIST_CAL_DONE, NULL);
 	return;

@@ -384,7 +384,6 @@ static int ispltm_histo_config_gen(struct isp_ltm_ctx_desc *ctx, struct isp_ltm_
 	hists->addr = ltm_hist_frame->common.buf.iova[0];
 	hists->pitch = param->tile_num_x - 1;
 	hists->wr_num = param->tile_num_x * 16;
-
 	ret = cam_buf_manager_buf_enqueue(ctx->hist_resultpool, ltm_hist_frame, NULL, ctx->buf_manager_handle);
 	if (ret) {
 		pr_err("fail to set ltmhist out buffer to result pool\n");
