@@ -80,60 +80,6 @@ static void dcamonline_nr3_store_addr(struct dcam_online_node *node)
 	}
 }
 
-static int dcamonline_gtm_ltm_bypass_cfg(struct dcam_online_node *node, struct isp_io_param *io_param)
-{
-	int ret = 0;
-	uint32_t for_capture = 0, for_fdr = 0;
-	struct cam_frame *frame = NULL;
-	struct isp_dev_ltm_bypass ltm_bypass_info = {0};
-	struct dcam_dev_raw_gtm_bypass gtm_bypass_info = {0};
-	struct dcam_online_port *port = NULL;
-
-	if ((io_param->scene_id == PM_SCENE_OFFLINE_CAP) ||
-		(io_param->scene_id == PM_SCENE_OFFLINE_BPC) ||
-		(io_param->scene_id == PM_SCENE_SFNR))
-		for_fdr = 1;
-
-	for_capture = (io_param->scene_id == PM_SCENE_CAP ? 1 : 0) | for_fdr;
-
-	if (io_param->sub_block == ISP_BLOCK_RGB_LTM)
-		ret = copy_from_user((void *)(&ltm_bypass_info), io_param->property_param, sizeof(struct isp_dev_ltm_bypass));
-	else
-		ret = copy_from_user((void *)(&gtm_bypass_info), io_param->property_param, sizeof(struct dcam_dev_raw_gtm_bypass));
-	if (ret) {
-		pr_err("fail to copy, ret= %d\n", ret);
-		return -EPERM;
-	}
-
-	if (for_capture)
-		port = dcam_online_node_port_get(node, PORT_FULL_OUT);
-	else
-		port = dcam_online_node_port_get(node, PORT_BIN_OUT);
-
-	if (port)
-		port->port_cfg_cb_func((void *)&frame, DCAM_PORT_NEXT_FRM_BUF_GET, port);
-	else
-		pr_warn("warning: gtm or ltm port is null.\n");
-
-	if (frame) {
-		if (io_param->sub_block == ISP_BLOCK_RGB_LTM) {
-			frame->common.xtm_conflict.need_ltm_hist = !ltm_bypass_info.ltm_hist_stat_bypass;
-			frame->common.xtm_conflict.need_ltm_map = !ltm_bypass_info.ltm_map_bypass;
-			pr_debug("%s fid %d, ltm hist bypass %d, map bypass %d\n",
-				cam_port_name_get(port->port_id), frame->common.fid, ltm_bypass_info.ltm_hist_stat_bypass, ltm_bypass_info.ltm_map_bypass);
-		} else {
-			frame->common.xtm_conflict.need_gtm_hist = !gtm_bypass_info.gtm_hist_stat_bypass;
-			frame->common.xtm_conflict.need_gtm_map = !gtm_bypass_info.gtm_map_bypass;
-			frame->common.xtm_conflict.gtm_mod_en = gtm_bypass_info.gtm_mod_en;
-			pr_debug("%s fid %d, gtm enalbe %d hist bypass %d, map bypass %d\n",
-				cam_port_name_get(port->port_id), frame->common.fid, gtm_bypass_info.gtm_mod_en, gtm_bypass_info.gtm_hist_stat_bypass, gtm_bypass_info.gtm_map_bypass);
-		}
-	} else
-		pr_warn("warning: gtm or ltm port dont have buffer\n");
-
-	return ret;
-}
-
 static int dcamonline_rect_get(struct dcam_online_node *node, void *param)
 {
 	struct dcam_statis_param * statis_param = (struct dcam_statis_param *)param;
@@ -2119,12 +2065,6 @@ int dcam_online_node_blk_param_set(struct dcam_online_node *node, void *param)
 	hw = node->dev->hw;
 	io_param = (struct isp_io_param *)param;
 	pm = &node->blk_pm;
-
-	if (((io_param->sub_block == ISP_BLOCK_RGB_LTM) && (io_param->property == ISP_PRO_RGB_LTM_BYPASS)) ||
-		((io_param->sub_block == ISP_BLOCK_RGB_GTM) && ((io_param->property == DCAM_PRO_GTM_BYPASS)))) {
-		ret = dcamonline_gtm_ltm_bypass_cfg(node, io_param);
-		return ret;
-	}
 
 	blk_func.index = io_param->sub_block;
 	hw->cam_ioctl(hw, CAM_HW_GET_BLK_FUN, &blk_func);

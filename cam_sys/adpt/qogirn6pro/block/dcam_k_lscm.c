@@ -23,23 +23,6 @@
 #endif
 #define pr_fmt(fmt) "LSCM: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
-int dcam_k_lscm_bypass(struct dcam_isp_k_block *param)
-{
-	int ret = 0;
-	uint32_t idx = 0;
-
-	if (param == NULL)
-		return -1;
-
-	idx = param->idx;
-	if (idx >= DCAM_HW_CONTEXT_MAX)
-		return 0;
-	DCAM_REG_MWR(idx, DCAM_LSCM_FRM_CTRL0, BIT_0,
-		param->lscm.bypass & BIT_0);
-
-	return ret;
-}
-
 int dcam_k_lscm_monitor(struct dcam_isp_k_block *param)
 {
 	int ret = 0;
@@ -102,40 +85,22 @@ int dcam_k_cfg_lscm(struct isp_io_param *param, struct dcam_isp_k_block *p)
 {
 	int ret = 0;
 	void *pcpy;
-	int size;
-	FUNC_DCAM_PARAM sub_func = NULL;
 
-	switch (param->property) {
-	case DCAM_PRO_LSCM_BYPASS:
-		pcpy = (void *)&(p->lscm.bypass);
-		size = sizeof(p->lscm.bypass);
-		sub_func = dcam_k_lscm_bypass;
-		break;
-	case DCAM_PRO_LSC_MONITOR:
-		pcpy = (void *)&(p->lscm);
-		size = sizeof(p->lscm);
-		sub_func = dcam_k_lscm_monitor;
-		break;
-	default:
-		pr_err("fail to support property %d\n",
-			param->property);
-		return -EINVAL;
-	}
-
+	pcpy = (void *)&(p->lscm);
 	if (p->offline == 0) {
-		ret = copy_from_user(pcpy, param->property_param, size);
+		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_lscm_param));
 		if (ret) {
 			pr_err("fail to copy, ret=0x%x\n", (unsigned int)ret);
 			return -EPERM;
 		}
-		if (p->idx == DCAM_HW_CONTEXT_MAX)
+		if (p->idx >= DCAM_HW_CONTEXT_MAX)
 			return 0;
 		if (g_dcam_bypass[p->idx] & (1 << _E_LSCM))
 			p->lscm.bypass = 1;
-		ret = sub_func(p);
+		ret = dcam_k_lscm_monitor(p);
 	} else {
 		mutex_lock(&p->param_lock);
-		ret = copy_from_user(pcpy, param->property_param, size);
+		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_lscm_param));
 		if (ret) {
 			mutex_unlock(&p->param_lock);
 			pr_err("fail to copy, ret=0x%x\n", (unsigned int)ret);

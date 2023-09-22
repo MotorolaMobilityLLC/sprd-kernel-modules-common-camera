@@ -217,17 +217,7 @@ static int camhw_get_block_type(void *handle, void *arg)
 		blk_type->block_type = DCAM_BLOCK_TYPE;
 		break;
 	case ISP_BLOCK_RGB_GTM:
-		if (blk_type->property == DCAM_PRO_GTM_BYPASS)
-			blk_type->block_type = DCAM_BLOCK_TYPE;
-		else
-			blk_type->block_type = ISP_BLOCK_TYPE;
-		break;
 	case ISP_BLOCK_RGB_LTM:
-		if (blk_type->property == ISP_PRO_RGB_LTM_BYPASS)
-			blk_type->block_type = DCAM_BLOCK_TYPE;
-		else
-			blk_type->block_type = ISP_BLOCK_TYPE;
-		break;
 	case ISP_BLOCK_GAMMA:
 	case ISP_BLOCK_CMC:
 	case ISP_BLOCK_CFA:

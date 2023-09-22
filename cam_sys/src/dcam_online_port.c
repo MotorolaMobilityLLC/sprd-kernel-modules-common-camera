@@ -538,10 +538,6 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		frame->common.width = dcam_port->out_size.w;
 		frame->common.height = dcam_port->out_size.h;
 		break;
-	case PORT_AEM_OUT:
-		frame->common.aem_info.skip_num = blk_dcam_pm->aem.skip_num;
-		frame->common.aem_info.win = blk_dcam_pm->aem.win_info;
-		break;
 	case PORT_AFM_OUT:
 		frame->common.afm_info.skip_num = blk_dcam_pm->afm.skip_num;
 		frame->common.afm_info.crop_eb = blk_dcam_pm->afm.win_parm.crop_eb;
@@ -553,12 +549,6 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 	case PORT_PDAF_OUT:
 		frame->common.pdaf_info.skip_num = blk_dcam_pm->pdaf.skip_num;
 		frame->common.pdaf_info.roi_info = blk_dcam_pm->pdaf.roi_info;
-		break;
-	case PORT_BAYER_HIST_OUT:
-		frame->common.bayerhist_info.roi_info.stx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_stx;
-		frame->common.bayerhist_info.roi_info.sty = blk_dcam_pm->hist.bayerHist_info.bayer_hist_sty;
-		frame->common.bayerhist_info.roi_info.endx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endx;
-		frame->common.bayerhist_info.roi_info.endy = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
 		break;
 	case PORT_LSCM_OUT:
 		frame->common.lscm_info = blk_dcam_pm->lscm;
@@ -579,6 +569,8 @@ static void dcamonline_port_aem_update_statis_head(struct dcam_online_port *dcam
 	/* Re-config aem win if it is updated */
 	spin_lock_irqsave(&blk_dcam_pm->aem_win_lock, flags);
 	dcam_k_aem_win(blk_dcam_pm);
+	frame->common.aem_info.win = blk_dcam_pm->aem.win_info;
+	frame->common.aem_info.skip_num = blk_dcam_pm->aem.skip_num;
 	spin_unlock_irqrestore(&blk_dcam_pm->aem_win_lock, flags);
 }
 
@@ -593,6 +585,10 @@ static void dcamonline_port_hist_update_statis_head(struct dcam_online_port *dca
 	/* Re-config hist win if it is updated */
 	spin_lock_irqsave(&blk_dcam_pm->hist.param_update_lock, flags);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_BAYER_HIST_ROI_UPDATE, blk_dcam_pm);
+	frame->common.bayerhist_info.roi_info.stx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_stx;
+	frame->common.bayerhist_info.roi_info.sty = blk_dcam_pm->hist.bayerHist_info.bayer_hist_sty;
+	frame->common.bayerhist_info.roi_info.endx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endx;
+	frame->common.bayerhist_info.roi_info.endy = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
 	spin_unlock_irqrestore(&blk_dcam_pm->hist.param_update_lock, flags);
 
 }

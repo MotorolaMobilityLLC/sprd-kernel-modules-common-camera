@@ -174,24 +174,6 @@ enum dcam_lsc_property {
 	DCAM_PRO_LSC_BLOCK,
 };
 
-enum dcam_bayerhist_property {
-	DCAM_PRO_BAYERHIST_BYPASS,
-	DCAM_PRO_BAYERHIST_BLOCK,
-};
-
-enum dcam_aem_property {
-	DCAM_PRO_AEM_BYPASS,
-	DCAM_PRO_AEM_MODE,
-	DCAM_PRO_AEM_WIN,
-	DCAM_PRO_AEM_SKIPNUM,
-	DCAM_PRO_AEM_RGB_THR,
-};
-
-enum dcam_lscm_property {
-	DCAM_PRO_LSCM_BYPASS,
-	DCAM_PRO_LSC_MONITOR,
-};
-
 enum dcam_afl_property {
 	DCAM_PRO_AFL_BLOCK,
 	DCAM_PRO_AFL_BYPASS,
@@ -367,9 +349,7 @@ enum isp_ltm_property {
 
 enum isp_rgb_ltm_property {
 	ISP_PRO_RGB_LTM_BLOCK,
-	ISP_PRO_RGB_LTM_PRE_PARAM,
 	ISP_PRO_RGB_LTM_CAP_PARAM,
-	ISP_PRO_RGB_LTM_BYPASS,
 };
 
 enum isp_yuv_ltm_property {
@@ -393,12 +373,6 @@ enum cam_gtm_calc_mode {
 
 enum dcam_gtm_property {
 	DCAM_PRO_GTM_BLOCK,
-	DCAM_PRO_GTM_SLICE,
-	DCAM_PRO_GTM_PRE_PARAM,
-	DCAM_PRO_GTM_CAP_PARAM,
-	DCAM_PRO_GTM_MAPPING,
-	DCAM_PRO_GTM_CALC_MODE,
-	DCAM_PRO_GTM_BYPASS,
 };
 
 enum isp_3dlut_property {
@@ -2653,7 +2627,6 @@ struct dcam_dev_aem_param {
 	uint32_t update_flag;
 	uint32_t mode;
 	uint32_t bypass;
-	uint32_t update;
 	uint32_t skip_num;
 	struct dcam_dev_aem_win win_info;
 	struct dcam_dev_aem_thr aem_info;

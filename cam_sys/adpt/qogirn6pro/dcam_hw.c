@@ -2134,11 +2134,7 @@ static int dcamhw_blocks_setstatis(void *handle, void *arg)
 	if (p->idx == DCAM_HW_CONTEXT_MAX)
 		return 0;
 
-	p->aem.update = 0xff;
-	dcam_k_aem_bypass(p);
-	dcam_k_aem_mode(p);
-	dcam_k_aem_skip_num(p);
-	dcam_k_aem_rgb_thr(p);
+	dcam_k_aem_block(p);
 	dcam_k_aem_win(p);
 
 	dcam_k_afm_block(p);
@@ -2151,7 +2147,6 @@ static int dcamhw_blocks_setstatis(void *handle, void *arg)
 	dcam_k_frgbhist_block(p);
 
 	dcam_k_lscm_monitor(p);
-	dcam_k_lscm_bypass(p);
 
 	dcam_k_pdaf(p);
 	dcam_k_3dnr_me(p);
