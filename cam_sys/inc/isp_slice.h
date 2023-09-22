@@ -62,6 +62,7 @@ struct slice_cfg_input {
 	uint32_t ltm_yuv_eb;
 	enum cam_en_status gtm_rgb_eb;
 	uint32_t pyr_rec_eb;
+	uint32_t hist2_eb;
 	uint32_t nlm_center_x;
 	uint32_t nlm_center_y;
 	uint32_t ynr_center_x;
@@ -437,6 +438,12 @@ struct slice_dewarping_info {
 	uint32_t crop_start_y;
 };
 
+struct slice_hist2_info {
+	uint32_t hist2_enable;
+	struct slice_pos_info slice_roi;
+	uint32_t memory_clear_dis;
+};
+
 struct isp_slice_desc {
 	uint32_t valid;
 	uint32_t x;
@@ -473,6 +480,7 @@ struct isp_slice_desc {
 	struct slice_gtm_info slice_gtm;
 	struct slice_postcnr_info slice_postcnr;
 	struct slice_edge_info slice_edge;
+	struct slice_hist2_info slice_hist2;
 };
 
 struct isp_slice_context {

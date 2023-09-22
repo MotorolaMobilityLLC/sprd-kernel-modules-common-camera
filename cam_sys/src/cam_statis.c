@@ -279,7 +279,6 @@ int camstatis_dcam_port_buffer_init(
 
 			if (mfd <= 0)
 				continue;
-
 			ion_buf = &dcam_node->statis_buf_array[stats_type][j];
 			ion_buf->mfd = mfd;
 			ion_buf->offset[0] = input->offset_array[stats_type][j];

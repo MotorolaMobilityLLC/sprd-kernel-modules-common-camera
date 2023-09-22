@@ -51,40 +51,6 @@ static void ispint_rgb_gtm_hists_done(enum isp_context_hw_id hw_idx, void *isp_h
 	return;
 }
 
-static void ispint_hist_value_read(struct isp_hw_context *hw_ctx)
-{
-	uint32_t i = 0;
-	uint32_t sum = 0;
-	unsigned long flag = 0;
-
-	if (!hw_ctx) {
-		pr_err("fail to get hw ctx\n");
-		return;
-	}
-
-	spin_lock_irqsave(&hw_ctx->yhist_read_lock, flag);
-	for (i = 0; i < ISP_HIST_VALUE_SIZE; i++) {
-		hw_ctx->yhist_value[i] = ISP_HREG_RD(ISP_HIST2_BUF0_ADDR + i * 4);
-		sum += hw_ctx->yhist_value[i];
-	}
-	hw_ctx->yhist_value[i] = sum;
-	spin_unlock_irqrestore(&hw_ctx->yhist_read_lock, flag);
-}
-
-static void ispint_hist_cal_done(enum isp_context_hw_id hw_idx, void *isp_handle)
-{
-	struct isp_pipe_dev *dev = NULL;
-	struct isp_hw_context *pctx_hw = NULL;
-
-	dev = (struct isp_pipe_dev *)isp_handle;
-	pctx_hw = &dev->hw_ctx[hw_idx];
-	ispint_hist_value_read(pctx_hw);
-
-	if (pctx_hw->postproc_func)
-		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_HIST_CAL_DONE, NULL);
-	return;
-}
-
 int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
 {
 	unsigned long addr = 0;
@@ -168,8 +134,7 @@ isp_int_isr isp_isr_handler[32] = {
 	[ISP_INT_FMCU_LOAD_DONE] = isp_int_common_fmcu_load_done,
 	[ISP_INT_FMCU_SHADOW_DONE] = isp_int_common_fmcu_shadow_done,
 	[ISP_INT_FMCU_STORE_DONE] = isp_int_common_fmcu_store_done,
-	[ISP_INT_HIST_CAL_DONE] = ispint_hist_cal_done,
-	[ISP_INT_RGB_LTMHISTS_DONE] = isp_int_common_rgb_ltm_hists_done,
+	[ISP_INT_HIST_CAL_DONE] = isp_int_common_hist2_cal_done,
 };
 
 struct isp_int_ctxs_com isp_int_ctxs[4] = {

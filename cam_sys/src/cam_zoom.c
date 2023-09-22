@@ -567,6 +567,10 @@ int cam_zoom_channels_size_init(struct camera_module *module)
 	if (g_camctrl.dcam_zoom_mode >= ZOOM_DEBUG_DEFAULT)
 		module->zoom_solution = g_camctrl.dcam_zoom_mode - ZOOM_DEBUG_DEFAULT;
 
+	if ((module->grp->hw_info->ip_dcam[0]->dcamhw_abt->preview_full_size || g_camctrl.preview_full_size)
+		&& module->channel[CAM_CH_PRE].ch_uinfo.src_size.w <= ZOOM_FULL_SIZE_WIDTH_LIMIT)
+		module->zoom_solution = ZOOM_DEFAULT;
+
 	/* force binning as smaller as possible for security */
 	if (module->grp->camsec_cfg.camsec_mode != SEC_UNABLE)
 		module->zoom_solution = ZOOM_BINNING4;

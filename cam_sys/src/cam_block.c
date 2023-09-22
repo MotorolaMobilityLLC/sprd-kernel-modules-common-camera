@@ -159,6 +159,7 @@ int cam_block_isp_init(struct dcam_isp_k_block *isp_k_param)
 	isp_k_param->gtm_rgb_info.bypass_info.gtm_mod_en = 0;
 	isp_k_param->gtm_rgb_info.bypass_info.gtm_hist_stat_bypass = 1;
 	isp_k_param->gtm_rgb_info.bypass_info.gtm_map_bypass = 1;
+	isp_k_param->hist2_info.bypass = 1;
 
 	/* N6P added */
 	isp_k_param->ynr_info_v3.bypass = 1;

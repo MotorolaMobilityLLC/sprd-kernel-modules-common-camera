@@ -34,7 +34,7 @@ void isp_int_common_fmcu_shadow_done(enum isp_context_hw_id hw_idx, void *isp_ha
 void isp_int_common_fmcu_load_done(enum isp_context_hw_id idx, void *isp_handle);
 void isp_int_common_3dnr_all_done(enum isp_context_hw_id hw_idx, void *isp_handle);
 void isp_int_common_3dnr_shadow_done(enum isp_context_hw_id hw_idx, void *isp_handle);
-void isp_int_common_rgb_ltm_hists_done(enum isp_context_hw_id hw_idx, void *isp_handle);
+void isp_int_common_hist2_cal_done(enum isp_context_hw_id hw_idx, void *isp_handle);
 int isp_int_common_irq_hw_cnt_reset(int ctx_id);
 int isp_int_common_irq_hw_cnt_trace(int ctx_id);
 int isp_int_common_irq_request(struct device *p_dev, uint32_t *irq_no, void *isp_handle);

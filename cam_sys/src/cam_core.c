@@ -34,6 +34,7 @@ spinlock_t g_reg_wr_lock;
 struct cam_global_ctrl g_camctrl = {
 	ZOOM_BINNING2,
 	0,
+	0,
 	ISP_MAX_LINE_WIDTH
 };
 /* TBD: need move to cam_ability.c later */

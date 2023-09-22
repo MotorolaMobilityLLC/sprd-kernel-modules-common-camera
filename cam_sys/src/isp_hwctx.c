@@ -338,7 +338,7 @@ int isp_hwctx_hist2_frame_prepare(void *buf, uint32_t hw_idx, void *isp_handle)
 	struct isp_hw_context *pctx_hw;
 	struct cam_frame *pframe;
 	uint32_t sum = 0;
-	unsigned long flag = 0;
+	struct isp_hw_hist_val hist_val;
 
 	pframe = VOID_PTR_TO(buf, struct cam_frame);
 	dev = (struct isp_pipe_dev *)isp_handle;
@@ -346,11 +346,9 @@ int isp_hwctx_hist2_frame_prepare(void *buf, uint32_t hw_idx, void *isp_handle)
 
 	if (!(uint32_t *)pframe->common.buf.addr_k)
 		return -1;
-	buf = (uint32_t *)pframe->common.buf.addr_k;
-	spin_lock_irqsave(&pctx_hw->yhist_read_lock, flag);
-	memcpy(buf, pctx_hw->yhist_value, sizeof(uint32_t) * ISP_HIST_VALUE_SIZE);
-	sum = pctx_hw->yhist_value[ISP_HIST_VALUE_SIZE];
-	spin_unlock_irqrestore(&pctx_hw->yhist_read_lock, flag);
+	hist_val.hist_buf = (uint32_t *)pframe->common.buf.addr_k;
+	pctx_hw->hw->isp_ioctl(pctx_hw->hw, ISP_HW_CFG_HIST_READ_VAL, &hist_val);
+	sum = hist_val.sum;
 	pframe->common.width = pctx_hw->pipe_info.fetch.in_trim.size_x;
 	pframe->common.height = pctx_hw->pipe_info.fetch.in_trim.size_y;
 	if (sum != (pframe->common.width * pframe->common.height)) {

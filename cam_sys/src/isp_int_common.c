@@ -204,6 +204,7 @@ void isp_int_common_all_done(enum isp_context_hw_id hw_idx, void *isp_handle)
 		complete(&pctx_hw->slice_done);
 		pr_debug("frame done.\n");
 	}
+
 	if (pctx_hw->postproc_func)
 		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_FRAME_DONE, NULL);
 }
@@ -246,6 +247,7 @@ void isp_int_common_fmcu_store_done(enum isp_context_hw_id hw_idx, void *isp_han
 	}
 
 	pr_debug("cxt_id:%d fmcu store done.\n", hw_idx);
+
 	if (pctx_hw->postproc_func)
 		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_FRAME_DONE, NULL);
 	if (pctx_hw->enable_slowmotion == 1 && pctx_hw->postproc_func)
@@ -282,21 +284,19 @@ void isp_int_common_3dnr_shadow_done(enum isp_context_hw_id hw_idx, void *isp_ha
 	pr_debug("3dnr shadow done. cxt_id:%d\n", hw_idx);
 }
 
-void isp_int_common_rgb_ltm_hists_done(enum isp_context_hw_id hw_idx, void *isp_handle)
+void isp_int_common_hist2_cal_done(enum isp_context_hw_id hw_idx, void *isp_handle)
 {
-	struct isp_hw_context *pctx_hw = NULL;
 	struct isp_pipe_dev *dev = NULL;
+	struct isp_hw_context *pctx_hw = NULL;
 
 	dev = (struct isp_pipe_dev *)isp_handle;
-
 	pctx_hw = &dev->hw_ctx[hw_idx];
-	pctx_hw->ltm_procslice_cnt++;
-	if (pctx_hw->postproc_func) {
-		if (pctx_hw->valid_slc_num && pctx_hw->ltm_procslice_cnt != pctx_hw->valid_slc_num)
-			return;
-		pctx_hw->ltm_procslice_cnt = 0;
-		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_RGB_LTM_HISTS_DONE, NULL);
-	}
+	if (!pctx_hw->enable_slowmotion)
+		return;
+
+	if (pctx_hw->postproc_func)
+		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_HIST_CAL_DONE, NULL);
+	return;
 }
 
 int isp_int_common_irq_hw_cnt_reset(int ctx_id)

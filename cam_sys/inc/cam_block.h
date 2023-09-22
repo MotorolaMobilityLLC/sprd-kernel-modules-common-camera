@@ -287,6 +287,7 @@ int isp_k_cpy_contrast1(struct dcam_isp_k_block *param_block,struct dcam_isp_k_b
 int isp_k_cpy_csa1(struct dcam_isp_k_block *param_block,struct dcam_isp_k_block * isp_k_param);
 int isp_k_cpy_hue1(struct dcam_isp_k_block *param_block,struct dcam_isp_k_block * isp_k_param);
 int isp_k_cpy_3dnr(struct dcam_isp_k_block *param_block, struct dcam_isp_k_block *isp_k_param);
+int isp_k_cpy_hist2(struct dcam_isp_k_block *param_block, struct dcam_isp_k_block *isp_k_param);
 /* for dcam driver internal end */
 
 int isp_k_cfg_nlm(struct isp_io_param *param, struct dcam_isp_k_block *isp_k_param);

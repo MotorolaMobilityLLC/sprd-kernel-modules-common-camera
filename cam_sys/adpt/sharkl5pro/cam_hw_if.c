@@ -538,6 +538,7 @@ static struct dcam_hw_abt dcamhw_ability = {
 	.store_pyr_fmt = CAM_FORMAT_MAX,
 	.store_3dnr_fmt[0] = CAM_YUV420_2FRAME,
 	.dcam_zoom_mode = ZOOM_BINNING2,
+	.preview_full_size = CAM_DISABLE,
 	.save_band_for_bigsize = 0,
 	.output_strategy = IMG_POWER_CONSUM_PRI,
 	.rgb_gtm_support = CAM_ENABLE,
