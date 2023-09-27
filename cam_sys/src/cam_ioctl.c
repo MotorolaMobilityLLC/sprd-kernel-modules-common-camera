@@ -1858,7 +1858,8 @@ static int camioctl_capture_start(struct camera_module *module,
 			module->cap_scene == CAPTURE_FDR ||
 			module->cap_scene == CAPTURE_RAWALG ||
 			module->cap_scene == CAPTURE_AI_SFNR ||
-			module->cap_scene == CAPTURE_HDR) &&
+			module->cap_scene == CAPTURE_HDR ||
+			module->cap_scene == CAPTURE_FLASH) &&
 			(param.timestamp != 0))
 			module->capture_times = param.timestamp;
 		else

@@ -262,7 +262,7 @@ static int sprd_flash_ic_open_highlight(void *drvd, uint8_t idx)
 		pwm_set_config(pwm, drv_data->torch_led_index);
 
 		gpio_direction_output(gpio_enf, SPRD_FLASH_ON);
-		mdelay(400);
+		mdelay(500);
 		gpio_direction_output(gpio_enf, SPRD_FLASH_OFF);
 
 		pwm_set_config(pwm, 0);
