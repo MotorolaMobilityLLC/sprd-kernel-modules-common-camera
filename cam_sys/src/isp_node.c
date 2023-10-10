@@ -261,7 +261,7 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		is_reset = VOID_PTR_TO(param, enum cam_en_status);
 		if (*is_reset) {
 			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
-				port->data_cb_func(CAM_CB_ISP_DEV_ERR, &ret, port->data_cb_handle);
+				port->data_cb_func(CAM_CB_ISP_RESET_ERR, &ret, port->data_cb_handle);
 				break;
 			}
 		}
@@ -510,7 +510,10 @@ static int ispnode_3dnr_frame_process(struct isp_node *inode, struct isp_hw_fetc
 		pr_err("fail to get valid parameter pctx %p fetch %p pframe %p\n", inode, fetch, port_cfg);
 		return 0;
 	}
-
+	if (port_cfg->src_frame->common.is_3dnr_close == CAM_ENABLE) {
+		port_cfg->src_frame->common.nr3_me.mv_x = 0;
+		port_cfg->src_frame->common.nr3_me.mv_y = 0;
+	}
 	pr_debug("fid %d, valid %d, x %d, y %d, w %u, h %u\n",
 		port_cfg->src_frame->common.fid,port_cfg->src_frame->common.nr3_me.valid,
 		port_cfg->src_frame->common.nr3_me.mv_x, port_cfg->src_frame->common.nr3_me.mv_y,

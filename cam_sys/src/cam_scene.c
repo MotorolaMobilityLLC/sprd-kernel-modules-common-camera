@@ -340,7 +340,7 @@ static void camscene_capture_pipeline_get(struct cam_pipeline_topology *param, v
 			CAM_NODE_TYPE_ISP_OFFLINE,
 			CAM_NODE_TYPE_ISP_YUV_SCALER,
 		};
-		param->buf_num = CAM_PIPELINE_BUFFER_NUM_NONZSL_DEC;
+		param->buf_num = CAM_PIPELINE_BUFFER_NUM_DEC;
 		param->pyr_layer_num = ISP_PYR_DEC_LAYER_NUM;
 		param->node_cnt = sizeof(node_list_type) / sizeof(node_list_type[0]);
 		for (i = 0; i < param->node_cnt; i++, cur_node++)
@@ -354,7 +354,7 @@ static void camscene_capture_pipeline_get(struct cam_pipeline_topology *param, v
 			CAM_NODE_TYPE_ISP_OFFLINE,
 			CAM_NODE_TYPE_ISP_YUV_SCALER,
 		};
-		param->buf_num = CAM_PIPELINE_BUFFER_NUM_NONZSL;
+		param->buf_num = CAM_PIPELINE_BUFFER_NUM_NORMAL;
 		param->pyr_layer_num = 0;
 		param->node_cnt = sizeof(node_list_type) / sizeof(node_list_type[0]);
 		for (i = 0; i < param->node_cnt; i++, cur_node++)
@@ -2042,11 +2042,11 @@ uint32_t cam_scene_dcamonline_buffers_alloc_num(void *channel_ptr, void *module_
 	if (channel->ch_id == CAM_CH_CAP) {
 		channel->zsl_skip_num = module->cam_uinfo.zsk_skip_num;
 		channel->zsl_buffer_num = module->cam_uinfo.zsl_num;
-		num += channel->zsl_buffer_num;
+		num = num + channel->zsl_buffer_num + module->cam_uinfo.buf_num;
 	}
 
 	if (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.is_dual)
-		num = module->cam_uinfo.dual_buf_num;
+		num = module->cam_uinfo.buf_num;
 
 	if (module->cam_uinfo.dcam_slice_mode
 		&& channel->ch_id == CAM_CH_CAP &&
@@ -2399,7 +2399,7 @@ int cam_scene_ispoffline_desc_get(void *module_ptr, void *channel_ptr,
 	isp_node_description->slowmotion_count = channel->ch_uinfo.high_fps_skip_num;
 	isp_node_description->ch_id = channel->ch_id;
 	isp_node_description->sn_size = module->cam_uinfo.sn_size;
-	isp_node_description->ultra_cap_en = module->cam_uinfo.dcam_slice_mode ? CAM_ENABLE : CAM_DISABLE;
+	isp_node_description->ultra_cap_en = (module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1) ? CAM_ENABLE : CAM_DISABLE;
 	isp_node_description->share_buffer = (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.need_share_buf &&
 		!module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1);
 	if (channel->ch_uinfo.is_high_fps)

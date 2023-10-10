@@ -64,6 +64,7 @@ enum camera_module_state {
 enum camera_recovery_state {
 	CAM_RECOVERY_NONE = 0,
 	CAM_RECOVERY_RUNNING,
+	CAM_RECOVERY_DONE,
 	CAM_RECOVERY_MAX,
 };
 
@@ -155,7 +156,7 @@ struct camera_uinfo {
 	enum cam_en_status need_dcam_raw;
 	enum cam_en_status virtualsensor;/* 1: virtual sensor 0: normal */
 	uint32_t opt_buffer_num;
-	uint32_t dual_buf_num;
+	uint32_t buf_num;
 	uint32_t dual_cache_buf_num;
 	uint32_t ipg_skip_first_frm;
 };
