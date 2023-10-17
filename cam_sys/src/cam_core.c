@@ -1209,15 +1209,27 @@ static int camcore_icap_buffer_set(struct camera_module *module, struct channel_
 	struct cam_frame *pframe = NULL;
 	struct channel_context *ch_cap = NULL;
 	struct channel_context *ch_vch = NULL;
+	struct channel_context *ch_pre = NULL;
+	struct channel_context *ch_raw = NULL;
+	struct cam_hw_info *hw = NULL;
 
+	hw = module->grp->hw_info;
 	pframe = (struct cam_frame *)param;
 	ch_cap = &module->channel[CAM_CH_CAP];
 	ch_vch = &module->channel[CAM_CH_DCAM_VCH];
+	ch_pre = &module->channel[CAM_CH_PRE];
+	ch_raw = &module->channel[CAM_CH_RAW];
 
 	if (channel->ch_id == CAM_CH_RAW) {
-		aux_dcam_path = module->grp->hw_info->ip_dcam[0]->dcamhw_abt->aux_dcam_path;
-		ret = CAM_PIPEINE_DCAM_OFFLINE_OUT_PORT_CFG(ch_cap, dcamoffline_pathid_convert_to_portid(aux_dcam_path),
-				CAM_PIPELINE_CFG_BUF, pframe, CAM_NODE_TYPE_DCAM_OFFLINE);
+		if (hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == CAM_DISABLE
+			&& ch_raw->ch_uinfo.dst_size.w != ch_cap->ch_uinfo.dst_size.w) {
+			pr_debug("preview icap scene buf config\n");
+			ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_pre, CAM_PIPELINE_CFG_BUF, pframe);
+		} else {
+			aux_dcam_path = module->grp->hw_info->ip_dcam[0]->dcamhw_abt->aux_dcam_path;
+			ret = CAM_PIPEINE_DCAM_OFFLINE_OUT_PORT_CFG(ch_cap, dcamoffline_pathid_convert_to_portid(aux_dcam_path),
+					CAM_PIPELINE_CFG_BUF, pframe, CAM_NODE_TYPE_DCAM_OFFLINE);
+		}
 	} else if (channel->ch_id == CAM_CH_DCAM_VCH) {
 		/* 4in1 normal sensor raw only adopt full path, icap scene sensor raw one in two out, full & vch path */
 		if (module->cam_uinfo.is_4in1) {
@@ -1316,7 +1328,7 @@ static int camcore_link_change(struct camera_module *module, enum camera_raw_sce
 static int camcore_icap_scene_config(struct camera_module *module, enum cam_en_status flag)
 {
 	int ret = 0;
-	uint32_t fmt = 0, icap_buffer_num = 0;
+	uint32_t fmt = 0, icap_buffer_num = 0, raw_deal_switch = 0;
 	struct cam_hw_info *hw = NULL;
 	struct channel_context *ch_cap = NULL;
 	struct channel_context *ch_raw = NULL;
@@ -1331,13 +1343,24 @@ static int camcore_icap_scene_config(struct camera_module *module, enum cam_en_s
 		ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_cap, CAM_PIPELINE_CFG_ICAP_SCENE_SWITCH, &icap_buffer_num);
 		if (ret)
 			pr_err("fail to cfg copy node icap scene\n");
+
+		if (ch_raw->ch_uinfo.dst_size.w != ch_cap->ch_uinfo.dst_size.w) {
+			raw_deal_switch = CAM_ENABLE;
+			if (flag)
+				module->raw_deal_switch = CAM_ENABLE;
+			else
+				module->raw_deal_switch = CAM_DISABLE;
+		}
+		ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_cap, CAM_PIPELINE_CFG_ICAP_RAW_REPORT_CONDITION, &raw_deal_switch);
+		if (ret)
+			pr_err("fail to cfg pre scene sensor raw report condition\n");
 	}
 
 	ret = camcore_link_change(module, CAM_SENSOR_RAW, flag);
 	if (ret)
 		pr_err("fail to cfg sesnor raw scene\n");
 
-	if (ch_raw->enable) {
+	if (ch_raw->enable && !raw_deal_switch) {
 		fmt = ch_raw->ch_uinfo.dcam_raw_fmt;
 		ret = camcore_link_change(module, CAM_DCAM_RAW, flag);
 		if (ret)
