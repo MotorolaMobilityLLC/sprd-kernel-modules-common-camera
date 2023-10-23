@@ -90,6 +90,7 @@ enum cam_node_cfg_cmd {
 	CAM_NODE_CFG_PRE_FRAME_STATUS,
 	CAM_NODE_CFG_FLASH_SKIP_FID,
 	CAM_NODE_CFG_BUF_NUM,
+	CAM_NODE_CFG_FETCH_BUF,
 	CAM_NODE_CFG_MAX,
 };
 
@@ -149,6 +150,7 @@ struct cam_node_desc {
 	cam_data_cb data_cb_func;
 	void *data_cb_handle;
 	void *buf_manager_handle;
+	enum cam_pipeline_type type;
 	struct dcam_online_node_desc *dcam_online_desc;
 	struct dcam_offline_node_desc *dcam_offline_desc;
 	struct dcam_offline_node_desc *dcam_offline_bpcraw_desc;

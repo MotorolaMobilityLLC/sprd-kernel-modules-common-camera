@@ -231,6 +231,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	case CAM_PIPELINE_CFG_BUF:
 		node_cmd = CAM_NODE_CFG_BUF;
 		break;
+	case CAM_PIPELINE_CFG_FETCH_BUF:
+		node_cmd = CAM_NODE_CFG_FETCH_BUF;
+		break;
 	case CAM_PIPELINE_CFG_BUF_CLR:
 		node_cmd = CAM_NODE_CFG_BUF_CLR;
 		break;
@@ -606,6 +609,7 @@ void *cam_pipeline_creat(struct cam_pipeline_desc *param)
 	pipeline->ops.streamoff = campipeline_stream_off;
 	pipeline->ops.cfg_shutoff = campipeline_cfg_shutoff;
 
+	node_desc.type = pipeline->pipeline_graph->type;
 	node_desc.nodes_dev = param->nodes_dev;
 	node_desc.zoom_cb_func = campipeline_zoom_callback;
 	node_desc.data_cb_func = campipeline_callback;
