@@ -928,6 +928,9 @@ static int camnode_cfg_node_param_copy(void *handle, enum cam_node_cfg_cmd cmd, 
 	case CAM_NODE_CFG_ICAP_SCENE_SWITCH:
 		ret = cam_copy_node_set_icap_scene(node->handle, in_param->param);
 		break;
+	case CAM_NODE_CFG_ICAP_RAW_REPORT_CONDITION:
+		ret = cam_copy_node_set_raw_report_condition(node->handle, in_param->param);
+		break;
 	case CAM_NODE_CFG_CAP_PARAM:
 		cap_param = (struct cam_capture_param *)in_param->param;
 		node->cap_param.cap_type = cap_param->cap_type;
