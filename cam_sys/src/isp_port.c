@@ -1605,7 +1605,7 @@ static int ispport_irq_fast_stop(struct isp_port *port, void *param)
 	struct isp_port_cfg *port_cfg = NULL;
 	struct cam_frame *pframe = NULL;
 	struct cam_frame *pframe_data = NULL;
-	uint32_t ret = 0, out_buf_queue_cnt = 0, result_queue_cnt = 0;
+	uint32_t ret = 0, com_count = 0, out_buf_queue_cnt = 0, result_queue_cnt = 0;
 	struct camera_buf_get_desc buf_desc = {0};
 
 	port_cfg = VOID_PTR_TO(param, struct isp_port_cfg);
@@ -1618,6 +1618,7 @@ static int ispport_irq_fast_stop(struct isp_port *port, void *param)
 			buf_desc.mmu_type = CAM_BUF_IOMMUDEV_ISP;
 			pframe = cam_buf_manager_buf_dequeue(&port->fetch_result_pool, &buf_desc, port->buf_manager_handle);
 			while (pframe) {
+				com_count++;
 				pframe_data = (struct cam_frame *)pframe->common.pframe_data;
 				if (pframe_data != NULL) {
 					cam_buf_manager_buf_status_cfg(&pframe_data->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_ISP);
@@ -1633,7 +1634,7 @@ static int ispport_irq_fast_stop(struct isp_port *port, void *param)
 				complete(port_cfg->faststop_done);
 			}
 		}
-
+		return com_count;
 	}
 
 	if (port->type == PORT_TRANSFER_OUT) {
