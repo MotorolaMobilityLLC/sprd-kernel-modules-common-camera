@@ -12,9 +12,12 @@
  */
 #include <linux/version.h>
 #include "isp_statis_buf.h"
-#include <linux/sprd_ion.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
-
+#include <linux/sprd_ion.h>
+#endif
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <linux/pm_runtime.h>
 #include <linux/ion.h>

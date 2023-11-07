@@ -39,7 +39,8 @@ static int ispnode_ltm_hist_done(struct isp_node *inode)
 	struct cam_frame *pframe = NULL;
 	int ret = 0;
 
-	pframe = cam_buf_manager_buf_dequeue(&inode->ltmhist_resultpool, NULL, inode->buf_manager_handle);
+	pframe = cam_buf_manager_buf_dequeue(
+		&inode->ltmhist_resultpool, NULL, inode->buf_manager_handle);
 	if (!pframe) {
 		pr_warn("warning: no frame in node[%d] ltmhist_result_queue\n", inode->node_id);
 		ret = -EFAULT;
@@ -135,7 +136,7 @@ static int ispnode_node_ts_cal(struct isp_node *inode, struct isp_hw_context *pc
 	if ((sec * USEC_PER_SEC + usec) > ISP_NODE_TIME)
 		pr_warn("Warning: ispnode process too long. consume_time %d.%06d\n", sec, usec);
 
-	PERFORMANCE_DEBUG("ispnode: cur_time %d.%06d, consume_time %d.%06d\n",
+	PERFORMANCE_DEBUG("ispnode: cur_time %lld.%06ld, consume_time %lld.%06ld\n",
 		inode->end_ts.tv_sec, inode->end_ts.tv_nsec / NSEC_PER_USEC,
 		consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 
@@ -159,10 +160,10 @@ static int ispnode_hw_ts_cal(struct isp_node *inode)
 		size = inode->src.w * inode->src.h;
 		time_ratio = div_s64(TIME_SIZE_RATIO * (sec * USEC_PER_SEC + usec), size);
 		if ((sec * USEC_PER_SEC + usec) > ISP_HW_TIME && time_ratio > ISP_HW_TIME_RATIO)
-			pr_warn("Warning: isp hw process too long. size: %d %d, consume_time %d.%06d\n",
+			pr_warn("Warning: isp hw process too long. size: %d %d, consume_time %lld.%06lld\n",
 				inode->src.w, inode->src.h, sec, usec);
 
-		PERFORMANCE_DEBUG("isp_hw: size %d %d, cur_time %d.%06d, consume_time %d.%06d\n",
+		PERFORMANCE_DEBUG("size %d %d, cur_time %lld.%06ld, consume_time %lld.%06ld\n",
 			inode->src.w, inode->src.h, cur_ts.tv_sec, cur_ts.tv_nsec / NSEC_PER_USEC,
 			consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 	}
@@ -170,10 +171,11 @@ static int ispnode_hw_ts_cal(struct isp_node *inode)
 	return 0;
 }
 
-static int ispnode_hist2_done(struct isp_node *inode, uint32_t hw_idx,struct isp_pipe_dev *dev)
+static int ispnode_hist2_done(struct isp_node *inode, uint32_t hw_idx, struct isp_pipe_dev *dev)
 {
 	struct cam_frame *pframe = NULL;
 	int ret = 0;
+
 	if (inode->node_id != 0) {
 		ret = -EFAULT;
 		return -1;
@@ -186,7 +188,8 @@ static int ispnode_hist2_done(struct isp_node *inode, uint32_t hw_idx,struct isp
 	}
 	ret = isp_hwctx_hist2_frame_prepare(pframe, hw_idx, dev);
 	if (ret) {
-		ret = cam_buf_manager_buf_enqueue(&inode->hist2_pool, pframe, NULL, inode->buf_manager_handle);
+		ret = cam_buf_manager_buf_enqueue(
+			&inode->hist2_pool, pframe, NULL, inode->buf_manager_handle);
 		if (ret)
 			pr_err("fail to enqueue hist2 frame\n");
 		return -1;
@@ -196,7 +199,8 @@ static int ispnode_hist2_done(struct isp_node *inode, uint32_t hw_idx,struct isp
 	return ret;
 }
 
-static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc_type type, void *param)
+static int ispnode_postproc_irq(
+	void *handle, uint32_t hw_idx, enum isp_postproc_type type, void *param)
 {
 	int i = 0, ret = 0, result_queue_cnt = 0;
 	struct isp_port *port = NULL;
@@ -227,9 +231,9 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		if (inode->is_fast_stop) {
 			struct isp_port_cfg port_cfg = {0};
 			struct isp_port *port = NULL;
-			if (inode->uinfo.enable_slowmotion == 0) {
+			if (inode->uinfo.enable_slowmotion == 0)
 				inode->dev->isp_ops->unbind(inode);
-			}
+
 			if (inode->is_dual)
 				complete(&dev->frm_done);
 			port_cfg.faststop = &inode->is_fast_stop;
@@ -237,17 +241,19 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 			port_cfg.out_buf_clear = 0;
 			port_cfg.result_queue_ops = CAM_QUEUE_FRONT;
 			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
-				if (atomic_read(&port->user_cnt) > 0 && atomic_read(&port->is_work) > 0) {
+				if (atomic_read(&port->user_cnt) > 0 &&
+					atomic_read(&port->is_work) > 0) {
 					if (port->type == PORT_TRANSFER_IN)
-						result_queue_cnt = port->port_cfg_cb_func(&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
+						result_queue_cnt = port->port_cfg_cb_func(
+							&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
 					else
-						port->port_cfg_cb_func(&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
-
+						port->port_cfg_cb_func(&port_cfg,
+							ISP_PORT_IRQ_FAST_STOP, port);
 				}
 			}
-			for (i = 0; i < result_queue_cnt; i++) {
+			for (i = 0; i < result_queue_cnt; i++)
 				complete(&inode->frm_done);
-			}
+
 			break;
 		}
 		if (inode->ltm_hist_enable)
@@ -280,7 +286,8 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		is_reset = VOID_PTR_TO(param, enum cam_en_status);
 		if (*is_reset) {
 			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
-				port->data_cb_func(CAM_CB_ISP_RESET_ERR, &ret, port->data_cb_handle);
+				port->data_cb_func(CAM_CB_ISP_RESET_ERR,
+					&ret, port->data_cb_handle);
 				break;
 			}
 		}
@@ -330,7 +337,8 @@ static uint32_t ispnode_fid_across_context_get(struct isp_node *inode, enum came
 	return target_fid;
 }
 
-static int ispnode_hist_roi_update(struct cam_hw_info *hw, uint32_t cfg_id, struct isp_dev_hist2_info *hist2_info)
+static int ispnode_hist_roi_update(
+	struct cam_hw_info *hw, uint32_t cfg_id, struct isp_dev_hist2_info *hist2_info)
 {
 	int ret = 0;
 	struct isp_hw_hist_roi hist_arg = {0};
@@ -814,7 +822,7 @@ static int ispnode_stream_state_get(struct isp_node *node, struct camera_frame *
 	struct isp_port *port = NULL;
 
 	if (!node || !pframe) {
-		pr_err("fail to get valid input ptr, node %px pframe %px\n", node, pframe);
+		pr_err("fail to get valid input ptr, node %p pframe %p\n", node, pframe);
 		return -EFAULT;
 	}
 
@@ -895,9 +903,12 @@ static int ispnode_start_proc(void *node)
 
 	if (inode->ch_id == CAM_CH_CAP) {
 		os_adapt_time_get_ts(&inode->start_ts);
-		PERFORMANCE_DEBUG("node_start_time %03d.%06d\n", inode->start_ts.tv_sec, inode->start_ts.tv_nsec / NSEC_PER_USEC);
-		if (inode->ultra_cap_en && inode->uinfo.mode_ltm && (port_cfg.src_frame->common.slice_info.slice_no == 0)) {
-			ret = wait_for_completion_timeout(&inode->ultra_cap_com, ISP_CONTEXT_TIMEOUT);
+		PERFORMANCE_DEBUG("node_start_time %03lld.%06ld\n",
+			inode->start_ts.tv_sec, inode->start_ts.tv_nsec / NSEC_PER_USEC);
+		if (inode->ultra_cap_en && inode->uinfo.mode_ltm &&
+			(port_cfg.src_frame->common.slice_info.slice_no == 0)) {
+			ret = wait_for_completion_timeout(
+				&inode->ultra_cap_com, ISP_CONTEXT_TIMEOUT);
 			if (ret == 0) {
 				pr_err("fail to wait isp node %d, timeout.\n", inode->node_id);
 				return -EFAULT;
@@ -937,7 +948,7 @@ static int ispnode_start_proc(void *node)
 		goto exit;
 	}
 	if (inode->ch_id == CAM_CH_CAP || (port_cfg.src_frame && (port_cfg.src_frame->common.fid & 0x1f) == 0))
-		pr_info("cam%d inode type:%d node_id:%d, cfg_id %d, fid %d, ch_id %d, buf_fd %d iova 0x%08x\n",
+		pr_info("cam%d inode type:%d node_id:%d, cfg_id %d, fid %d, ch_id %d, buf_fd %d iova 0x%lx\n",
 			inode->attach_cam_id, inode->node_type, inode->node_id, inode->cfg_id,
 			port_cfg.src_frame->common.fid, port_cfg.src_frame->common.channel_id,
 			port_cfg.src_frame->common.buf.mfd, port_cfg.src_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
@@ -1000,10 +1011,13 @@ static int ispnode_start_proc(void *node)
 	inode->ltm_hist_enable = !port_cfg.ltm_hist_bypass;
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (port->type == PORT_TRANSFER_IN && atomic_read(&port->user_cnt) > 0) {
-			result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, inode->buf_manager_handle);
+			result_queue_cnt = cam_buf_manager_pool_cnt(
+				&port->fetch_result_pool, inode->buf_manager_handle);
 			if (result_queue_cnt == 0) {
-				if (inode->blk_param_node && inode->blk_param_node->isp_blk.param_block)
-					cam_queue_recycle_blk_param(&inode->param_share_queue, inode->blk_param_node);
+				if (inode->blk_param_node &&
+					inode->blk_param_node->isp_blk.param_block)
+					cam_queue_recycle_blk_param(
+						&inode->param_share_queue, inode->blk_param_node);
 				inode->dev->isp_ops->unbind(inode);
 				return 0;
 			}
@@ -1052,7 +1066,7 @@ static int ispnode_start_proc(void *node)
 	if (inode->ch_id == CAM_CH_CAP)
 		ispnode_node_ts_cal(inode, pctx_hw);
 
-	pr_debug("isp start done node:%x\n", inode);
+	pr_debug("isp start done node:%p\n", inode);
 	return 0;
 
 exit:
@@ -1182,7 +1196,8 @@ static int ispnode_blkparam_cfg(void *node, void *param)
 					inode->ultra_cap_en = CAM_DISABLE;
 				else
 					pr_debug("ultra capture: property:%d, bypass:%d.\n",
-						io_param->property, inode->isp_k_param.ltm_rgb_info.ltm_stat.bypass);
+						io_param->property,
+						inode->isp_k_param.ltm_rgb_info.ltm_stat.bypass);
 			}
 		}
 	}
@@ -1441,7 +1456,9 @@ int isp_node_buffers_alloc(void *handle, struct cam_buf_alloc_desc *param)
 			}
 			nr3_ctx->nr3_frame[i].buf.bypass_iova_ops = CAM_ENABLE;
 
-			pr_debug("3DNR CFGB[%d][0x%p] = 0x%lx\n",i, nr3_ctx->nr3_frame[i], nr3_ctx->nr3_frame[i].buf.iova);
+			pr_debug("3DNR CFGB[%d][0x%p] = 0x%lx\n",
+				i, &nr3_ctx->nr3_frame[i],
+				nr3_ctx->nr3_frame[i].buf.iova[CAM_BUF_IOMMUDEV_ISP]);
 		}
 	}
 
@@ -1476,7 +1493,9 @@ int isp_node_buffers_alloc(void *handle, struct cam_buf_alloc_desc *param)
 					return -1;
 				}
 				rgb_ltm->ltm_frame[i].buf.bypass_iova_ops = CAM_ENABLE;
-				pr_debug("ctx id %d, LTM CFGB[%d][0x%p] = 0x%lx\n", rgb_ltm->ctx_id, i, rgb_ltm->ltm_frame[i], rgb_ltm->ltm_frame[i].buf.iova);
+				pr_debug("ctx id %d, LTM CFGB[%d][0x%p] = 0x%lx\n",
+					rgb_ltm->ctx_id, i, &rgb_ltm->ltm_frame[i],
+					rgb_ltm->ltm_frame[i].buf.iova[CAM_BUF_IOMMUDEV_ISP]);
 			}
 		}
 	}
@@ -1630,16 +1649,23 @@ uint32_t isp_node_config(void *node, enum isp_node_cfg_cmd cmd, void *param)
 					param_frame = CAM_QUEUE_DEQUEUE(&inode->param_buf_queue, struct cam_frame, list);
 					mutex_unlock(&inode->blkpm_q_lock);
 					if (param_frame)
-						pr_debug("isp deq param node %d cnt %d max %d param_block %px\n",
+						pr_debug("isp deq param node %d cnt %d max %d param_block %p\n",
 							param_frame->isp_blk.fid, inode->param_buf_queue.cnt, inode->param_buf_queue.max, param_frame->isp_blk.param_block);
 				}
 
 				if (param_frame) {
 					if (param_status->blkpm_ptr) {
-						inode->dev->isp_hw->isp_ioctl(param_frame->isp_blk.param_block, ISP_HW_CFG_BLOCKPARAM_CFG, param_status->blkpm_ptr);
-						memcpy(&inode->isp_k_param, param_frame->isp_blk.param_block, sizeof(struct dcam_isp_k_block));
+						inode->dev->isp_hw->isp_ioctl(
+							param_frame->isp_blk.param_block,
+							ISP_HW_CFG_BLOCKPARAM_CFG,
+							param_status->blkpm_ptr);
+						memcpy(&inode->isp_k_param,
+							param_frame->isp_blk.param_block,
+							sizeof(struct dcam_isp_k_block));
 					} else
-						memcpy(param_frame->isp_blk.param_block, &inode->isp_k_param, sizeof(struct dcam_isp_k_block));
+						memcpy(param_frame->isp_blk.param_block,
+						&inode->isp_k_param,
+						sizeof(struct dcam_isp_k_block));
 					param_frame->isp_blk.update = param_status->update;
 					param_frame->isp_blk.fid = param_status->frame_id;
 					ret = CAM_QUEUE_ENQUEUE(&inode->param_buf_queue, &param_frame->list);
@@ -1689,7 +1715,7 @@ int isp_node_request_proc(struct isp_node *node, void *param)
 	struct cam_pipeline *pipeline = NULL;
 	struct cam_node *cam_node = NULL;
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 	node = VOID_PTR_TO(node, struct isp_node);
@@ -1740,7 +1766,7 @@ void *isp_node_get(uint32_t node_id, struct isp_node_desc *param)
 		return NULL;
 	}
 
-	pr_info("node id %d node_dev %px\n", node_id, *param->node_dev);
+	pr_info("node id %d node_dev %p\n", node_id, *param->node_dev);
 	if (*param->node_dev == NULL) {
 		node = cam_buf_kernel_sys_vzalloc(sizeof(struct isp_node));
 		if (!node) {
@@ -1933,7 +1959,7 @@ void *isp_node_get(uint32_t node_id, struct isp_node_desc *param)
 	node->ultra_cap_en = param->ultra_cap_en;
 	*param->node_dev = node;
 
-	pr_info("ch id:%d, node id %d cur_ctx_id %d cfg_id %d blkparam_node_num:%d\n", node->ch_id, node_id, node->pctx_hw_id, node->cfg_id, param->blkparam_node_num);
+	pr_info("node id %d cur_ctx_id %d cfg_id %d blkparam_node_num:%d\n", node_id, node->pctx_hw_id, node->cfg_id, param->blkparam_node_num);
 
 exit:
 	if (param->is_high_fps) {

@@ -231,7 +231,7 @@ static int ispscaler_port_store_frm_set(struct isp_pipe_info *pipe_info, uint32_
 	struct isp_store_info *store = NULL;
 
 	if (!pipe_info || !frame || hw_path_id == ISP_SPATH_NUM) {
-		pr_err("fail to get valid input ptr, pipe_info %p, path %p, frame %p\n",
+		pr_err("fail to get valid input ptr, pipe_info %p, frame %p\n",
 			pipe_info, frame);
 		return -EINVAL;
 	}
@@ -335,7 +335,7 @@ static int ispscaler_port_store_frameproc(struct isp_scaler_port *port,
 	} while (loop++ < 500);
 
 	if (ret) {
-		pr_err("fail to enqueue, hw %d, path %d\n",hw_path_id);
+		pr_err("fail to enqueue, path %d\n", hw_path_id);
 		/* ret frame to original queue */
 		if (out_frame->common.is_reserved) {
 			cam_queue_empty_frame_put(out_frame);
@@ -562,7 +562,7 @@ static int ispscaler_port_store_normal_get(struct isp_scaler_port *port, struct 
 	struct isp_store_info *store = NULL;
 
 	if (!port || !store_info) {
-		pr_err("fail to get valid input ptr %p\n", port, store_info);
+		pr_err("fail to get valid input ptr %p, port %p\n", store_info, port);
 		return -EFAULT;
 	}
 
@@ -712,7 +712,7 @@ static int ispscaler_thumbport_hwinfo_get(void *cfg_in, struct isp_hw_thumbscale
 	struct isp_scaler_port *in_ptr = NULL;
 
 	if (!cfg_in || !scalerInfo) {
-		pr_err("fail to get valid input ptr %p\n", cfg_in, scalerInfo);
+		pr_err("fail to get valid cfg_int %p, input ptr %p\n", cfg_in, scalerInfo);
 		return -EFAULT;
 	}
 	in_ptr = (struct isp_scaler_port *)cfg_in;
@@ -998,7 +998,7 @@ void *isp_scaler_port_get(uint32_t port_id, struct isp_scaler_port_desc *param)
 		return NULL;
 	}
 
-	pr_info("port id %d  node_dev %px\n", port_id, *param->port_dev);
+	pr_info("port id %d  node_dev %p\n", port_id, *param->port_dev);
 	if (*param->port_dev == NULL) {
 		port = cam_buf_kernel_sys_vzalloc(sizeof(struct isp_scaler_port));
 		if (!port) {

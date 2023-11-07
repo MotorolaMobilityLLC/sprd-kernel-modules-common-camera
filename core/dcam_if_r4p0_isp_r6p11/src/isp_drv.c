@@ -21,16 +21,23 @@
 #include <linux/interrupt.h>
 #include <linux/kthread.h>
 #include <linux/pagemap.h>
-#include <linux/sprd_iommu.h>
 #include <linux/version.h>
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
+#include <linux/sprd_iommu.h>
+#include <linux/sprd_ion.h>
+#endif
+#if (KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE)
 #include <linux/pm_runtime.h>
 #include <linux/ion.h>
 #else
 #include <video/sprd_mmsys_pw_domain.h>
 #include "ion.h"
 #endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_dmabuf.h>
+#elif (KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE)
 #include <uapi/linux/sprd_dmabuf.h>
 #endif
 #include <linux/mfd/syscon.h>

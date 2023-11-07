@@ -1,14 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (C) 2021-2022 UNISOC Communications Inc.
+ * Copyright 2022-2023 Unisoc(Shanghai) Technologies Co.Ltd
  *
- * This software is licensed under the terms of the GNU General Public
- * License version 2, as published by the Free Software Foundation, and
- * may be copied, distributed, and modified under those terms.
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
 #include "cam_offline_statis.h"
@@ -44,12 +49,16 @@ static int dcamhwctx_slice_fetch_param_get(struct dcam_hw_context *hw_ctx,
 		slicearg->fetch_size.h = slice->cur_slice->size_y;
 	} else if (slice->slice_count % slice->w_slice_num == 1) {
 		slicearg->is_last_slice = 1;
-		slicearg->fetch_offset = (slice->cur_slice->start_x - DCAM_OVERLAP) * data_byte / 4 + fetch_offset;
+		slicearg->fetch_offset =
+			(slice->cur_slice->start_x - DCAM_OVERLAP) *
+			data_byte / 4 + fetch_offset;
 		slicearg->fetch_size.w = slice->cur_slice->size_x + DCAM_OVERLAP;
 		slicearg->fetch_size.h = slice->cur_slice->size_y;
 	} else {
 		slicearg->is_last_slice = 0;
-		slicearg->fetch_offset = (slice->cur_slice->start_x - DCAM_OVERLAP) * data_byte / 4 + fetch_offset;
+		slicearg->fetch_offset =
+			(slice->cur_slice->start_x - DCAM_OVERLAP) *
+			data_byte / 4 + fetch_offset;
 		slicearg->fetch_size.w = slice->cur_slice->size_x + DCAM_OVERLAP * 2;
 		slicearg->fetch_size.h = slice->cur_slice->size_y;
 	}
@@ -61,8 +70,12 @@ static int dcamhwctx_slice_fetch_param_get(struct dcam_hw_context *hw_ctx,
 	return ret;
 }
 
-static int dcamhwctx_slice_store_param_get(struct dcam_hw_context *hw_ctx, struct dcam_hw_slice_param *slicearg,
-		struct dcam_hw_scaler *scaler_p, struct dcam_slice_store_param *store_p, uint32_t ratio)
+static int dcamhwctx_slice_store_param_get(
+	struct dcam_hw_context *hw_ctx,
+	struct dcam_hw_slice_param *slicearg,
+	struct dcam_hw_scaler *scaler_p,
+	struct dcam_slice_store_param *store_p,
+	uint32_t ratio)
 {
 	int ret = 0;
 	uint32_t store_offset[2] = {0};
@@ -95,9 +108,12 @@ static int dcamhwctx_slice_store_param_get(struct dcam_hw_context *hw_ctx, struc
 		scaler_p->im_trim0.start_y = 0;
 		trim_y_coef = 1;
 		store_offset[0] = cal_sprd_pitch(out_w, out_fmt) * slice->cur_slice->start_y / ratio
-					- (relative_offset - in_trim.start_x) / ratio * data_byte / 4;
-		store_offset[1] = cal_sprd_pitch(out_w, out_fmt) * slice->cur_slice->start_y / ratio / 2
-					- (relative_offset - in_trim.start_x) / ratio * data_byte / 4;
+					- (relative_offset - in_trim.start_x) / ratio
+					* data_byte / 4;
+		store_offset[1] = cal_sprd_pitch(out_w, out_fmt) *
+			slice->cur_slice->start_y / ratio / 2 -
+			(relative_offset - in_trim.start_x) /
+			ratio * data_byte / 4;
 	}
 
 	scaler_p->src_size.w = slicearg->fetch_size.w;
@@ -139,7 +155,8 @@ static int dcamhwctx_slice_store_param_get(struct dcam_hw_context *hw_ctx, struc
 			store_p->store_size.w = store_p->store_size.w / 4 * 4;
 			scaler_p->dst_size.w = store_p->store_size.w + DCAM_OVERLAP / ratio;
 		}
-		store_p->store_offset[0] = store_p->store_offset[1] = (slice->cur_slice->start_x - relative_offset) / ratio * data_byte / 4;
+		store_p->store_offset[0] = store_p->store_offset[1] =
+			(slice->cur_slice->start_x - relative_offset) / ratio * data_byte / 4;
 		store_p->crop.start_x = DCAM_OVERLAP;
 		store_p->crop.start_y = in_trim.start_y;
 		store_p->crop.size_x = store_p->store_size.w * ratio;
@@ -156,7 +173,8 @@ static int dcamhwctx_slice_store_param_get(struct dcam_hw_context *hw_ctx, struc
 		scaler_p->dst_size.h = scaler_p->im_trim0.size_y / ratio;
 		store_p->store_size.w = scaler_p->dst_size.w - DCAM_OVERLAP * 2 / ratio;
 		store_p->store_size.h = scaler_p->dst_size.h;
-		store_p->store_offset[0] = store_p->store_offset[1] = (slice->cur_slice->start_x - relative_offset) / ratio * data_byte / 4;
+		store_p->store_offset[0] = store_p->store_offset[1] =
+			(slice->cur_slice->start_x - relative_offset) / ratio * data_byte / 4;
 		store_p->crop.start_x = DCAM_OVERLAP;
 		store_p->crop.size_x = store_p->store_size.w * ratio;
 		store_p->crop.size_y = store_p->store_size.h * ratio;
@@ -169,15 +187,17 @@ static int dcamhwctx_slice_store_param_get(struct dcam_hw_context *hw_ctx, struc
 	scaler_p->im_trim1.start_y = 0;
 	scaler_p->im_trim1.size_x = scaler_p->dst_size.w;
 	scaler_p->im_trim1.size_y = scaler_p->dst_size.h;
-	pr_debug("slice %d/%d, src %d, %d, trim0 %d, %d, %d, %d, dst size %d, %d, trim1 %d, %d, %d, %d,"
-			"store size %d, %d, store_offset %d relative_offset %d\n",
+
+	pr_debug("slice %d/%d, src %d, %d, trim0 %d, %d, %d, %d, trim1 %d, %d, %d, %d\n",
 		(slice->slice_num - slice->slice_count), slice->slice_num,
 		scaler_p->src_size.w, scaler_p->src_size.h,
 		scaler_p->im_trim0.start_x, scaler_p->im_trim0.start_y,
 		scaler_p->im_trim0.size_x, scaler_p->im_trim0.size_y,
-		scaler_p->dst_size.w, scaler_p->dst_size.h,
 		scaler_p->im_trim1.start_x, scaler_p->im_trim1.start_y,
-		scaler_p->im_trim1.size_x, scaler_p->im_trim1.size_y,
+		scaler_p->im_trim1.size_x, scaler_p->im_trim1.size_y);
+
+	pr_debug("dst size %d, %d, store size %d, %d, store_offset %d relative_offset %d\n",
+		scaler_p->dst_size.w, scaler_p->dst_size.h,
 		store_p->store_size.w, store_p->store_size.h,
 		store_p->store_offset[0], relative_offset);
 
@@ -212,6 +232,7 @@ void dcam_hwctx_nr3_store_addr(struct dcam_hw_context *hw_ctx, struct cam_frame 
 void dcam_hwctx_binning_4in1_set(struct dcam_hw_context *hw_ctx)
 {
 	struct cam_hw_info *hw = NULL;
+
 	hw = hw_ctx->hw;
 	hw_ctx->binning.binning_4in1_en = 0;
 	hw_ctx->binning.idx = hw_ctx->hw_ctx_id;
@@ -221,6 +242,7 @@ void dcam_hwctx_binning_4in1_set(struct dcam_hw_context *hw_ctx)
 void dcam_hwctx_block_set(struct dcam_hw_context *hw_ctx)
 {
 	struct cam_hw_info *hw = NULL;
+
 	hw = hw_ctx->hw;
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_BLOCKS_SETSTATIS, hw_ctx->blk_pm);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_BLOCKS_SETALL, hw_ctx->blk_pm);
@@ -235,16 +257,22 @@ void dcam_hwctx_frame_param_set(struct dcam_hw_context *hw_ctx)
 	for (i = 0; i < DCAM_PATH_MAX; i++) {
 		if (!hw_ctx->hw_path[i].need_update)
 			continue;
-		pr_debug("dcam path id %d update, compress_en %d\n", i, hw_ctx->hw_path[i].hw_fbc.compress_en);
+		pr_debug("dcam path id %d update, compress_en %d\n",
+			i, hw_ctx->hw_path[i].hw_fbc.compress_en);
 		if (hw_ctx->hw_path[i].hw_fbc.compress_en)
-			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_FBC_ADDR_SET, &hw_ctx->hw_path[i].hw_fbc_store);
+			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+				DCAM_HW_CFG_FBC_ADDR_SET, &hw_ctx->hw_path[i].hw_fbc_store);
 		else
-			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_STORE_ADDR, &hw_ctx->hw_path[i].hw_store);
+			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+				DCAM_HW_CFG_STORE_ADDR, &hw_ctx->hw_path[i].hw_store);
 
-		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_PATH_SIZE_UPDATE, &hw_ctx->hw_path[i].hw_size);
-		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_PATH_START, &hw_ctx->hw_path[i].hw_start);
+		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_PATH_SIZE_UPDATE, &hw_ctx->hw_path[i].hw_size);
+		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_PATH_START, &hw_ctx->hw_path[i].hw_start);
 		if (hw_ctx->hw_path[i].hw_fbc.compress_en)
-			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_FBC_CTRL, &hw_ctx->hw_path[i].hw_fbc);
+			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_FBC_CTRL, &hw_ctx->hw_path[i].hw_fbc);
 	}
 }
 
@@ -258,7 +286,10 @@ int dcam_hwctx_fetch_set(struct dcam_hw_context *hw_ctx)
 	return ret;
 }
 
-void dcam_hwctx_slice_set(struct dcam_hw_context *hw_ctx, struct dcam_fetch_info *fetch, struct dcam_offline_slice_info *slice)
+void dcam_hwctx_slice_set(
+	struct dcam_hw_context *hw_ctx,
+	struct dcam_fetch_info *fetch,
+	struct dcam_offline_slice_info *slice)
 {
 	struct cam_hw_info *hw = NULL;
 	struct dcam_hw_slice_param slicearg = {0};
@@ -271,18 +302,21 @@ void dcam_hwctx_slice_set(struct dcam_hw_context *hw_ctx, struct dcam_fetch_info
 	if (hw_ctx->slice_proc_mode == OFFLINE_SLICE_PROC) {
 		slicearg.path_id = hw->ip_dcam[hw_ctx->hw_ctx_id]->dcamhw_abt->aux_dcam_path;
 		slicearg.is_compress = hw_ctx->hw_path[slicearg.path_id].hw_fbc.compress_en;
-	}else {
+	} else {
 		slicearg.virtualsensor_pre_sof = 1;
-		slicearg.path_id= hw->ip_dcam[1]->dcamhw_abt->aux_dcam_path;
+		slicearg.path_id = hw->ip_dcam[1]->dcamhw_abt->aux_dcam_path;
 	}
 
 	dcamhwctx_slice_fetch_param_get(hw_ctx, fetch, &slicearg);
-	dcamhwctx_slice_store_param_get(hw_ctx, &slicearg, &slicearg.full_scaler, &slicearg.full_store, 1);
+	dcamhwctx_slice_store_param_get(
+		hw_ctx, &slicearg, &slicearg.full_scaler, &slicearg.full_store, 1);
 	if (hw_ctx->offline_pre_en) {
 		slicearg.bin_store.bin_en = hw_ctx->offline_pre_en;
 		slicearg.path_id = DCAM_PATH_BIN;
-		ratio = hw_ctx->hw_path[slicearg.path_id].hw_size.in_trim.size_x / hw_ctx->hw_path[slicearg.path_id].hw_size.out_size.w;
-		dcamhwctx_slice_store_param_get(hw_ctx, &slicearg, &slicearg.bin_scaler, &slicearg.bin_store, ratio);
+		ratio = hw_ctx->hw_path[slicearg.path_id].hw_size.in_trim.size_x /
+			hw_ctx->hw_path[slicearg.path_id].hw_size.out_size.w;
+		dcamhwctx_slice_store_param_get(
+			hw_ctx, &slicearg, &slicearg.bin_scaler, &slicearg.bin_store, ratio);
 	}
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_SLICE_FETCH_SET, &slicearg);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_SLICE_STORE_SET, &slicearg);
@@ -294,8 +328,8 @@ void dcam_hwctx_slice_force_copy(struct dcam_hw_context *hw_ctx, int x)
 	struct dcam_hw_force_copy copyarg = {0};
 	struct cam_hw_info *hw = NULL;
 	struct cam_hw_reg_trace trace = {0};
-	hw = hw_ctx->hw;
 
+	hw = hw_ctx->hw;
 	copyarg.id = force_ids;
 	copyarg.idx = hw_ctx->hw_ctx_id;
 	copyarg.glb_reg_lock = hw_ctx->glb_reg_lock;
@@ -322,7 +356,7 @@ int dcam_hwctx_slw_fmcu_set(struct dcam_hw_context *hw_ctx, uint32_t hw_ctx_id, 
 	hw = hw_ctx->hw;
 	fmcu = hw_ctx->fmcu;
 	if (!fmcu)
-		pr_err("fail to check param fmcu%px\n", fmcu);
+		pr_err("fail to check param fmcu%p\n", fmcu);
 	hw_ctx->slw.fmcu_handle = fmcu;
 	hw_ctx->slw.ctx_id = hw_ctx_id;
 	hw_ctx->slw.slw_id = j;
@@ -353,7 +387,7 @@ void dcam_hwctx_update_path_size(struct dcam_online_port *dcam_port,
 	path_size.in_size = dcam_port->in_size;
 	path_size.in_trim = dcam_port->in_trim;
 	path_size.out_size = dcam_port->out_size;
-	path_size.out_pitch= dcam_port->out_pitch;
+	path_size.out_pitch = dcam_port->out_pitch;
 	path_size.compress_info = frame->common.fbc_info;
 	path_size.deci = dcam_port->deci;
 	path_size.scaler_info = &dcam_port->scaler_info;
@@ -371,7 +405,7 @@ int dcam_hwctx_pyr_dec_cfg(struct dcam_online_port *dcam_port,
 	struct dcam_hw_dec_online_cfg dec_online;
 
 	if (!dcam_port || !frame || !hw_ctx) {
-		pr_err("fail to check param, path%px, frame%px\n", dcam_port, frame);
+		pr_err("fail to check param, path%p, frame%p\n", dcam_port, frame);
 		return -EINVAL;
 	}
 	hw = hw_ctx->hw;
@@ -425,11 +459,14 @@ int dcam_hwctx_pyr_dec_cfg(struct dcam_online_port *dcam_port,
 		dec_store.pitch[0] = dcam_port->dec_store_info.pitch_t[i].pitch_ch0;
 		dec_store.pitch[1] = dcam_port->dec_store_info.pitch_t[i].pitch_ch1;
 		/* when zoom, if necessary size update may set with path size udapte
-		 thus, the dec_store need remember on path or ctx, and calc & reg set
-		 need separate too, now just */
-		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_DEC_SIZE_UPDATE, &dec_store);
+		 * thus, the dec_store need remember on path or ctx, and calc & reg set
+		 * need separate too, now just
+		 */
+		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_DEC_SIZE_UPDATE, &dec_store);
 
-		pr_debug("dcam %d dec_layer %d w %d h %d\n", idx, i, dec_store.width, dec_store.height);
+		pr_debug("dcam %d dec_layer %d w %d h %d\n",
+			idx, i, dec_store.width, dec_store.height);
 	}
 
 	return ret;

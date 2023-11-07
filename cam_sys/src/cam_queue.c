@@ -59,7 +59,7 @@ static int camqueue_frame_state_clear(struct cam_frame *pframe)
 		memset(&pframe->node_zoom, 0, sizeof(struct cam_zoom_frame));
 		break;
 	default:
-		pr_err("fail to get pframe %lx type:%d\n", pframe, pframe->type);
+		pr_err("fail to get pframe %p type:%d\n", pframe, pframe->type);
 		break;
 	}
 	pframe->type = 0;
@@ -109,7 +109,9 @@ static int camqueue_frame_alloc(struct cam_queue_frame_manager *frame_manager)
 		atomic_add(CAM_EMP_ARRAT_LEN_PER(struct cam_frame), &g_mem_dbg->empty_frm_cnt);
 		spin_unlock(&frame_manager->frame_lock);
 	}
-	pr_debug("frame alloc add num:%d, q cnt:%d\n", CAM_EMP_ARRAT_LEN_PER(struct cam_frame), CAM_QUEUE_CNT_GET(&g_frame_manager->empty_frame_q));
+	pr_debug("frame alloc add num:%lu, q cnt:%d\n",
+		CAM_EMP_ARRAT_LEN_PER(struct cam_frame),
+		CAM_QUEUE_CNT_GET(&g_frame_manager->empty_frame_q));
 	return 0;
 }
 
@@ -222,13 +224,18 @@ int cam_queue_frame_array_check(uint32_t mode)
 			switch (mode) {
 			case CAM_FRAME_CHECK_QUEUE_OUT:
 				if (atomic_read(&pframe->list.status) == CAM_Q_FREE) {
-					pr_warn("warning: frame:%px leak, frame type:%d status:%d\n", pframe, pframe->common.buf.type, pframe->common.buf.status);
+					pr_warn("warning: frame:%p leak, frame type:%d status:%d\n",
+						pframe, pframe->common.buf.type,
+						pframe->common.buf.status);
 					cam_queue_empty_frame_put(pframe);
 				}
 				break;
 			case CAM_FRAME_CHECK_ALL:
 				if (pframe->common.buf.status != CAM_BUF_EMPTY) {
-					pr_warn("warning: frame:%px leak, frame type:%d status:%d list status:%d\n", pframe, pframe->common.buf.type, pframe->common.buf.status, pframe->list.status);
+					pr_warn("warning: frame:%p, type:%d status:%d list status:%d\n",
+						pframe, pframe->common.buf.type,
+						pframe->common.buf.status,
+						atomic_read(&pframe->list.status));
 					camqueue_frame_state_clear(pframe);
 				}
 				break;
@@ -261,7 +268,7 @@ struct cam_frame *cam_queue_empty_frame_get(enum camera_frame_type type)
 
 	if (pframe)
 		pframe->type = type;
-	pr_debug("Done. get frame %px, type %d, cb: %pS\n", pframe, type, __builtin_return_address(0));
+	pr_debug("Done. get frame %p\n", pframe);
 	return pframe;
 }
 
@@ -284,8 +291,6 @@ void cam_queue_empty_frame_put(void *frame)
 		if (ret)
 			pr_warn("warning:frame in another queue or check fail\n");
 	}
-
-	return;
 }
 
 int cam_queue_frame_put_thread(void *param)
@@ -303,7 +308,7 @@ int cam_queue_frame_put_thread(void *param)
 	return ret;
 }
 
-int cam_queue_empty_frame_init()
+int cam_queue_empty_frame_init(void)
 {
 	struct cam_queue_frame_manager *frame_manager = g_frame_manager;
 	int32_t i = 0, j = 0, array_index = 0;
@@ -318,10 +323,13 @@ int cam_queue_empty_frame_init()
 		}
 		frame_manager->array_num = 0;
 		CAM_QUEUE_INIT(&frame_manager->empty_frame_q, CAM_EMP_ARRAY_LEN_MAX * CAM_EMP_ARRAT_LEN_PER(struct cam_frame), NULL);
-		CAM_QUEUE_INIT(&frame_manager->delay_put_q, CAM_EMP_ARRAY_LEN_MAX * CAM_EMP_ARRAT_LEN_PER(struct cam_frame), NULL);
+		CAM_QUEUE_INIT(&frame_manager->delay_put_q,
+			CAM_EMP_ARRAY_LEN_MAX * CAM_EMP_ARRAT_LEN_PER(struct cam_frame),
+			NULL);
 
 		sprintf(frame_manager->delay_put_thread.thread_name, "delay_put_thread");
-		camthread_create(frame_manager, &frame_manager->delay_put_thread, cam_queue_frame_put_thread);
+		camthread_create(frame_manager, &frame_manager->delay_put_thread,
+			cam_queue_frame_put_thread);
 		spin_lock_init(&frame_manager->frame_lock);
 		g_frame_manager = frame_manager;
 	}
@@ -347,7 +355,7 @@ int cam_queue_empty_frame_init()
 	return 0;
 }
 
-int cam_queue_empty_frame_deinit()
+int cam_queue_empty_frame_deinit(void)
 {
 	struct cam_queue_frame_manager *frame_manager = g_frame_manager;
 	int32_t i = 0;
@@ -390,7 +398,7 @@ int cam_queue_recycle_blk_param(struct camera_queue *q, struct cam_frame *param_
 
 	ret = CAM_QUEUE_ENQUEUE(q, &param_pframe->list);
 	if(ret)
-		pr_err("fail to recycle param node %px, cnt %d\n", param_pframe, q->cnt);
+		pr_err("fail to recycle param node %p, cnt %d\n", param_pframe, q->cnt);
 	return ret;
 }
 

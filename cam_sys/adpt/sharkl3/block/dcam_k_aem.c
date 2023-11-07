@@ -106,7 +106,8 @@ int dcam_k_cfg_aem(struct isp_io_param *param, struct dcam_isp_k_block *p)
 	pcpy = (void *)&(p->aem);
 	if (p->offline == 0) {
 		spin_lock_irqsave(&p->aem_win_lock, flags);
-		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_aem_param));
+		ret = copy_from_user(pcpy, param->property_param,
+			sizeof(struct dcam_dev_aem_param));
 		spin_unlock_irqrestore(&p->aem_win_lock, flags);
 		if (ret) {
 			pr_err("fail to copy, ret=0x%x\n", (unsigned int)ret);
@@ -117,7 +118,8 @@ int dcam_k_cfg_aem(struct isp_io_param *param, struct dcam_isp_k_block *p)
 		ret = dcam_k_aem_block(p);
 	} else {
 		mutex_lock(&p->param_lock);
-		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_aem_param));
+		ret = copy_from_user(pcpy, param->property_param,
+			sizeof(struct dcam_dev_aem_param));
 		if (ret) {
 			mutex_unlock(&p->param_lock);
 			pr_err("fail to copy, ret=0x%x\n", (unsigned int)ret);

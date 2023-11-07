@@ -16,8 +16,9 @@
 
 #include <os_adapt_common.h>
 #include "sprd_cam.h"
+#if (KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE)
 #include <linux/sprd_ion.h>
-
+#endif
 #include "cam_types.h"
 #include "cam_queue.h"
 #include "cam_block.h"

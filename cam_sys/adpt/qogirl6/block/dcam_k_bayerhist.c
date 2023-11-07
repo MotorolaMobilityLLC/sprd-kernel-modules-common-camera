@@ -118,7 +118,8 @@ int dcam_k_cfg_bayerhist(struct isp_io_param *param, struct dcam_isp_k_block *p)
 	unsigned long flags = 0;
 
 	spin_lock_irqsave(&p->hist.param_update_lock, flags);
-	ret = copy_from_user((void *)&p->hist.bayerHist_info, param->property_param, sizeof(struct dcam_dev_hist_info));
+	ret = copy_from_user((void *)&p->hist.bayerHist_info,
+		param->property_param, sizeof(struct dcam_dev_hist_info));
 	spin_unlock_irqrestore(&p->hist.param_update_lock, flags);
 	if (ret) {
 		pr_err("fail to copy from user, ret=0x%x\n",
@@ -131,9 +132,11 @@ int dcam_k_cfg_bayerhist(struct isp_io_param *param, struct dcam_isp_k_block *p)
 	ret = dcam_k_bayerhist_block(p);
 
 	pr_debug("dcam%d re_config hist %d, win (%d %d %d %d)\n",
-			p->idx, p->hist.bayerHist_info.hist_bypass,
-			p->hist.bayerHist_info.bayer_hist_stx, p->hist.bayerHist_info.bayer_hist_sty,
-			p->hist.bayerHist_info.bayer_hist_endx, p->hist.bayerHist_info.bayer_hist_endy);
+		p->idx, p->hist.bayerHist_info.hist_bypass,
+		p->hist.bayerHist_info.bayer_hist_stx,
+		p->hist.bayerHist_info.bayer_hist_sty,
+		p->hist.bayerHist_info.bayer_hist_endx,
+		p->hist.bayerHist_info.bayer_hist_endy);
 
 	return ret;
 }

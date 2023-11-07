@@ -20,8 +20,13 @@
 #include <linux/of_device.h>
 #include <linux/of_irq.h>
 #include <linux/scatterlist.h>
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 #include <linux/types.h>
 #include <sprd_mm.h>
 

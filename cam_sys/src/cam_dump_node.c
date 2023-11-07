@@ -268,7 +268,8 @@ static void camdump_node_frame_size_get(struct camera_frame *frame, struct cam_d
 		msg->size = outpitch * frame->height;
 	}
 
-	pr_debug("dump frame buf_size %d cal_size %d fmt %s\n", frame->buf.size, msg->size, camport_fmt_name_get(frame->cam_fmt));
+	pr_debug("dump frame buf_size %zu cal_size %d fmt %s\n",
+		frame->buf.size, msg->size, camport_fmt_name_get(frame->cam_fmt));
 }
 
 static void camdump_node_frame_file_write(struct camera_frame *frame,
@@ -401,7 +402,7 @@ int cam_dump_node_request_proc(struct cam_dump_node *node, void *param)
 	struct cam_node *cam_node = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -481,7 +482,7 @@ void *cam_dump_node_get(uint32_t node_id, cam_data_cb cb_func, void *priv_data)
 	struct cam_thread_info *thrd = NULL;
 
 	if (!cb_func || !priv_data) {
-		pr_err("fail to get valid ptr %px %px\n", cb_func, priv_data);
+		pr_err("fail to get valid ptr %p %p\n", cb_func, priv_data);
 		return NULL;
 	}
 

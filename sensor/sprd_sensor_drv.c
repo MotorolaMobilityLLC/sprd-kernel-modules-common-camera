@@ -19,6 +19,7 @@
 #include <linux/i2c.h>
 #include <linux/io.h>
 #include <linux/kernel.h>
+#include <linux/version.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_device.h>
@@ -148,7 +149,11 @@ static int sprd_sensor_free_gpio(struct device *dev,
 		sensor_info->gpio_tab[i] = of_get_named_gpio(dev->of_node,
 						sprd_sensor_gpio_names[i], 0);
 		if (gpio_is_valid(sensor_info->gpio_tab[i]))
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+			gpio_free(sensor_info->gpio_tab[i]);
+#else
 			devm_gpio_free(dev, sensor_info->gpio_tab[i]);
+#endif
 
 	}
 
@@ -242,14 +247,18 @@ exit:
 	return ret;
 }
 
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+static int sprd_sensor_probe(struct i2c_client *client)
+#else
 static int sprd_sensor_probe(struct i2c_client *client,
 			const struct i2c_device_id *id)
+#endif
 {
 	struct device *dev = &client->dev;
 	int i, ret = 0;
 	struct sprd_sensor_dev_info_tag *pdata = NULL;
 
-	pr_info("dcam sensor probe start:device name:%s\n", id->name);
+	pr_info("dcam sensor probe start\n");
 
 	if (!dev->of_node) {
 		pr_err("no device node %s", __func__);
@@ -436,6 +445,25 @@ exit:
 	return ret;
 }
 
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+static void sprd_sensor_remove(struct i2c_client *client)
+{
+	struct sprd_sensor_dev_info_tag *pdata = NULL;
+	int sensor_id = 0;
+
+	pdata = (struct sprd_sensor_dev_info_tag *)client->dev.platform_data;
+	if (pdata) {
+		mutex_destroy(&pdata->sync_lock);
+		mutex_destroy(&pdata->set_voltage_lock);
+		sensor_id = pdata->sensor_id;
+		sprd_sensor_free_gpio(&client->dev, pdata);
+		devm_kfree(&client->dev, pdata);
+	}
+	pdata = NULL;
+	client->dev.platform_data = NULL;
+	s_sensor_dev_data[sensor_id] = NULL;
+}
+#else
 static int sprd_sensor_remove(struct i2c_client *client)
 {
 	struct sprd_sensor_dev_info_tag *pdata = NULL;
@@ -452,9 +480,9 @@ static int sprd_sensor_remove(struct i2c_client *client)
 	pdata = NULL;
 	client->dev.platform_data = NULL;
 	s_sensor_dev_data[sensor_id] = NULL;
-
 	return 0;
 }
+#endif
 
 static const struct of_device_id sprd_sensor_main_of_match_table[] = {
 	{.compatible = "sprd,sensor-main"},
@@ -1253,12 +1281,12 @@ int sprd_sensor_burst_write_reg16_val8(struct sensor_reg_tag *p_reg_table,
 
 	while (written_num < init_table_size) {
 
-		if(SPRD_SENSOR_WRITE_DELAY == p_reg_table[written_num].reg_addr) {
+		if (p_reg_table[written_num].reg_addr == SPRD_SENSOR_WRITE_DELAY) {
 			delay_time = p_reg_table[written_num].reg_value;
 			if (delay_time >= 20)
-			    SLEEP_MS(delay_time);
-		    else
-			    mdelay(delay_time);
+				SLEEP_MS(delay_time);
+			else
+				mdelay(delay_time);
 			written_num++;
 			continue;
 		}
@@ -1275,7 +1303,7 @@ int sprd_sensor_burst_write_reg16_val8(struct sensor_reg_tag *p_reg_table,
 		while ((written_num < init_table_size) &&
 			(p_reg_table[written_num].reg_addr ==
 			p_reg_table[written_num - 1].reg_addr + 1) &&
-			(SPRD_SENSOR_WRITE_DELAY != p_reg_table[written_num].reg_addr)) {
+			(p_reg_table[written_num].reg_addr != SPRD_SENSOR_WRITE_DELAY)) {
 			p_reg_val_tmp[wr_num_once++] =
 				(uint8_t) (p_reg_table[written_num].reg_value & 0xff);
 			written_num++;
@@ -1341,12 +1369,12 @@ int sprd_sensor_burst_write_reg16_val16(struct sensor_reg_tag *p_reg_table,
 	p_reg_val_tmp = (uint8_t *) (p_mem.buf_ptr);
 
 	while (written_num < init_table_size) {
-		if(SPRD_SENSOR_WRITE_DELAY == p_reg_table[written_num].reg_addr) {
+		if (p_reg_table[written_num].reg_addr == SPRD_SENSOR_WRITE_DELAY) {
 			delay_time = p_reg_table[written_num].reg_value;
 			if (delay_time >= 20)
-			    SLEEP_MS(delay_time);
-		    else
-			    mdelay(delay_time);
+				SLEEP_MS(delay_time);
+			else
+				mdelay(delay_time);
 			written_num++;
 			continue;
 		}
@@ -1365,7 +1393,7 @@ int sprd_sensor_burst_write_reg16_val16(struct sensor_reg_tag *p_reg_table,
 		while ((written_num < init_table_size) &&
 			(p_reg_table[written_num].reg_addr ==
 			p_reg_table[written_num - 1].reg_addr + 2) &&
-			(SPRD_SENSOR_WRITE_DELAY != p_reg_table[written_num].reg_addr)) {
+			(p_reg_table[written_num].reg_addr != SPRD_SENSOR_WRITE_DELAY)) {
 			p_reg_val_tmp[wr_num_once++] =
 				(uint8_t) ((p_reg_table[written_num].reg_value >> 8) & 0xff);
 			p_reg_val_tmp[wr_num_once++] =

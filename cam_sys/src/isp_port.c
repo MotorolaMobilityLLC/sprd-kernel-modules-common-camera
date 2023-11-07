@@ -75,10 +75,9 @@ static int ispport_slice_store_prepare(struct isp_port *port, void *param)
 
 	path->src.w = slice->in_trim.size_x;
 	path->src.h = slice->in_trim.size_y;
-	path->in_trim= slice->out_trim;
+	path->in_trim = slice->out_trim;
 	path->dst = port->size;
 	path->out_trim = slice->out_trim;
-
 	slice_num_w = slice->slice_num_w;
 	store_start_x = (slice->slice_no % slice_num_w) * slice->out_trim.size_x;
 	store_start_y = (slice->slice_no / slice_num_w) * slice->out_trim.size_y;
@@ -88,12 +87,16 @@ static int ispport_slice_store_prepare(struct isp_port *port, void *param)
 	store->size.h = ALIGN(path->out_trim.size_y, 2);
 	if (slice->slice_num > SLICE_NUM_MAX) {
 		store->slice_offset.addr_ch0 = slice->in_trim.start_x
-			+ (slice->slice_no / (slice->slice_num / 2)) * store->pitch.pitch_ch0 * (height - store->size.h);
+			+ (slice->slice_no / (slice->slice_num / 2))
+			* store->pitch.pitch_ch0 * (height - store->size.h);
 		store->slice_offset.addr_ch1 = slice->in_trim.start_x
-			+ (slice->slice_no / (slice->slice_num / 2)) * store->pitch.pitch_ch1 * (height - store->size.h) / 2;
+			+ (slice->slice_no / (slice->slice_num / 2))
+			* store->pitch.pitch_ch1 * (height - store->size.h) / 2;
 	} else {
-		store->slice_offset.addr_ch0 = store_start_x + store_start_y * store->pitch.pitch_ch0;
-		store->slice_offset.addr_ch1 = store_start_x + store_start_y * store->pitch.pitch_ch0 / 2;
+		store->slice_offset.addr_ch0 =
+			store_start_x + store_start_y * store->pitch.pitch_ch0;
+		store->slice_offset.addr_ch1 =
+			store_start_x + store_start_y * store->pitch.pitch_ch0 / 2;
 		store->slice_offset.addr_ch2 = 0;
 	}
 	pr_debug("scaler src %d, %d, in_trim(%d, %d, %d, %d), dst %d, %d, out_trim(%d, %d, %d, %d), store %d, %d, %d, %d\n",
@@ -190,9 +193,13 @@ static uint32_t ispport_buf_set(struct isp_port *port, void *param)
 	if (port->type == PORT_TRANSFER_OUT) {
 		if (pframe->common.buf.type == CAM_BUF_USER) {
 			buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ION;
-			ret = cam_buf_manager_buf_enqueue(&port->store_unprocess_pool, pframe, &buf_desc, port->buf_manager_handle);
+			ret = cam_buf_manager_buf_enqueue(
+				&port->store_unprocess_pool, pframe,
+				&buf_desc, port->buf_manager_handle);
 		} else
-			ret = cam_buf_manager_buf_enqueue(&port->store_unprocess_pool, pframe, NULL, port->buf_manager_handle);
+			ret = cam_buf_manager_buf_enqueue(
+			&port->store_unprocess_pool, pframe,
+			NULL, port->buf_manager_handle);
 		if (ret)
 			pr_err("fail to enqueue output buffer,type:%d port_id %d.\n", port->type, port->port_id);
 	}
@@ -258,8 +265,7 @@ static int ispport_fetchport_postproc(struct isp_port *port, void *param)
 			cam_buf_manager_buf_status_cfg(&pframe_data->buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_ISP);
 			port->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe->common.pframe_data, port->data_cb_handle);
 			pframe->common.pframe_data = NULL;
-			pr_debug("port_link_from %d, ch_id %d, fid:%d\n",
-				pframe_data->link_from, pframe->common.channel_id, pframe->common.fid);
+			pr_debug("ch_id %d, fid:%d\n", pframe->common.channel_id, pframe->common.fid);
 		}
 
 		post_param->zoom_ratio = pframe->common.zoom_ratio;
@@ -284,7 +290,7 @@ static int ispport_storeport_postproc(struct isp_port *port, void *param)
 	pframe = cam_buf_manager_buf_dequeue(&port->store_result_pool, NULL, port->buf_manager_handle);
 
 	if (!pframe) {
-		pr_err("fail to get frame from queue. port:%d, path:%d\n", port->port_id);
+		pr_err("fail to get frame from queue. port:%d\n", port->port_id);
 		return 0;
 	}
 	pframe->common.zoom_ratio = post_param->zoom_ratio;
@@ -306,8 +312,8 @@ static int ispport_storeport_postproc(struct isp_port *port, void *param)
 	} else {
 		if (pframe->common.buf.mfd == port->reserved_buf_fd) {
 			pframe->common.buf.size = port->reserve_buf_size;
-			pr_debug("pframe->common.buf.size = %d, path->reserve_buf_size = %d\n",
-				(int)pframe->common.buf.size, (int)port->reserve_buf_size);
+			pr_debug("pframe->common.buf.size = %zu, path->reserve_buf_size = %zu\n",
+				pframe->common.buf.size, port->reserve_buf_size);
 		}
 		cam_buf_manager_buf_status_cfg(&pframe->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_ISP);
 		port->data_cb_func(CAM_CB_ISP_RET_DST_BUF, pframe, port->data_cb_handle);
@@ -361,7 +367,7 @@ static struct cam_frame *ispport_out_frame_get(struct isp_port *port, struct isp
 		pr_err("fail to get valid input pctx %p %p\n", port, port_cfg);
 		return NULL;
 	}
-	if(!port_cfg->src_frame) {
+	if (!port_cfg->src_frame) {
 		pr_err("fail to get valid input src frame\n");
 		return NULL;
 	}
@@ -371,17 +377,21 @@ static struct cam_frame *ispport_out_frame_get(struct isp_port *port, struct isp
 	case ISP_STREAM_BUF_OUT:
 		goto normal_out_put;
 	case ISP_STREAM_BUF_RESERVED:
-		out_frame = ispport_reserved_buf_get(port->resbuf_get_cb, port->resbuf_cb_data, port);
+		out_frame = ispport_reserved_buf_get(
+			port->resbuf_get_cb, port->resbuf_cb_data, port);
 		if (out_frame) {
 			port_cfg->valid_out_frame = 1;
-			pr_debug("reserved buffer %d %lx\n", out_frame->common.is_reserved, out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
+			pr_debug("reserved buffer %d %lx\n",
+				out_frame->common.is_reserved,
+				out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
 		}
 		break;
 	case ISP_STREAM_BUF_POSTPROC:
 		out_frame = port_cfg->superzoom_frame;
 		if (out_frame) {
 			port_cfg->valid_out_frame = 1;
-			pr_debug("postproc buf %px\n", out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
+			pr_debug("postproc buf %lx\n",
+				out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
 			if (ret)
 				out_frame = NULL;
 		}
@@ -423,9 +433,11 @@ normal_out_put:
 		if (out_frame->common.is_reserved == 0 && (out_frame->common.buf.mapping_state & CAM_BUF_MAPPING_ISP) == 0) {
 			if (out_frame->common.buf.mfd == port->reserved_buf_fd) {
 				out_frame->common.buf.size = port->reserve_buf_size;
-				pr_debug("out_frame->common.buf.size = %x, path->reserve_buf_size = %d\n", out_frame->common.buf.iova, (int)port->reserve_buf_size);
+				pr_debug("out_frame->common.buf.size = %zu, path->reserve_buf_size = %zu\n",
+					out_frame->common.buf.size, port->reserve_buf_size);
 			} else
-				pr_debug("out_frame->common.buf.size = %x\n", out_frame->common.buf.iova);
+				pr_debug("out_frame->common.buf.size = %zu\n",
+				out_frame->common.buf.size);
 		}
 	}
 exit:
@@ -464,7 +476,7 @@ static int ispport_fetch_frame_cycle(struct isp_port *port, void *param)
 	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_ISP;
 	pframe = cam_buf_manager_buf_dequeue(&port->fetch_unprocess_pool, &buf_desc, port->buf_manager_handle);
 	if (pframe == NULL) {
-		pr_err("fail to get frame (%px) for port %d\n", pframe, port->port_id);
+		pr_err("fail to get frame (%p) for port %d\n", pframe, port->port_id);
 		ret = -EINVAL;
 		goto err;
 	}
@@ -527,7 +539,8 @@ static int ispport_store_frameproc(struct isp_port *port, struct cam_frame *out_
 	if (!port->need_post_proc) {
 		do {
 			if (!out_frame->common.is_reserved) {
-				port_cfg->src_frame->common.is_3dnr_close = out_frame->common.is_3dnr_close;
+				port_cfg->src_frame->common.is_3dnr_close =
+					out_frame->common.is_3dnr_close;
 				if (out_frame->common.buf.mfd == port->reserved_buf_fd)
 					buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_SINGLE_PAGE_IOVA;
 				else
@@ -560,8 +573,13 @@ static int ispport_store_frameproc(struct isp_port *port, struct cam_frame *out_
 		return -EINVAL;
 	}
 
-	pr_debug("port %d, is_reserved %d iova 0x%x, user_fid: %d mfd 0x%x size %x fid: %d\n", port->port_id, out_frame->common.is_reserved,
-		(uint32_t)out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP], out_frame->common.user_fid, out_frame->common.buf.mfd, out_frame->common.buf.size, out_frame->common.fid);
+	pr_debug("port %d, is_reserved %d iova 0x%lx, user_fid: %d mfd 0x%x size %zu fid: %d\n",
+		port->port_id, out_frame->common.is_reserved,
+		out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP],
+		out_frame->common.user_fid,
+		out_frame->common.buf.mfd,
+		out_frame->common.buf.size,
+		out_frame->common.fid);
 	/* config store buffer */
 	hw_path_id = isp_port_id_switch(port->port_id);
 	if (hw_path_id >= ISP_SPATH_NUM) {
@@ -699,7 +717,8 @@ static int ispport_scaler_param_calc(struct img_trim *in_trim,
 	return ret;
 }
 
-static int ispport_scaler_get(struct isp_port *port, struct isp_hw_path_scaler *path, struct img_slice_info *slice_info)
+static int ispport_scaler_get(struct isp_port *port,
+	struct isp_hw_path_scaler *path, struct img_slice_info *slice_info)
 {
 	int ret = 0;
 	uint32_t is_yuv422 = 0, scale2yuv420 = 0;
@@ -707,7 +726,7 @@ static int ispport_scaler_get(struct isp_port *port, struct isp_hw_path_scaler *
 	struct yuv_scaler_info *scaler = NULL;
 
 	if (!port || !path || !slice_info) {
-		pr_err("fail to get valid input ptr %px, %px, %px\n", port, path, slice_info);
+		pr_err("fail to get valid input ptr %p, %p, %p\n", port, path, slice_info);
 		return -EFAULT;
 	}
 
@@ -988,7 +1007,7 @@ static int ispport_fbdfetch_yuv_get(void *cfg_in, void *cfg_out, struct cam_fram
 			fbd_yuv->slice_start_pxl_xpt / ISP_FBD_TILE_WIDTH) * 16;
 	fbd_yuv->data_bits = cal_fbc.data_bits;
 
-	pr_debug("fetch_fbd: iova:%x, fid %u 0x%x 0x%x, 0x%x, size %u %u, channel_id:%d, tile_col:%d\n",
+	pr_debug("fetch_fbd: iova:%lx, fid %u 0x%x 0x%x, 0x%x, size %u %u, channel_id:%d, tile_col:%d\n",
 			frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP], frame->common.fid, fbd_yuv->hw_addr.addr0,
 			fbd_yuv->hw_addr.addr1, fbd_yuv->hw_addr.addr2,
 			fbd_yuv->slice_size.w, fbd_yuv->slice_size.h, frame->common.channel_id, fbd_yuv->tile_num_pitch);
@@ -1004,7 +1023,7 @@ static int ispport_store_normal_get(struct isp_port *port,
 	struct isp_store_info *store = NULL;
 
 	if (!port || !store_info) {
-		pr_err("fail to get valid input ptr %px %px\n", port, store_info);
+		pr_err("fail to get valid input ptr %p %p\n", port, store_info);
 		return -EFAULT;
 	}
 
@@ -1099,7 +1118,7 @@ static int ispport_thumb_scaler_get(struct isp_port *port, struct isp_hw_thumbsc
 	uint32_t align_size = 0;
 
 	if (!port || !scalerInfo) {
-		pr_err("fail to get valid input ptr %p\n", port, scalerInfo);
+		pr_err("fail to get valid input ptr %p, scalerInfo %p\n", port, scalerInfo);
 		return -EFAULT;
 	}
 
@@ -1300,7 +1319,8 @@ static int ispport_store_pipeinfo_get(struct isp_port *port, struct isp_port_cfg
 
 	port->scaler_coeff_ex = port_cfg->scaler_coeff_ex;
 	port->scaler_bypass_ctrl = port_cfg->scaler_bypass_ctrl;
-	ret = ispport_scaler_get(port, &pipe_in->scaler[path_id], &port_cfg->src_frame->common.slice_info);
+	ret = ispport_scaler_get(port, &pipe_in->scaler[path_id],
+		&port_cfg->src_frame->common.slice_info);
 	if (ret) {
 		pr_err("fail to get pipe path scaler info\n");
 		return -EFAULT;
@@ -1468,7 +1488,7 @@ static int ispport_video_slowmotion(struct isp_port *port, struct isp_port_cfg *
 
 	if (port_cfg->vid_valid) {
 		out_frame = cam_buf_manager_buf_dequeue(&port->store_unprocess_pool, NULL, port->buf_manager_handle);
-		pr_debug("vid use valid %px\n", out_frame);
+		pr_debug("vid use valid %p\n", out_frame);
 	}
 
 	if (!out_frame) {
@@ -1483,9 +1503,9 @@ static int ispport_video_slowmotion(struct isp_port *port, struct isp_port_cfg *
 	if (out_frame->common.is_reserved == 0) {
 		if (out_frame->common.buf.mfd == port->reserved_buf_fd) {
 			out_frame->common.buf.size = port->reserve_buf_size;
-			pr_debug("out_frame->common.buf.size = %d, path->reserve_buf_size = %d\n", (int)out_frame->common.buf.size, (int)port->reserve_buf_size);
+			pr_debug("out_frame->common.buf.size = %u, path->reserve_buf_size = %u\n", (int)out_frame->common.buf.size, (int)port->reserve_buf_size);
 		} else
-			pr_debug("map output buffer %08x\n", (uint32_t)out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
+			pr_debug("map output buffer %lx\n", out_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP]);
 	}
 	ret = ispport_store_frameproc(port, out_frame, port_cfg);
 
@@ -1522,7 +1542,8 @@ static int ispport_slowmotion(struct isp_port *port, void *param)
 	if (port->type == PORT_TRANSFER_IN) {
 		ret = ispport_fetch_frame_cycle(port, port_cfg);
 		if (ret != 0 || port_cfg->src_frame == NULL) {
-			pr_err("fail to get frame (%px) for port %d ret %d\n", port_cfg->src_frame, port->port_id, ret);
+			pr_err("fail to get frame (%p) for port %d ret %d\n",
+				port_cfg->src_frame, port->port_id, ret);
 			return ret;
 		}
 		port_cfg->src_frame->common.width = port->size.w;
@@ -1581,7 +1602,7 @@ static int ispport_fast_stop(struct isp_port *port, void *param)
 		if (pframe->common.state != ISP_STREAM_POST_PROC) {
 			if (pframe->common.buf.mfd == port->reserved_buf_fd) {
 				pframe->common.buf.size = port->reserve_buf_size;
-				pr_info("pframe->common.buf.size = %d, path->reserve_buf_size = %d\n",
+				pr_info("pframe->common.buf.size = %u, path->reserve_buf_size = %u\n",
 					(int)pframe->common.buf.size, (int)port->reserve_buf_size);
 			}
 			buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
@@ -1605,25 +1626,38 @@ static int ispport_irq_fast_stop(struct isp_port *port, void *param)
 
 	port_cfg = VOID_PTR_TO(param, struct isp_port_cfg);
 	if (port->type == PORT_TRANSFER_IN) {
-		result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, port->buf_manager_handle);
+		result_queue_cnt = cam_buf_manager_pool_cnt(
+			&port->fetch_result_pool, port->buf_manager_handle);
 		if (result_queue_cnt) {
 			buf_desc.q_ops_cmd = port_cfg->result_queue_ops;
 			buf_desc.buf_ops_cmd = CAM_BUF_STATUS_PUT_IOVA;
 			buf_desc.mmu_type = CAM_BUF_IOMMUDEV_ISP;
-			pframe = cam_buf_manager_buf_dequeue(&port->fetch_result_pool, &buf_desc, port->buf_manager_handle);
+			pframe = cam_buf_manager_buf_dequeue(
+				&port->fetch_result_pool,
+				&buf_desc,
+				port->buf_manager_handle);
 			while (pframe) {
 				com_count++;
 				pframe_data = (struct cam_frame *)pframe->common.pframe_data;
 				if (pframe_data != NULL) {
-					cam_buf_manager_buf_status_cfg(&pframe_data->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_ISP);
+					cam_buf_manager_buf_status_cfg(
+						&pframe_data->common.buf,
+						CAM_BUF_STATUS_PUT_IOVA,
+						CAM_BUF_IOMMUDEV_ISP);
 					pframe->common.pframe_data = NULL;
-					port->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe_data, port->data_cb_handle);
+					port->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF,
+						pframe_data, port->data_cb_handle);
 				}
-				port->data_cb_func(CAM_CB_ISP_RET_SRC_BUF, pframe, port->data_cb_handle);
-				pframe = cam_buf_manager_buf_dequeue(&port->fetch_result_pool, &buf_desc, port->buf_manager_handle);
+				port->data_cb_func(CAM_CB_ISP_RET_SRC_BUF,
+					pframe, port->data_cb_handle);
+				pframe = cam_buf_manager_buf_dequeue(
+					&port->fetch_result_pool, &buf_desc,
+					port->buf_manager_handle);
 			}
-			out_buf_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_unprocess_pool, port->buf_manager_handle);
-			result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, port->buf_manager_handle);
+			out_buf_queue_cnt = cam_buf_manager_pool_cnt(
+				&port->fetch_unprocess_pool, port->buf_manager_handle);
+			result_queue_cnt = cam_buf_manager_pool_cnt(
+				&port->fetch_result_pool, port->buf_manager_handle);
 			if (out_buf_queue_cnt == 0 && result_queue_cnt == 0) {
 				*(port_cfg->faststop) = 0;
 				complete(port_cfg->faststop_done);
@@ -1634,7 +1668,8 @@ static int ispport_irq_fast_stop(struct isp_port *port, void *param)
 
 	if (port->type == PORT_TRANSFER_OUT) {
 		buf_desc.q_ops_cmd = CAM_QUEUE_DEL_TAIL;
-		pframe = cam_buf_manager_buf_dequeue(&port->store_result_pool, &buf_desc, port->buf_manager_handle);
+		pframe = cam_buf_manager_buf_dequeue(
+			&port->store_result_pool, &buf_desc, port->buf_manager_handle);
 		while (pframe) {
 			if (unlikely(pframe->common.is_reserved)) {
 				cam_queue_empty_frame_put(pframe);
@@ -1642,17 +1677,21 @@ static int ispport_irq_fast_stop(struct isp_port *port, void *param)
 				if (pframe->common.buf.mfd == port->reserved_buf_fd) {
 					pframe->common.buf.size = port->reserve_buf_size;
 					pr_info("pframe->common.buf.size = %d, path->reserve_buf_size = %d\n",
-							(int)pframe->common.buf.size, (int)port->reserve_buf_size);
+							(int)pframe->common.buf.size,
+							(int)port->reserve_buf_size);
 				}
 				buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
 				buf_desc.buf_ops_cmd = CAM_BUF_STATUS_PUT_IOVA;
 				buf_desc.mmu_type = CAM_BUF_IOMMUDEV_ISP;
-				ret = cam_buf_manager_buf_enqueue(&port->store_unprocess_pool, pframe, &buf_desc, port->buf_manager_handle);
+				ret = cam_buf_manager_buf_enqueue(
+					&port->store_unprocess_pool, pframe,
+					&buf_desc, port->buf_manager_handle);
 				if (ret)
 					pr_err("fail to enqueue frame\n");
 			}
 			buf_desc.q_ops_cmd = CAM_QUEUE_DEL_TAIL;
-			pframe = cam_buf_manager_buf_dequeue(&port->store_result_pool, &buf_desc, port->buf_manager_handle);
+			pframe = cam_buf_manager_buf_dequeue(
+				&port->store_result_pool, &buf_desc, port->buf_manager_handle);
 		}
 	}
 	return ret;
@@ -1824,7 +1863,7 @@ void *isp_port_get(uint32_t port_id, struct isp_port_desc *port_desc)
 
 		ret = cam_buf_manager_pool_reg(NULL, buffer_num, port->buf_manager_handle);
 		if (ret < 0) {
-			pr_err("fail to reg pool for port%d\n", cam_port_name_get(port->port_id));
+			pr_err("fail to reg pool for port%s\n", cam_port_name_get(port->port_id));
 			cam_buf_manager_pool_unreg(&port->fetch_unprocess_pool, port->buf_manager_handle);
 			cam_buf_kernel_sys_vfree(port);
 			return NULL;
@@ -1846,7 +1885,7 @@ void *isp_port_get(uint32_t port_id, struct isp_port_desc *port_desc)
 
 		ret = cam_buf_manager_pool_reg(NULL, buffer_num, port->buf_manager_handle);
 		if (ret < 0) {
-			pr_err("fail to reg pool for port%d\n", cam_port_name_get(port->port_id));
+			pr_err("fail to reg pool for port%s\n", cam_port_name_get(port->port_id));
 			cam_buf_manager_pool_unreg(&port->store_unprocess_pool, port->buf_manager_handle);
 			cam_buf_kernel_sys_vfree(port);
 			return NULL;
@@ -1856,7 +1895,8 @@ void *isp_port_get(uint32_t port_id, struct isp_port_desc *port_desc)
 
 	port->port_id = port_id;
 	*port_desc->port_dev = port;
-	pr_info("port id %d node_dev %px port_desc->depend_type %d\n", port_id, *port_desc->port_dev, port_desc->depend_type);
+	pr_info("port id %d node_dev %p port_desc->depend_type %d\n",
+		port_id, *port_desc->port_dev, port_desc->depend_type);
 
 exit:
 	port->data_cb_handle = port_desc->data_cb_handle;

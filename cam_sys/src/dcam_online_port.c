@@ -116,7 +116,7 @@ static int dcamonline_port_buffer_reset_cfg(void *handle, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 	dcam_online_port = (struct dcam_online_port *)handle;
@@ -148,7 +148,7 @@ static int dcamonline_port_buffer_reset_cfg(void *handle, void *param)
 				return ret;
 			}
 
-			pr_debug("port %s, out_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
+			pr_debug("port %s, out_buf_queue cnt:%d, addr:%lx.\n", cam_port_name_get(dcam_online_port->port_id),
 				cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle),
 				pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 		}
@@ -182,7 +182,7 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 	struct img_size crop_size = {0};
 
 	if (!dcam_port || !zoom_base) {
-		pr_err("fail to get valid %px %px\n", dcam_port, zoom_base);
+		pr_err("fail to get valid %p %p\n", dcam_port, zoom_base);
 		return -EFAULT;
 	}
 
@@ -432,7 +432,7 @@ static int dcamonline_port_update_pyr_dec_addr(struct dcam_online_port *dcam_por
 	dec_store->align_w = align_w;
 	dec_store->align_h = align_h;
 
-	pr_debug("dcam %d out pitch %d addr %x\n", dec_store->idx, dcam_port->out_pitch, frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
+	pr_debug("dcam %d out pitch %d addr %lx\n", dec_store->idx, dcam_port->out_pitch, frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 	for (i = 0; i < layer_num; i++) {
 		align = align * 2;
 		if (i == 0 && frame->common.is_compressed)
@@ -587,8 +587,11 @@ static void dcamonline_port_hist_update_statis_head(struct dcam_online_port *dca
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_BAYER_HIST_ROI_UPDATE, blk_dcam_pm);
 	frame->common.bayerhist_info.roi_info.stx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_stx;
 	frame->common.bayerhist_info.roi_info.sty = blk_dcam_pm->hist.bayerHist_info.bayer_hist_sty;
-	frame->common.bayerhist_info.roi_info.endx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endx;
-	frame->common.bayerhist_info.roi_info.endy = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
+	frame->common.bayerhist_info.roi_info.endx =
+		blk_dcam_pm->hist.bayerHist_info.bayer_hist_endx;
+
+	frame->common.bayerhist_info.roi_info.endy =
+		blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
 	spin_unlock_irqrestore(&blk_dcam_pm->hist.param_update_lock, flags);
 
 }
@@ -748,7 +751,7 @@ static inline struct cam_frame *dcamonline_port_slw_frame_cycle(struct dcam_onli
 	struct cam_frame *out_frame = NULL;
 
 	if (!dcam_port || !hw_ctx) {
-		pr_err("fail to get valid inptr %px %px\n", dcam_port, hw_ctx);
+		pr_err("fail to get valid inptr %p %p\n", dcam_port, hw_ctx);
 		return NULL;
 	}
 
@@ -863,7 +866,7 @@ static int dcamonline_port_slw_store_set(void *handle, void *param)
 	struct dcam_isp_k_block *blk_dcam_pm = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 	dcam_port = (struct dcam_online_port *)handle;
@@ -962,7 +965,8 @@ static inline int dcamonline_port_frm_set(struct dcam_online_port *dcam_port, st
 	default:
 		if (dcam_port->port_id == PORT_GTM_HIST_OUT)
 			return 0;
-		if (hw_ctx->slowmotion_count && !frame->common.fid && dcam_port->port_id != PORT_AFL_OUT)
+		if (hw_ctx->slowmotion_count && !frame->common.fid &&
+			dcam_port->port_id != PORT_AFL_OUT)
 			frame->common.fid += hw_ctx->slowmotion_count - 1;
 		dcamonline_port_update_addr_and_size(dcam_port, frame, hw_ctx, NULL, hw_ctx->hw_ctx_id, hw_ctx->blk_pm);
 		break;
@@ -1002,7 +1006,7 @@ static int dcamonline_port_store_set(void *handle, void *param)
 	struct dcam_isp_k_block *blk_dcam_pm = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1097,7 +1101,7 @@ int dcam_online_port_buffer_cfg(void *handle, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1128,7 +1132,7 @@ int dcam_online_port_buffer_cfg(void *handle, void *param)
 		return ret;
 	}
 
-	pr_debug("port %s, out_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
+	pr_debug("port %s, out_buf_queue cnt:%d, addr:%lx.\n", cam_port_name_get(dcam_online_port->port_id),
 		cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle),
 		pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 
@@ -1141,7 +1145,7 @@ int dcam_online_port_param_cfg(void *handle, enum cam_port_cfg_cmd cmd, void *pa
 	struct dcam_online_port *dcam_port = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 	dcam_port = (struct dcam_online_port *)handle;
@@ -1197,7 +1201,7 @@ int dcam_online_port_buf_alloc(void *handle, struct cam_buf_alloc_desc *param)
 	struct cam_buf_pool_id share_buffer_q = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);;
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -1;
 	}
 
@@ -1295,7 +1299,8 @@ void *dcam_online_port_get(uint32_t port_id, struct dcam_online_port_desc *param
 		return NULL;
 	}
 
-	pr_debug("port id %s param %px node_dev %px\n", cam_port_name_get(port_id), param, *param->port_dev);
+	pr_debug("port id %s param %p node_dev %p\n",
+		cam_port_name_get(port_id), param, *param->port_dev);
 	if (*param->port_dev == NULL) {
 		port = cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_online_port));
 		if (!port) {

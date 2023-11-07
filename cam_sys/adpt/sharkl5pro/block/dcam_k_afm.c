@@ -311,8 +311,10 @@ int dcam_k_afm_iir_info(struct dcam_isp_k_block *param)
 
 	pr_debug("iir_enable %d\n", p->afm_iir_enable);
 	pr_debug("iir_g0 %d, iir_g1 %d\n", p->afm_iir_g0, p->afm_iir_g1);
-	pr_debug("iir_c1 %d, iir_c2 %d, iir_c3 %d, iir_c4 %d, iir_c5 %d\n", p->afm_iir_c1, p->afm_iir_c2, p->afm_iir_c3, p->afm_iir_c4, p->afm_iir_c5);
-	pr_debug("iir_c6 %d, iir_c7 %d, iir_c8 %d, iir_c9 %d, iir_c10 %d\n", p->afm_iir_c6, p->afm_iir_c7, p->afm_iir_c8, p->afm_iir_c9, p->afm_iir_c10);
+	pr_debug("iir_c1 %d, iir_c2 %d, iir_c3 %d, iir_c4 %d, iir_c5 %d\n",
+		p->afm_iir_c1, p->afm_iir_c2, p->afm_iir_c3, p->afm_iir_c4, p->afm_iir_c5);
+	pr_debug("iir_c6 %d, iir_c7 %d, iir_c8 %d, iir_c9 %d, iir_c10 %d\n",
+		p->afm_iir_c6, p->afm_iir_c7, p->afm_iir_c8, p->afm_iir_c9, p->afm_iir_c10);
 
 	return ret;
 }

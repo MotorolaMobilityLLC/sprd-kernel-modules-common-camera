@@ -45,8 +45,12 @@
 //#include "csi_driver.h"
 //#include <video/sprd_mmsys_pw_domain.h>
 #include <linux/delay.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <linux/pm_runtime.h>
 #include <linux/ion.h>
@@ -3104,6 +3108,9 @@ static int dcam_get_iova(struct device *dev,
 		iommu_map_data.buf = mapdata->sg_table;
 		iommu_map_data.iova_size = mapdata->size;
 		iommu_map_data.ch_type = SPRD_IOMMU_FM_CH_RW;
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 		ret = sprd_iommu_map(dev, &iommu_map_data);
 		if (ret)
 			pr_err("map fail, ret %d, fd 0x%x iova 0x%lx size 0x%zx sg %p\n",

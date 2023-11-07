@@ -269,7 +269,7 @@ static int camport_cfg_param(void *handle, enum cam_port_cfg_cmd cmd, void *para
 	struct cam_port *port = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -418,7 +418,7 @@ void *cam_port_creat(struct cam_port_desc *param, uint32_t node_id)
 	}
 
 	nodes_dev = (struct cam_nodes_dev *)param->nodes_dev;
-	pr_debug("port id %d nodes_dev %px\n", port->port_graph->id, nodes_dev);
+	pr_debug("port id %d nodes_dev %p\n", port->port_graph->id, nodes_dev);
 	if (!nodes_dev) {
 		pr_info("nodes_dev is NULL\n");
 		cam_buf_kernel_sys_vfree(port);
@@ -528,7 +528,8 @@ void *cam_port_creat(struct cam_port_desc *param, uint32_t node_id)
 		break;
 	}
 
-	pr_info("node %s port %px handle %px\n", cam_node_name_get(port->port_graph->node_type), port, port->handle);
+	pr_info("node %s port %p handle %p\n",
+		cam_node_name_get(port->port_graph->node_type), port, port->handle);
 	return port;
 }
 

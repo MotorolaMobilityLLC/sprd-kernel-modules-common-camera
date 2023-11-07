@@ -59,7 +59,7 @@ static enum cam_en_status camnode_capture_skip_condition(struct cam_frame *pfram
 		cap_param->cap_user_crop.h != pframe->common.height)) {
 		pr_warn("warning: cap type[%d], fid %d skip, frame width %d %d, latest user crop %d %d, cap cnt %d\n",
 			cap_param->cap_scene, pframe->common.fid, pframe->common.width, pframe->common.height,
-			cap_param->cap_user_crop.w, cap_param->cap_user_crop.h, cap_param->cap_cnt);
+			cap_param->cap_user_crop.w, cap_param->cap_user_crop.h, atomic_read(&cap_param->cap_cnt));
 		return CAM_DISABLE;
 	}
 
@@ -100,7 +100,8 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 		if ((cap_param->fid && pframe->common.fid >= cap_param->fid)
 			|| (!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
 			camnode_capture_skip_condition(pframe, cap_param))
-			|| (node_type == CAM_NODE_TYPE_DATA_COPY && node->cap_param.offline_icap_scene) || cap_param->cap_opt_frame_scene)
+			|| (node_type == CAM_NODE_TYPE_DATA_COPY &&
+			node->cap_param.offline_icap_scene) || cap_param->cap_opt_frame_scene)
 			pframe->common.link_to = cap_new_link;
 		else
 			pframe->common.link_to = cap_ori_link;
@@ -115,9 +116,12 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				pframe->common.link_to = cap_ori_link;
 		} else {
 			if ((cap_param->fid && pframe->common.fid >= cap_param->fid)
-				|| ((!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp)
-				&& atomic_read(&cap_param->cap_cnt) > 0 && camnode_capture_skip_condition(pframe, cap_param))
-				|| (node_type == CAM_NODE_TYPE_DATA_COPY && node->cap_param.offline_icap_scene)
+				|| ((!cap_param->fid &&
+				pframe->common.boot_sensor_time >= cap_param->cap_timestamp)
+				&& atomic_read(&cap_param->cap_cnt) > 0 &&
+				camnode_capture_skip_condition(pframe, cap_param))
+				|| (node_type == CAM_NODE_TYPE_DATA_COPY &&
+				node->cap_param.offline_icap_scene)
 				|| cap_param->cap_opt_frame_scene) {
 				pframe->common.link_to = cap_new_link;
 				atomic_dec(&cap_param->cap_cnt);
@@ -210,7 +214,7 @@ static int camnode_set_shutoff(void *handle, void *param, uint32_t port_id)
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -257,7 +261,7 @@ static int camnode_cfg_shutoff_config(void *handle, void *param)
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
 
 	if (!param) {
-		pr_err("fail to get valid input ptr  %px\n", param);
+		pr_err("fail to get valid input ptr  %p\n", param);
 		return -EFAULT;
 	}
 
@@ -271,7 +275,7 @@ static int camnode_cfg_shutoff_config(void *handle, void *param)
 			node->node_shutoff.inport_shutoff[i].shutoff_scene = node_shutoff->inport_shutoff[i].shutoff_scene;
 			node->node_shutoff.inport_shutoff[i].shutoff_type = node_shutoff->inport_shutoff[i].shutoff_type;
 			pr_debug("i %d, cap_cnt %d, port_id %d, shutoff_type %d, shutoff_scene %d\n",
-				i, node_shutoff->inport_shutoff[i].cap_cnt, node_shutoff->inport_shutoff[i].port_id,
+				i, atomic_read(&node_shutoff->inport_shutoff[i].cap_cnt), node_shutoff->inport_shutoff[i].port_id,
 				node_shutoff->inport_shutoff[i].shutoff_type, node_shutoff->inport_shutoff[i].shutoff_scene);
 		}
 	}
@@ -282,7 +286,7 @@ static int camnode_cfg_shutoff_config(void *handle, void *param)
 			node->node_shutoff.outport_shutoff[i].shutoff_scene = node_shutoff->outport_shutoff[i].shutoff_scene;
 			node->node_shutoff.outport_shutoff[i].shutoff_type = node_shutoff->outport_shutoff[i].shutoff_type;
 			pr_debug("i %d, cap_cnt %d, port_id %d, shutoff_type %d, shutoff_scene %d\n",
-				i, node_shutoff->outport_shutoff[i].cap_cnt, node_shutoff->outport_shutoff[i].port_id,
+				i, atomic_read(&node_shutoff->outport_shutoff[i].cap_cnt), node_shutoff->outport_shutoff[i].port_id,
 				node_shutoff->outport_shutoff[i].shutoff_type, node_shutoff->outport_shutoff[i].shutoff_scene);
 		}
 	}
@@ -317,7 +321,7 @@ static int camnode_cfg_shutoff(void *handle, uint32_t cmd, void *param)
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
 
 	if (!handle) {
-		pr_err("fail to get valid input ptr\n", handle);
+		pr_err("fail to get valid input ptr %p\n", handle);
 		return -EFAULT;
 	}
 
@@ -351,7 +355,7 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 	struct cam_capture_param *cap_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -420,7 +424,7 @@ static int camnode_cfg_node_param_dcam_offline(void *handle, enum cam_node_cfg_c
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -476,7 +480,7 @@ static int camnode_cfg_node_param_dcam_offline_bpc(void *handle, enum cam_node_c
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -517,7 +521,7 @@ static int camnode_cfg_node_param_dcam_offline_lsc(void *handle, enum cam_node_c
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -558,7 +562,7 @@ static int camnode_cfg_node_param_dcam_offline_raw2frgb(void *handle, enum cam_n
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -594,7 +598,7 @@ static int camnode_cfg_node_param_dcam_offline_frgb2yuv(void *handle, enum cam_n
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -631,7 +635,7 @@ static int camnode_cfg_node_param_dcam_fetch(void *handle, enum cam_node_cfg_cmd
 	struct cam_capture_param *cap_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -686,7 +690,7 @@ static int camnode_cfg_node_param_isp_offline(void *handle, enum cam_node_cfg_cm
 	struct cam_node *node = NULL;
 	struct cam_node_cfg_param *in_param = NULL;
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -764,7 +768,7 @@ static int camnode_cfg_node_param_isp_yuv_scaler(void *handle, enum cam_node_cfg
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -804,7 +808,7 @@ static int camnode_cfg_node_param_frame_cache(void *handle, enum cam_node_cfg_cm
 	struct cam_capture_param *cap_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -856,7 +860,7 @@ static int camnode_cfg_node_param_pyr_dec(void *handle, enum cam_node_cfg_cmd cm
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -906,7 +910,7 @@ static int camnode_cfg_node_param_copy(void *handle, enum cam_node_cfg_cmd cmd, 
 	struct cam_capture_param *cap_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -946,7 +950,8 @@ static int camnode_cfg_node_param_copy(void *handle, enum cam_node_cfg_cmd cmd, 
 		pr_info("node: %s id %d cap K_type %d, scene %d, cnt %d, skip first_frame %d time %lld, opt_scene %d offline_icap_scene %d\n",
 			cam_node_name_get(node->node_graph->type), node->node_graph->id, node->cap_param.cap_type,
 			node->cap_param.cap_scene, atomic_read(&node->cap_param.cap_cnt),
-			node->cap_param.skip_first_num, node->cap_param.cap_timestamp,  node->cap_param.cap_opt_frame_scene, node->cap_param.offline_icap_scene);
+			node->cap_param.skip_first_num, node->cap_param.cap_timestamp,
+			node->cap_param.cap_opt_frame_scene, node->cap_param.offline_icap_scene);
 		ret = cam_copy_cfg_param(node->handle, in_param->param);
 		break;
 	case CAM_NODE_CFG_INSERT_PORT:
@@ -967,7 +972,7 @@ static int camnode_cfg_node_param(void *handle, enum cam_node_cfg_cmd cmd, void 
 	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1027,7 +1032,7 @@ static int camnode_cfg_port_param(void *handle, enum cam_port_cfg_cmd cmd, void 
 	struct cam_node *node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1165,7 +1170,7 @@ static int camnode_outbuf_back(void *handle, void *in_param)
 	struct cam_node_cfg_param *node_param = NULL;
 
 	if (!handle || !in_param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, in_param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, in_param);
 		return -EFAULT;
 	}
 
@@ -1231,7 +1236,9 @@ static int camnode_data_callback(enum cam_cb_type type, void *param, void *priv_
 		return -EFAULT;
 	}
 	node = (struct cam_node *)priv_data;
-	if (type == CAM_CB_DCAM_DEV_ERR || type == CAM_CB_ISP_DEV_ERR || type == CAM_CB_ISP_RESET_ERR) {
+	if (type == CAM_CB_DCAM_DEV_ERR ||
+		type == CAM_CB_ISP_DEV_ERR ||
+		type == CAM_CB_ISP_RESET_ERR) {
 		pr_err("fail to fatal err accured\n");
 		goto exit;
 	}
@@ -1414,7 +1421,7 @@ int cam_node_buffer_alloc(void *handle, struct cam_buf_alloc_desc *param)
 	struct cam_node *node = (struct cam_node *)handle;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1689,7 +1696,8 @@ void *cam_node_creat(struct cam_node_desc *param)
 		port_desc.port_graph = &param->node_graph->outport[i];
 		port_desc.dcam_online = &param->dcam_online_desc->port_desc[i];
 		if (port_desc.port_graph->link_state != PORT_LINK_NORMAL) {
-			if (port_desc.dcam_online->update_state && param->node_graph->type == CAM_NODE_TYPE_DCAM_ONLINE) {
+			if (port_desc.dcam_online->update_state &&
+				param->node_graph->type == CAM_NODE_TYPE_DCAM_ONLINE) {
 				port_desc.port_graph->link_state = PORT_LINK_NORMAL;
 				port_desc.dcam_online->update_state = 0;
 			}

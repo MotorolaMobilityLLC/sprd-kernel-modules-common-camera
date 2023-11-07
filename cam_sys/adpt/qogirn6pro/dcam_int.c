@@ -144,7 +144,7 @@ static void dcamint_raw_port_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr %px\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -187,7 +187,7 @@ static void dcamint_dec_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr %px\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -286,7 +286,7 @@ static void dcamint_fmcu_config_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -314,7 +314,8 @@ static void dcamint_fmcu_config_done(void *param)
 		atomic_inc(&dcam_hw_ctx->shadow_done_cnt);
 		atomic_inc(&dcam_hw_ctx->shadow_config_cnt);
 		if (dcam_hw_ctx->fmcu) {
-			dcam_hw_ctx->index_to_set = dcam_hw_ctx->fid + dcam_hw_ctx->slowmotion_count;
+			dcam_hw_ctx->index_to_set = dcam_hw_ctx->fid +
+				dcam_hw_ctx->slowmotion_count;
 			irq_proc.of = CAP_DATA_DONE;
 			irq_proc.dcam_port_id = PORT_BIN_OUT;
 			irq_proc.slw_cmds_set = 1;
@@ -331,7 +332,7 @@ static void dcamint_fmcu_shadow_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (dcam_hw_ctx == NULL) {
-		pr_err("fail to check param dcam_hw_ctx %px\n", dcam_hw_ctx);
+		pr_err("fail to check param dcam_hw_ctx %p\n", dcam_hw_ctx);
 		return;
 	}
 

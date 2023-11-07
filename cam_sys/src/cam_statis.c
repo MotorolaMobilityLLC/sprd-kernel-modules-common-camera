@@ -11,8 +11,8 @@
  * GNU General Public License for more details.
  */
 
+#define __NO_FORTIFY
 #include <linux/slab.h>
-
 #include "cam_statis.h"
 
 #ifdef pr_fmt
@@ -114,7 +114,7 @@ static int camstatis_isp_port_buffer_init(void *isp_handle, void *node,
 				cam_queue_empty_frame_put(pframe);
 			}
 
-			pr_debug("statis type:%d, buf_num %d, buf %d, off %d, kaddr 0x%lx iova 0x%08x\n",
+			pr_debug("statis type:%d, buf_num %d, buf %d, off %ld, kaddr 0x%lx iova 0x%08x\n",
 				stats_type, j, ion_buf->mfd, ion_buf->offset[0],
 				ion_buf->addr_k, (uint32_t)ion_buf->iova[CAM_BUF_IOMMUDEV_ISP]);
 		}
@@ -146,7 +146,7 @@ int cam_statis_isp_port_buffer_deinit(void *isp_handle, void *node)
 				continue;
 			}
 
-			pr_debug("ctx %d free buf %d, off %d, kaddr 0x%lx iova 0x%08x\n",
+			pr_debug("ctx %d free buf %d, off %ld, kaddr 0x%lx iova 0x%08x\n",
 				inode->node_id, ion_buf->mfd, ion_buf->offset[0],
 				ion_buf->addr_k, (uint32_t)ion_buf->iova[CAM_BUF_IOMMUDEV_ISP]);
 
@@ -171,7 +171,7 @@ int cam_statis_isp_port_buffer_cfg(void *isp_handle, void *node,
 	struct cam_buf_pool_id *statis_q = NULL;
 
 	if (!isp_handle || !node || !input) {
-		pr_info("isp_handle=%p, cxt_id=%d\n", isp_handle, node);
+		pr_info("isp_handle=%p, cxt_id=%p\n", isp_handle, node);
 		return 0;
 	}
 
@@ -198,7 +198,7 @@ int cam_statis_isp_port_buffer_cfg(void *isp_handle, void *node,
 	else if (input->type == STATIS_LTMHIST)
 		statis_q = &inode->ltmhist_outpool;
 	else {
-		pr_warn("statis type %d not support\n");
+		pr_warn("statis type %d not support\n", input->type);
 		return 0;
 	}
 
@@ -234,7 +234,7 @@ int cam_statis_isp_port_buffer_cfg(void *isp_handle, void *node,
 		pr_info("statis %d overflow\n", input->type);
 		cam_queue_empty_frame_put(pframe);
 	}
-	pr_debug("buf %d, off %d, kaddr 0x%lx iova 0x%08x\n",
+	pr_debug("buf %d, off %ld, kaddr 0x%lx iova 0x%08x\n",
 		ion_buf->mfd, ion_buf->offset[0],
 		ion_buf->addr_k, (uint32_t)ion_buf->iova[CAM_BUF_IOMMUDEV_ISP]);
 	return ret;
@@ -310,7 +310,7 @@ int camstatis_dcam_port_buffer_init(
 				cam_queue_empty_frame_put(pframe);
 			}
 
-			pr_debug("statis %d buf mfd %d offset %d kaddr 0x%lx iova 0x%08x, size %x\n",
+			pr_debug("statis %d buf mfd %d offset %ld kaddr 0x%lx iova 0x%08x, size %zu\n",
 				stats_type, ion_buf->mfd, ion_buf->offset[0], ion_buf->addr_k,
 				(uint32_t)ion_buf->iova[CAM_BUF_IOMMUDEV_DCAM], ion_buf->size);
 			if (ion_buf->size > res_buf_size)
@@ -343,7 +343,7 @@ int cam_statis_dcam_port_buffer_deinit(void *dcam_handle)
 			if (mfd <= 0)
 				continue;
 
-			pr_debug("stats %d,  j %d,  mfd %d, offset %d\n",
+			pr_debug("stats %d,  j %d,  mfd %d, offset %ld\n",
 				stats_type, j, mfd, ion_buf->offset[0]);
 			cam_buf_manager_buf_status_cfg(ion_buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_DCAM);
 			ion_buf->iova[CAM_BUF_IOMMUDEV_DCAM] = 0UL;

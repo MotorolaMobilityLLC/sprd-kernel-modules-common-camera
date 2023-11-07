@@ -204,7 +204,7 @@ int dcam_k_gtm_bypass(struct dcam_isp_k_block *param, struct dcam_dev_raw_gtm_by
 	uint32_t val = 0;
 
 	if ((!param) || (!bypass_info)) {
-		pr_err("fail to input ptr %px %px\n", param, bypass_info);
+		pr_err("fail to input ptr %p %p\n", param, bypass_info);
 		return -1;
 	}
 

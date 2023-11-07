@@ -329,7 +329,7 @@ static int dcamcore_ctx_unbind(void *dev_handle, void *node, uint32_t node_id)
 	struct dcam_hw_context *pctx_hw = NULL;
 
 	if (!dev_handle || !node) {
-		pr_err("fail to get valid in ptr %px %px\n", dev_handle, node);
+		pr_err("fail to get valid in ptr %p %p\n", dev_handle, node);
 		return -EFAULT;
 	}
 
@@ -369,7 +369,8 @@ static int dcamcore_ctx_unbind(void *dev_handle, void *node, uint32_t node_id)
 				atomic_set(&pctx_hw->path_done[i], 0);
 			goto exit;
 		} else {
-			pr_err("fail to cnt set 0, node id=%d, hw_id=%d, cnt=%d\n", node_id, pctx_hw->hw_ctx_id, cnt);
+			pr_err("fail to cnt set 0, node id=%d, hw_id=%d, cnt=%d\n",
+				node_id, pctx_hw->hw_ctx_id, cnt);
 			return -1;
 		}
 	}
@@ -408,7 +409,7 @@ void dcam_core_offline_irq_proc(struct dcam_hw_context *dcam_hw_ctx,
 	struct dcam_irq_proc_desc irq_desc = {0};
 
 	if (!dcam_hw_ctx || !irq_info) {
-		pr_err("fail to get invalid hw_ctx %px %px\n", dcam_hw_ctx, irq_info);
+		pr_err("fail to get invalid hw_ctx %p %p\n", dcam_hw_ctx, irq_info);
 		return;
 	}
 
@@ -450,7 +451,7 @@ void *dcam_core_pipe_dev_get(struct cam_hw_info *hw, void *s_dcam_dev)
 	if (*s_dcam) {
 		atomic_inc(&(*s_dcam)->user_cnt);
 		dev = *s_dcam;
-		pr_info("s_dcam_dev_new is already exist=%px, user_cnt=%d",
+		pr_info("s_dcam_dev_new is already exist=%p, user_cnt=%d",
 			*s_dcam, atomic_read(&(*s_dcam)->user_cnt));
 		goto exit;
 	}
@@ -469,7 +470,7 @@ void *dcam_core_pipe_dev_get(struct cam_hw_info *hw, void *s_dcam_dev)
 	*s_dcam = dev;
 	s_dcam_dev = (void *)(*s_dcam);
 	if (dev)
-		pr_info("get dcam pipe dev: %px\n", dev);
+		pr_info("get dcam pipe dev: %p\n", dev);
 exit:
 	mutex_unlock(&s_dcam_dev_mutex);
 
@@ -487,19 +488,19 @@ int dcam_core_pipe_dev_put(void *dcam_handle, void *s_dcam_dev)
 		return -EFAULT;
 	}
 
-	pr_info("put dcam pipe dev:%px, s_dcam_dev:%px, users: %d, enable: %d\n",
+	pr_info("put dcam pipe dev:%p, s_dcam_dev:%p, users: %d, enable: %d\n",
 		dev, *s_dcam, atomic_read(&dev->user_cnt), atomic_read(&dev->enable));
 
 	mutex_lock(&s_dcam_dev_mutex);
 
 	if (dev != *s_dcam) {
 		mutex_unlock(&s_dcam_dev_mutex);
-		pr_err("fail to match dev: %px, %px\n", dev, *s_dcam);
+		pr_err("fail to match dev: %p, %p\n", dev, *s_dcam);
 		return -EINVAL;
 	}
 
 	if (atomic_dec_return(&dev->user_cnt) == 0) {
-		pr_info("free dcam pipe dev %px\n", dev);
+		pr_info("free dcam pipe dev %p\n", dev);
 		mutex_destroy(&dev->ctx_mutex);
 		cam_buf_kernel_sys_vfree(dev);
 		dev = NULL;
@@ -508,7 +509,7 @@ int dcam_core_pipe_dev_put(void *dcam_handle, void *s_dcam_dev)
 	mutex_unlock(&s_dcam_dev_mutex);
 
 	if (dev)
-		pr_info("put dcam pipe dev: %px\n", dev);
+		pr_info("put dcam pipe dev: %p\n", dev);
 
 	return ret;
 }

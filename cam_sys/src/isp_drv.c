@@ -128,7 +128,11 @@ int isp_drv_dt_parse(struct device_node *dn,
 			return -EFAULT;
 		}
 
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_node = of_parse_phandle(isp_node, "unisoc-iommus", 0);
+#else
 		iommu_node = of_parse_phandle(isp_node, "iommus", 0);
+#endif
 		if (iommu_node) {
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 4, 0))
 			reg_base = of_iomap(iommu_node, 0);

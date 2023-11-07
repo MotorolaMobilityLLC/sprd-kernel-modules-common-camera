@@ -14,6 +14,7 @@
 #ifndef __MM_DVFS_REG_H____
 #define __MM_DVFS_REG_H___
 
+#include <linux/version.h>
 #include <linux/of_address.h>
 #include <linux/of_device.h>
 #include <linux/of_irq.h>
@@ -27,8 +28,12 @@
 #include <sprd_mm.h>
 #include <linux/dma-buf.h>
 #include <linux/scatterlist.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 
 #include "mm_dvfs_reg.h"
 #include "top_dvfs_reg.h"

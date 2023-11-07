@@ -647,7 +647,7 @@ static int isphw_abnormal_uevent(void *handle, void *arg)
 
 	pdev = (struct platform_device *)arg;
 	for (addr = 0x988; addr <= 0x9ac;addr += 16) {
-		snprintf(str_reg, ARRAY_SIZE(str_reg), "0x%x, 0x%x, 0x%x, 0x%x, 0x%x",
+		snprintf(str_reg, ARRAY_SIZE(str_reg), "0x%lx, 0x%x, 0x%x, 0x%x, 0x%x",
 			addr,
 			ISP_HREG_RD(addr),
 			ISP_HREG_RD(addr + 4),
@@ -775,7 +775,7 @@ static int isphw_reset(void *handle, void *arg)
 		if (hw->prj_id == QOGIRN6pro) {
 			if (strncmp(chip_type, "UMS9620-AB", strlen("UMS9620-AB")) == 0) {
 				sys_rst_flag = ip->syscon.sys_h2p_db_soft_rst;
-				pr_debug("cam_ahb_gpr:0x%x, rst:0x%x, flag:0x%x, sys_soft_rst:0x%x, sys_h2p_db_soft_rst:0x%x\n",
+				pr_debug("cam_ahb_gpr:0x%p, rst:0x%x, flag:0x%x, sys_soft_rst:0x%x, sys_h2p_db_soft_rst:0x%x\n",
 					soc->cam_ahb_gpr, ip->syscon.rst, flag, ip->syscon.sys_soft_rst, ip->syscon.sys_h2p_db_soft_rst);
 
 				regmap_update_bits(soc->cam_ahb_gpr, ip->syscon.rst, flag, flag);
@@ -3061,7 +3061,7 @@ static int isphw_cfg_cmd_ready(void *handle, void *arg)
 	spin_unlock(&hw->isp_cfg_lock);
 
 	ISP_HREG_WR(cfg_cmd_addr_reg[hw_ctx_id], cfg_info->hw_addr);
-	pr_debug("ctx %d,  reg %08x  %08x, hw_addr %lx, val %08x\n",
+	pr_debug("ctx %d,  reg %08x  %08x, hw_addr %x, val %08x\n",
 		hw_ctx_id,
 		(uint32_t)cfg_cmd_addr_reg[hw_ctx_id],
 		(uint32_t)ISP_GET_REG(cfg_cmd_addr_reg[hw_ctx_id]),
@@ -3190,7 +3190,7 @@ static int isphw_block_param_config(void *handle, void *arg)
 	struct isp_pipeline_param_n6pro *blkpm_ptr = NULL;
 
 	if (!arg || !handle) {
-		pr_err("fail to get valid input arg%px, %px.\n", arg, handle);
+		pr_err("fail to get valid input arg%p, %p.\n", arg, handle);
 		return -EFAULT;
 	}
 
@@ -3202,66 +3202,81 @@ static int isphw_block_param_config(void *handle, void *arg)
 		p->cnr_info.isupdate = 1;
 	}
 	if (blkpm_ptr->pcnr_param.update_flag) {
-		memcpy(&p->post_cnr_h_info, &blkpm_ptr->pcnr_param, sizeof(struct isp_dev_post_cnr_h_info));
+		memcpy(&p->post_cnr_h_info, &blkpm_ptr->pcnr_param,
+			sizeof(struct isp_dev_post_cnr_h_info));
 		p->post_cnr_h_info.isupdate = 1;
 	}
 	if (blkpm_ptr->edge_param.update_flag) {
-		memcpy(&p->edge_info_v3, &blkpm_ptr->edge_param, sizeof(struct isp_dev_edge_info_v3));
+		memcpy(&p->edge_info_v3, &blkpm_ptr->edge_param,
+			sizeof(struct isp_dev_edge_info_v3));
 		p->edge_info_v3.isupdate = 1;
 	}
 	if (blkpm_ptr->uvd_param.update_flag) {
-		memcpy(&p->uvd_info_v1, &blkpm_ptr->uvd_param, sizeof(struct isp_dev_uvd_info_v1));
+		memcpy(&p->uvd_info_v1, &blkpm_ptr->uvd_param,
+			sizeof(struct isp_dev_uvd_info_v1));
 		p->uvd_info_v1.isupdate = 1;
 	}
 	if (p->hsv_info4.update_flag) {
-		memcpy(&p->hsv_info4, &blkpm_ptr->hsv4_param, sizeof(struct isp_dev_hsv_info_v4));
+		memcpy(&p->hsv_info4, &blkpm_ptr->hsv4_param,
+			sizeof(struct isp_dev_hsv_info_v4));
 		p->hsv_info4.isupdate = 1;
 	}
 	if (p->hsv_info3.update_flag) {
-		memcpy(&p->hsv_info3, &blkpm_ptr->hsv3_param, sizeof(struct isp_dev_hsv_info_v3));
+		memcpy(&p->hsv_info3, &blkpm_ptr->hsv3_param,
+			sizeof(struct isp_dev_hsv_info_v3));
 		p->hsv_info3.isupdate = 1;
 	}
 	if (blkpm_ptr->lut3d_param.update_flag) {
-		memcpy(&p->lut3d_info, &blkpm_ptr->lut3d_param, sizeof(struct isp_dev_3dlut_info));
+		memcpy(&p->lut3d_info, &blkpm_ptr->lut3d_param,
+			sizeof(struct isp_dev_3dlut_info));
 		p->lut3d_info.isupdate = 1;
 	}
 	if (blkpm_ptr->ygamma_param.update_flag) {
-		memcpy(&p->ygamma_info_v1, &blkpm_ptr->ygamma_param, sizeof(struct isp_dev_ygamma_info_v1));
+		memcpy(&p->ygamma_info_v1, &blkpm_ptr->ygamma_param,
+			sizeof(struct isp_dev_ygamma_info_v1));
 		p->ygamma_info_v1.isupdate = 1;
 	}
 	if (blkpm_ptr->cdn_param.update_flag) {
-		memcpy(&p->cdn_info, &blkpm_ptr->cdn_param, sizeof(struct isp_dev_cdn_info));
+		memcpy(&p->cdn_info, &blkpm_ptr->cdn_param,
+			sizeof(struct isp_dev_cdn_info));
 		p->cdn_info.isupdate = 1;
 	}
 	if (blkpm_ptr->yrandom_param.update_flag) {
-		memcpy(&p->yrandom_info, &blkpm_ptr->yrandom_param, sizeof(struct isp_dev_yrandom_info));
+		memcpy(&p->yrandom_info, &blkpm_ptr->yrandom_param,
+			sizeof(struct isp_dev_yrandom_info));
 		p->yrandom_info.isupdate = 1;
 	}
 	if (blkpm_ptr->bchs_param.update_flag) {
-		memcpy(&p->bchs_info, &blkpm_ptr->bchs_param, sizeof(struct isp_dev_bchs_info));
+		memcpy(&p->bchs_info, &blkpm_ptr->bchs_param,
+			sizeof(struct isp_dev_bchs_info));
 		p->bchs_info.isupdate = 1;
 	}
 	if (blkpm_ptr->dct_param.update_flag) {
-		memcpy(&p->dct_info, &blkpm_ptr->dct_param, sizeof(struct isp_dev_dct_info));
+		memcpy(&p->dct_info, &blkpm_ptr->dct_param,
+			sizeof(struct isp_dev_dct_info));
 		p->dct_info.isupdate = 1;
 	}
 	if (blkpm_ptr->ynr_param.update_flag) {
-		memcpy(&p->ynr_info_v3, &blkpm_ptr->ynr_param, sizeof(struct isp_dev_ynr_info_v3));
+		memcpy(&p->ynr_info_v3, &blkpm_ptr->ynr_param,
+			sizeof(struct isp_dev_ynr_info_v3));
 		p->ynr_info_v3.isupdate = 1;
 	}
 	if (blkpm_ptr->nr3_param.update_flag) {
-		memcpy(&p->nr3_info_base_v1, &blkpm_ptr->nr3_param, sizeof(struct isp_dev_3dnr_info_v1));
+		memcpy(&p->nr3_info_base_v1, &blkpm_ptr->nr3_param,
+			sizeof(struct isp_dev_3dnr_info_v1));
 		p->nr3_info_base_v1.blend.isupdate = ISP_3DNR_ISUPDATE_STAUE_WORK;
 	}
 	if (blkpm_ptr->ltm_param.update_flag) {
-		memcpy(&p->ltm_rgb_info, &blkpm_ptr->ltm_param, sizeof(struct isp_dev_rgb_ltm_info));
+		memcpy(&p->ltm_rgb_info, &blkpm_ptr->ltm_param,
+			sizeof(struct isp_dev_rgb_ltm_info));
 		p->ltm_rgb_info.isupdate = 1;
 		ret = isp_ltm_map_param_get(p);
 		if (ret)
 			p->ltm_rgb_info.ltm_map.bypass = 1;
 	}
 	if (blkpm_ptr->nf_param.update_flag) {
-		memcpy(&p->nf_info, &blkpm_ptr->nf_param, sizeof(struct isp_dev_noise_filter_info));
+		memcpy(&p->nf_info, &blkpm_ptr->nf_param,
+			sizeof(struct isp_dev_noise_filter_info));
 		p->nf_info.isupdate = 1;
 	}
 

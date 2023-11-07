@@ -93,8 +93,10 @@ static struct cam_frame *framecache_capframe_get(struct frame_cache_node *node,
 		if (!pftmp)
 			return NULL;
 		if ((node->cap_param.fid && pftmp->common.fid < node->cap_param.fid)
-			|| (!node->cap_param.fid && pftmp->common.boot_sensor_time < node->cap_param.cap_timestamp))
-			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pftmp, node->data_cb_handle);
+			|| (!node->cap_param.fid &&
+			pftmp->common.boot_sensor_time < node->cap_param.cap_timestamp))
+			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF,
+				pftmp, node->data_cb_handle);
 		else
 			break;
 	} while (pftmp);
@@ -112,13 +114,16 @@ static int framecache_optframe_get(struct frame_cache_node *node,
 	CAM_QUEUE_ENQUEUE(&node->cache_buf_queue, &pframe->list);
 	if (node->pre_raw_flag) {
 		if (node->cache_buf_queue.cnt > node->cache_real_num && node->cache_real_num) {
-			pframe = CAM_QUEUE_DEQUEUE_TAIL(&node->cache_buf_queue, struct cam_frame, list);
-			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pframe, node->data_cb_handle);
+			pframe = CAM_QUEUE_DEQUEUE_TAIL(
+				&node->cache_buf_queue, struct cam_frame, list);
+			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF,
+				pframe, node->data_cb_handle);
 		}
 	} else {
 		if (node->cache_buf_queue.cnt > node->cache_real_num && node->cache_real_num) {
 			pframe = CAM_QUEUE_DEQUEUE(&node->cache_buf_queue, struct cam_frame, list);
-			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pframe, node->data_cb_handle);
+			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF,
+				pframe, node->data_cb_handle);
 		}
 		return 0;
 	}
@@ -127,18 +132,24 @@ static int framecache_optframe_get(struct frame_cache_node *node,
 		pftmp = CAM_QUEUE_DEQUEUE(&node->cache_buf_queue, struct cam_frame, list);
 		if (!pftmp)
 			return ret;
-		pr_debug("statge pframe->common.fid %d and node->opt_frame_fid %d\n", pftmp->common.fid, node->opt_frame_fid);
+		pr_debug("statge pframe->common.fid %d and node->opt_frame_fid %d\n",
+			pftmp->common.fid, node->opt_frame_fid);
 		if (node->opt_frame_fid != pftmp->common.fid) {
 			if (pftmp->common.fid > node->opt_frame_fid) {
 				if (atomic_read(&node->cap_param.cap_cnt) > 0) {
 					atomic_dec(&node->cap_param.cap_cnt);
 					node->link_info = pftmp->common.link_from;
-					pftmp->common.link_from.node_type = CAM_NODE_TYPE_FRAME_CACHE;
+					pftmp->common.link_from.node_type =
+						CAM_NODE_TYPE_FRAME_CACHE;
 					pftmp->common.link_from.port_id = PORT_FRAME_CACHE_OUT;
-					node->data_cb_func(CAM_CB_FRAME_CACHE_DATA_DONE, pftmp, node->data_cb_handle);
+					node->data_cb_func(
+						CAM_CB_FRAME_CACHE_DATA_DONE,
+						pftmp, node->data_cb_handle);
 					if (atomic_read(&node->cap_param.cap_cnt) == 0) {
 						node->pre_raw_flag = PRE_RAW_CACHE;
-						node->cap_frame_status(node->pre_raw_flag, node->dual_sync_cb_data);
+						node->cap_frame_status(
+							node->pre_raw_flag,
+							node->dual_sync_cb_data);
 						return ret;
 					}
 				}
@@ -150,7 +161,9 @@ static int framecache_optframe_get(struct frame_cache_node *node,
 				node->link_info = pftmp->common.link_from;
 				pftmp->common.link_from.node_type = CAM_NODE_TYPE_FRAME_CACHE;
 				pftmp->common.link_from.port_id = PORT_FRAME_CACHE_OUT;
-				node->data_cb_func(CAM_CB_FRAME_CACHE_DATA_DONE, pftmp, node->data_cb_handle);
+				node->data_cb_func(
+					CAM_CB_FRAME_CACHE_DATA_DONE,
+					pftmp, node->data_cb_handle);
 				if (atomic_read(&node->cap_param.cap_cnt) == 0) {
 					node->pre_raw_flag = PRE_RAW_CACHE;
 					node->cap_frame_status(node->pre_raw_flag, node->dual_sync_cb_data);
@@ -175,8 +188,11 @@ static int framecache_normal_proc(struct frame_cache_node *node,
 			if (node->pre_frame_status == CAM_DISABLE) {
 				ret = CAM_QUEUE_ENQUEUE(&node->cache_buf_queue, &pframe->list);
 				if (node->cache_buf_queue.cnt > node->cache_real_num) {
-					pframe = CAM_QUEUE_DEQUEUE(&node->cache_buf_queue, struct cam_frame, list);
-					node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pframe, node->data_cb_handle);
+					pframe = CAM_QUEUE_DEQUEUE(
+						&node->cache_buf_queue, struct cam_frame, list);
+					node->data_cb_func(
+						CAM_CB_FRAME_CACHE_RET_SRC_BUF,
+						pframe, node->data_cb_handle);
 				}
 				return ret;
 			}
@@ -221,7 +237,7 @@ static int framecache_dual_sync_proc(struct frame_cache_node *node,
 {
 	int ret = 0, current_frame_deal = 0;
 
-	pr_debug("node %px frame id %d cache_num %d buf cnt %d cap cnt %d\n", node, pframe->common.fid,
+	pr_debug("node %p frame id %d cache_num %d buf cnt %d\n", node, pframe->common.fid,
 			node->cache_real_num, node->cache_buf_queue.cnt);
 	if (node->cap_param.cap_type == DCAM_CAPTURE_STOP) {
 		if (node->dual_slave_frame_set) {
@@ -318,7 +334,7 @@ int frame_cache_outbuf_back(void *handle, void *param)
 	struct cam_frame *pframe = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -340,7 +356,7 @@ int frame_cache_cfg_param(void *handle, uint32_t cmd, void *param)
 	struct camera_queue **dual_sync_q = NULL;
 
 	if (!handle) {
-		pr_err("fail to get valid input ptr %px\n", handle);
+		pr_err("fail to get valid input ptr %p\n", handle);
 		return -EFAULT;
 	}
 
@@ -389,7 +405,7 @@ int frame_cache_node_request_proc(struct frame_cache_node *node, void *param)
 	struct cam_node *cam_node = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 

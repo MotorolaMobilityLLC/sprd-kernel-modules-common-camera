@@ -347,9 +347,10 @@ static void set_ip_dvfs_idle_index(struct devfreq *devfreq,
 }
 
 #ifdef DVFS_VERSION_N6P
-unsigned int get_lowv_chip(void) {
+unsigned int get_lowv_chip(void)
+{
 	struct device_node *hwf = NULL;
-	const char* auto_efuse = NULL;
+	const char *auto_efuse = NULL;
 
 	hwf = of_find_node_by_path("/hwfeature/auto");
 	if (hwf) {
@@ -363,13 +364,16 @@ unsigned int get_lowv_chip(void) {
 		return NORMAL_CHIP;
 	}
 
-	if (!strcmp(auto_efuse, "true")){
+	if (!strcmp(auto_efuse, "true")) {
 		pr_info("LOWV chip, camera need vote 0.75V !");
-		return LOWV_CHIP;
+		goto lowv_exit;
 	} else {
 		pr_info("NORMAL chip, camera can be switched to  0.7V");
 		return NORMAL_CHIP;
 	}
+
+lowv_exit:
+	return LOWV_CHIP;
 }
 #endif
 
@@ -401,7 +405,7 @@ static int ip_dvfs_init(struct devfreq *devfreq) {
             ISP_IDLE_INDEX_DEF);
 
 #ifdef DVFS_VERSION_N6P
-    isp->is_lowv_chip = get_lowv_chip();
+	isp->is_lowv_chip = get_lowv_chip();
 #endif
 
     return MM_DVFS_SUCCESS;

@@ -205,7 +205,7 @@ static void dcamonline_frame_dispatch(void *param, void *handle)
 	frame = (struct cam_frame *)irq_proc->param;
 
 	if (unlikely(!node || !frame || !IS_VALID_DCAM_PORT_ID(irq_proc->dcam_port_id))) {
-		pr_err("fail to get valid param %px %px %d\n", node, frame, irq_proc->dcam_port_id);
+		pr_err("fail to get valid param %p %p %d\n", node, frame, irq_proc->dcam_port_id);
 		return;
 	}
 
@@ -263,7 +263,7 @@ static int dcamonline_fmcu_slw_set(struct dcam_online_node *node)
 	hw_ctx = node->hw_ctx;
 
 	if (!hw || !hw_ctx) {
-		pr_err("fail to check param hw %px, hw_ctx %px\n", hw, hw_ctx);
+		pr_err("fail to check param hw %p, hw_ctx %p\n", hw, hw_ctx);
 		return -EFAULT;
 	}
 
@@ -434,7 +434,7 @@ static enum dcam_fix_result dcamonline_fix_index(struct dcam_online_node *node, 
 	node->frame_ts_boot[tsid(hw_ctx->fid)] = os_adapt_time_get_boottime();
 	os_adapt_time_get_ts(&node->frame_ts[tsid(hw_ctx->fid)]);
 	cur_ts = node->frame_ts[tsid(hw_ctx->fid)];
-	PERFORMANCE_DEBUG("fid %d, sof cur_time %d.%06d\n",
+	PERFORMANCE_DEBUG("fid %d, sof cur_time %lld.%06ld\n",
 		hw_ctx->fid, cur_ts.tv_sec, cur_ts.tv_nsec / NSEC_PER_USEC);
 
 	if (irq_proc->frm_cnt == cur_cnt) {
@@ -592,11 +592,14 @@ static void dcamonline_cap_sof(struct dcam_online_node *node, void *param,
 		if (node->slowmotion_count) {
 			uint32_t n = hw_ctx->fid % node->slowmotion_count;
 			/*
-			 *set at first frame of a group of slowmotion frames when the path support slm_path &
+			 *set at first frame of a group of slowmotion frames
+			 *when the path support slm_path &
 			 *set other paths buffers at last frame of a group of slowmotion frames
 			 */
-			if (((n != node->slowmotion_count - 1) && !(slm_path & BIT(dcam_port->port_id)))
-				|| (n && (slm_path & BIT(dcam_port->port_id))) || fix_result == BUFFER_READY)
+			if (((n != node->slowmotion_count - 1)
+				&& !(slm_path & BIT(dcam_port->port_id)))
+				|| (n && (slm_path & BIT(dcam_port->port_id)))
+				|| fix_result == BUFFER_READY)
 				continue;
 
 			hw_ctx->index_to_set = hw_ctx->fid + node->slowmotion_count;
@@ -702,13 +705,81 @@ static void dcamonline_sensor_eof(struct dcam_online_node *node)
 
 	hw = node->dev->hw;
 	if (node->cap_info.ipg_skip_first_frm)
-		hw->dcam_ioctl(hw, node->hw_ctx->hw_ctx_id, DCAM_HW_CFG_DIS_SN_EOF, &node->hw_ctx->hw_ctx_id);
+		hw->dcam_ioctl(hw, node->hw_ctx->hw_ctx_id,
+		DCAM_HW_CFG_DIS_SN_EOF, &node->hw_ctx->hw_ctx_id);
 }
 
-static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
+static int dcamonline_slw_frame_set(struct dcam_online_node *node,
 	struct dcam_irq_proc *irq_proc, struct dcam_hw_context *hw_ctx)
 {
 	int ret = 0, i = 0;
+	struct cam_frame *frame = NULL;
+	struct dcam_online_port *dcam_port = NULL;
+	struct isp_dev_hist2_info *p = NULL;
+
+	while (i++ < node->slowmotion_count) {
+		CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
+			if (!dcam_port)
+				continue;
+			if (atomic_read(&dcam_port->is_work) < 1 ||
+				atomic_read(&dcam_port->is_shutoff) > 0)
+				continue;
+			switch (dcam_port->port_id) {
+			case PORT_BIN_OUT:
+				frame = dcamonline_frame_prepare(
+					node, dcam_port, hw_ctx);
+				if (frame) {
+					dcamonline_nr3_mv_get(hw_ctx, frame);
+					irq_proc->param = frame;
+					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+					irq_proc->dcam_port_id = dcam_port->port_id;
+					dcamonline_frame_dispatch(irq_proc, node);
+				}
+				break;
+			case PORT_AFL_OUT:
+				frame = dcamonline_frame_prepare(
+					node, dcam_port, hw_ctx);
+				if (frame) {
+					irq_proc->param = frame;
+					irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
+					irq_proc->dcam_port_id = dcam_port->port_id;
+					dcamonline_frame_dispatch(irq_proc, node);
+				}
+				break;
+			case PORT_FRGB_HIST_OUT:
+				frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+				if (frame) {
+					p = &node->blk_pm.hist_roi.hist_roi_info;
+					frame->common.width = p->hist_roi.end_x & ~1;
+					frame->common.height = p->hist_roi.end_y & ~1;
+					pr_debug("w %d, h %d\n",
+						frame->common.width, frame->common.height);
+					irq_proc->param = frame;
+					irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
+					irq_proc->dcam_port_id = dcam_port->port_id;
+					dcamonline_frame_dispatch(irq_proc, node);
+				}
+				break;
+			default:
+				if (i != node->slowmotion_count - 1)
+					break;
+				frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+				if (frame) {
+					irq_proc->param = frame;
+					irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
+					irq_proc->dcam_port_id = dcam_port->port_id;
+					dcamonline_frame_dispatch(irq_proc, node);
+				}
+				break;
+			}
+		}
+	}
+	return ret;
+}
+static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
+	struct dcam_irq_proc *irq_proc, struct dcam_hw_context *hw_ctx)
+{
+	int ret = 0;
 	uint32_t  slw_mv_cnt = 0;
 	struct cam_frame *frame = NULL;
 	struct dcam_online_port *dcam_port = NULL;
@@ -720,57 +791,12 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 	}
 	if (irq_proc->is_nr3_done) {
 		node->nr3_me.slw_mv_cnt ++;
-		pr_debug("dcam %d, bin_path_cnt %d, slw_mv_cnt %d", node->hw_ctx_id, node->nr3_me.bin_path_cnt, node->nr3_me.slw_mv_cnt);
-		if (node->nr3_me.bin_path_cnt && node->nr3_me.slw_mv_cnt == node->slowmotion_count) {
-			while (i++ < node->slowmotion_count) {
-				CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
-					if (!dcam_port)
-						continue;
-					if (atomic_read(&dcam_port->is_work) < 1 || atomic_read(&dcam_port->is_shutoff) > 0)
-						continue;
-					switch (dcam_port->port_id) {
-					case PORT_BIN_OUT:
-						if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
-							dcamonline_nr3_mv_get(hw_ctx, frame);
-							irq_proc->param = frame;
-							irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-							irq_proc->dcam_port_id = dcam_port->port_id;
-							dcamonline_frame_dispatch(irq_proc, node);
-						}
-						break;
-					case PORT_AFL_OUT:
-						if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
-							irq_proc->param = frame;
-							irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
-							irq_proc->dcam_port_id = dcam_port->port_id;
-							dcamonline_frame_dispatch(irq_proc, node);
-						}
-						break;
-					case PORT_FRGB_HIST_OUT:
-						if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
-							p = &node->blk_pm.hist_roi.hist_roi_info;
-							frame->common.width = p->hist_roi.end_x & ~1;
-							frame->common.height = p->hist_roi.end_y & ~1;
-							pr_debug("w %d, h %d\n", frame->common.width, frame->common.height);
-							irq_proc->param = frame;
-							irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
-							irq_proc->dcam_port_id = dcam_port->port_id;
-							dcamonline_frame_dispatch(irq_proc, node);
-						}
-						break;
-					default:
-						if (i != node->slowmotion_count - 1)
-							break;
-						if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
-							irq_proc->param = frame;
-							irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
-							irq_proc->dcam_port_id = dcam_port->port_id;
-							dcamonline_frame_dispatch(irq_proc, node);
-						}
-						break;
-					}
-				}
-			}
+		pr_debug("dcam %d, bin_path_cnt %d, slw_mv_cnt %d",
+			node->hw_ctx_id, node->nr3_me.bin_path_cnt,
+			node->nr3_me.slw_mv_cnt);
+		if (node->nr3_me.bin_path_cnt &&
+			node->nr3_me.slw_mv_cnt == node->slowmotion_count) {
+			dcamonline_slw_frame_set(node, irq_proc, hw_ctx);
 			node->nr3_me.bin_path_cnt = 0;
 			node->nr3_me.slw_mv_cnt = 0;
 		}
@@ -792,7 +818,9 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 					node->nr3_me.bin_path_cnt++;
 					return ret;
 				} else {
-					if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
+					frame = dcamonline_frame_prepare(
+						node, dcam_port, hw_ctx);
+					if (frame) {
 						dcamonline_nr3_mv_get(hw_ctx, frame);
 						irq_proc->param = frame;
 						irq_proc->type = CAM_CB_DCAM_DATA_DONE;
@@ -805,7 +833,8 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 					}
 				}
 			} else {
-				if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
+				frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+				if (frame) {
 					irq_proc->param = frame;
 					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
 					irq_proc->dcam_port_id = dcam_port->port_id;
@@ -814,7 +843,8 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 			}
 			break;
 		case PORT_FRGB_HIST_OUT:
-			if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame) {
 				p = &node->blk_pm.hist_roi.hist_roi_info;
 				frame->common.width = p->hist_roi.end_x & ~1;
 				frame->common.height = p->hist_roi.end_y & ~1;
@@ -826,7 +856,8 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 			}
 			break;
 		case PORT_AFL_OUT:
-			if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame) {
 				irq_proc->param = frame;
 				irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
 				irq_proc->dcam_port_id = dcam_port->port_id;
@@ -836,7 +867,8 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 		default:
 			if (irq_proc->slw_count != node->slowmotion_count)
 				break;
-			if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame) {
 				irq_proc->param = frame;
 				irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
 				irq_proc->dcam_port_id = dcam_port->port_id;
@@ -849,13 +881,160 @@ static int dcamonline_slw_fmcu_process(struct dcam_online_node *node,
 	return 0;
 }
 
-static int dcamonline_done_proc(void *param, void *handle, struct dcam_hw_context *hw_ctx)
+static int dcamonline_done_full_process(struct dcam_irq_proc *irq_proc,
+	struct dcam_online_node *node, struct dcam_hw_context *hw_ctx,
+	struct dcam_online_port *dcam_port)
+{
+	int ret = 0;
+	uint32_t mv_ready = 0;
+	struct cam_frame *frame = NULL;
+
+	if (node->is_3dnr) {
+		mv_ready = node->nr3_me.full_path_mv_ready;
+		if (irq_proc->dummy_enable) {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame) {
+				irq_proc->param = frame;
+				dcamonline_frame_dispatch(irq_proc, node);
+			}
+			return ret;
+		}
+		if (mv_ready == 0) {
+			node->nr3_me.full_path_cnt++;
+			return ret;
+		} else if (mv_ready == 1) {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame == NULL) {
+				node->nr3_me.full_path_mv_ready = 0;
+				node->nr3_me.full_path_cnt = 0;
+				return ret;
+			}
+
+			dcamonline_nr3_mv_get(hw_ctx, frame);
+			node->nr3_me.full_path_mv_ready = 0;
+			node->nr3_me.full_path_cnt = 0;
+			pr_debug("dcam %d,fid %d mv_x %d mv_y %d",
+				node->hw_ctx_id, frame->common.fid,
+				frame->common.nr3_me.mv_x,
+				frame->common.nr3_me.mv_y);
+			irq_proc->param = frame;
+			irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+			dcamonline_frame_dispatch(irq_proc, node);
+		}
+	} else {
+		frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+		if (frame) {
+			if (node->is_4in1)
+				frame->common.irq_type = CAMERA_IRQ_4IN1_DONE;
+			irq_proc->param = frame;
+			irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+			dcamonline_frame_dispatch(irq_proc, node);
+		}
+	}
+	return 0;
+}
+
+static int dcamonline_done_bin_process(struct dcam_irq_proc *irq_proc,
+	struct dcam_online_node *node, struct dcam_hw_context *hw_ctx,
+	struct dcam_online_port *dcam_port)
 {
 	int ret = 0, cnt = 0, i = 0;
-	uint32_t *buf = NULL;
-	uint32_t sum = 0, w = 0, h = 0, mv_ready = 0, slw_mv_cnt = 0;
-	struct dcam_hw_gtm_hist gtm_hist = {0};
+	uint32_t mv_ready = 0, slw_mv_cnt = 0;
+	struct cam_frame *frame = NULL;
+	struct cam_frame *frame1 = NULL;
 	struct camera_buf_get_desc buf_desc = {0};
+
+	cnt = atomic_read(&dcam_port->set_frm_cnt);
+	if (cnt <= node->slowmotion_count) {
+		pr_warn("warning: DCAM%u BIN cnt %d, deci %u, out %u, result %u\n",
+			hw_ctx->hw_ctx_id, cnt, hw_ctx->hw_path[DCAM_PATH_BIN].frm_deci,
+			cam_buf_manager_pool_cnt(
+				&dcam_port->unprocess_pool, node->buf_manager_handle),
+			cam_buf_manager_pool_cnt(
+				&dcam_port->result_pool, node->buf_manager_handle));
+		return ret;
+	}
+	buf_desc.q_ops_cmd = CAM_QUEUE_DEQ_PEEK;
+	frame = cam_buf_manager_buf_dequeue(
+		&dcam_port->result_pool, &buf_desc, node->buf_manager_handle);
+	if (unlikely(!frame) || (frame->common.pyr_status && !hw_ctx->dec_all_done))
+		return 0;
+	hw_ctx->dec_all_done = 0;
+	hw_ctx->dec_layer0_done = 0;
+
+	if (node->is_3dnr) {
+		if (irq_proc->dummy_enable) {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame) {
+				irq_proc->param = frame;
+				dcamonline_frame_dispatch(irq_proc, node);
+			}
+			return ret;
+		}
+		mv_ready = node->nr3_me.bin_path_mv_ready;
+		slw_mv_cnt = node->nr3_me.slw_mv_cnt;
+		pr_debug("mv_ready %d, slw_mv_cnt %d", mv_ready, slw_mv_cnt);
+		if (mv_ready == 0 || (node->slowmotion_count &&
+			slw_mv_cnt < node->slowmotion_count)) {
+			node->nr3_me.bin_path_cnt++;
+			goto exit;
+		} else {
+			frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+			if (frame == NULL) {
+				node->nr3_me.bin_path_mv_ready = 0;
+				node->nr3_me.bin_path_cnt = 0;
+				return ret;
+			}
+			dcamonline_nr3_mv_get(hw_ctx, frame);
+			node->nr3_me.bin_path_mv_ready = 0;
+			node->nr3_me.bin_path_cnt = 0;
+			pr_debug("dcam %d,fid %d mv_x %d mv_y %d", node->hw_ctx_id,
+				frame->common.fid, frame->common.nr3_me.mv_x,
+				frame->common.nr3_me.mv_y);
+			irq_proc->param = frame;
+			irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+			dcamonline_frame_dispatch(irq_proc, node);
+
+			i = 0;
+			while (++i < node->slowmotion_count) {
+				frame1 = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+				if (frame1 == NULL)
+					continue;
+				node->nr3_me.slw_mv_cnt = 0;
+				dcamonline_nr3_mv_get(hw_ctx, frame1);
+				irq_proc->param = frame1;
+				irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+				dcamonline_frame_dispatch(irq_proc, node);
+			}
+			return ret;
+		}
+	} else {
+		frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+		if (frame) {
+			irq_proc->param = frame;
+			irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+			dcamonline_frame_dispatch(irq_proc, node);
+		}
+	}
+
+	i = 0;
+	while (++i < node->slowmotion_count) {
+		irq_proc->param = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
+		irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+		dcamonline_frame_dispatch(irq_proc, node);
+	}
+
+exit:
+	return 0;
+}
+
+static int dcamonline_done_proc(void *param, void *handle,
+	struct dcam_hw_context *hw_ctx)
+{
+	int ret = 0, i = 0;
+	uint32_t *buf = NULL;
+	uint32_t sum = 0, w = 0, h = 0;
+	struct dcam_hw_gtm_hist gtm_hist = {0};
 	struct cam_hw_info *hw = NULL;
 	struct cam_frame *frame = NULL;
 	struct cam_frame *frame1 = NULL;
@@ -940,120 +1119,10 @@ static int dcamonline_done_proc(void *param, void *handle, struct dcam_hw_contex
 			continue;
 		switch (irq_proc->dcam_port_id) {
 		case PORT_FULL_OUT:
-			if (node->is_3dnr) {
-				mv_ready = node->nr3_me.full_path_mv_ready;
-				if (irq_proc->dummy_enable) {
-					frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
-					if (frame) {
-						irq_proc->param = frame;
-						dcamonline_frame_dispatch(irq_proc, node);
-					}
-					return ret;
-				}
-				if (mv_ready == 0) {
-					node->nr3_me.full_path_cnt++;
-					return ret;
-				} else if (mv_ready == 1) {
-					frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
-					if (frame == NULL) {
-						node->nr3_me.full_path_mv_ready = 0;
-						node->nr3_me.full_path_cnt = 0;
-						return ret;
-					}
-
-					dcamonline_nr3_mv_get(hw_ctx, frame);
-					node->nr3_me.full_path_mv_ready = 0;
-					node->nr3_me.full_path_cnt = 0;
-					pr_debug("dcam %d,fid %d mv_x %d mv_y %d", node->hw_ctx_id,
-						frame->common.fid, frame->common.nr3_me.mv_x, frame->common.nr3_me.mv_y);
-					irq_proc->param = frame;
-					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-					dcamonline_frame_dispatch(irq_proc, node);
-				}
-			} else {
-				if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
-					if (node->is_4in1)
-						frame->common.irq_type = CAMERA_IRQ_4IN1_DONE;
-					irq_proc->param = frame;
-					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-					dcamonline_frame_dispatch(irq_proc, node);
-				}
-			}
+			dcamonline_done_full_process(irq_proc, node, hw_ctx, dcam_port);
 			break;
 		case PORT_BIN_OUT:
-			cnt = atomic_read(&dcam_port->set_frm_cnt);
-			if (cnt <= node->slowmotion_count) {
-				pr_warn("warning: DCAM%u BIN cnt %d, deci %u, out %u, result %u\n",
-					hw_ctx->hw_ctx_id, cnt, hw_ctx->hw_path[DCAM_PATH_BIN].frm_deci,
-					cam_buf_manager_pool_cnt(&dcam_port->unprocess_pool, node->buf_manager_handle),
-					cam_buf_manager_pool_cnt(&dcam_port->result_pool, node->buf_manager_handle));
-				return ret;
-			}
-			buf_desc.q_ops_cmd = CAM_QUEUE_DEQ_PEEK;
-			frame = cam_buf_manager_buf_dequeue(&dcam_port->result_pool, &buf_desc, node->buf_manager_handle);
-			if (unlikely(!frame) || (frame->common.pyr_status && !hw_ctx->dec_all_done))
-				return 0;
-			hw_ctx->dec_all_done = 0;
-			hw_ctx->dec_layer0_done = 0;
-
-			if (node->is_3dnr) {
-				if (irq_proc->dummy_enable) {
-					frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
-					if (frame) {
-						irq_proc->param = frame;
-						dcamonline_frame_dispatch(irq_proc, node);
-					}
-					return ret;
-				}
-				mv_ready = node->nr3_me.bin_path_mv_ready;
-				slw_mv_cnt = node->nr3_me.slw_mv_cnt;
-				pr_debug("mv_ready %d, slw_mv_cnt %d", mv_ready, slw_mv_cnt);
-				if (mv_ready == 0 || (node->slowmotion_count && slw_mv_cnt < node->slowmotion_count)) {
-					node->nr3_me.bin_path_cnt++;
-					return ret;
-				} else {
-					frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
-					if (frame == NULL) {
-						node->nr3_me.bin_path_mv_ready = 0;
-						node->nr3_me.bin_path_cnt = 0;
-						return ret;
-					}
-					dcamonline_nr3_mv_get(hw_ctx, frame);
-					node->nr3_me.bin_path_mv_ready = 0;
-					node->nr3_me.bin_path_cnt = 0;
-					pr_debug("dcam %d,fid %d mv_x %d mv_y %d", node->hw_ctx_id,
-						frame->common.fid, frame->common.nr3_me.mv_x, frame->common.nr3_me.mv_y);
-					irq_proc->param = frame;
-					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-					dcamonline_frame_dispatch(irq_proc, node);
-
-					i = 0;
-					while (++i < node->slowmotion_count) {
-						frame1 = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
-						if (frame1 == NULL)
-							continue;
-						node->nr3_me.slw_mv_cnt = 0;
-						dcamonline_nr3_mv_get(hw_ctx, frame1);
-						irq_proc->param = frame1;
-						irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-						dcamonline_frame_dispatch(irq_proc, node);
-					}
-					return ret;
-				}
-			} else {
-				if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
-					irq_proc->param = frame;
-					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-					dcamonline_frame_dispatch(irq_proc, node);
-				}
-			}
-
-			i = 0;
-			while (++i < node->slowmotion_count) {
-				irq_proc->param = dcamonline_frame_prepare(node, dcam_port, hw_ctx);
-				irq_proc->type = CAM_CB_DCAM_DATA_DONE;
-				dcamonline_frame_dispatch(irq_proc, node);
-			}
+			dcamonline_done_bin_process(irq_proc, node, hw_ctx, dcam_port);
 			break;
 		case PORT_RAW_OUT:
 			if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
@@ -1372,7 +1441,8 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 		return -EINVAL;
 	}
 
-	pr_info("DCAM%u start: %px, state = %d\n",hw_ctx->hw_ctx_id, node, atomic_read(&node->state));
+	pr_info("DCAM%u start: %p, state = %d\n",
+		hw_ctx->hw_ctx_id, node, atomic_read(&node->state));
 
 	/* enable statistic paths  */
 	DCAMONLINE_STATIS_WORK_SET(pm->aem.bypass, node, PORT_AEM_OUT);
@@ -1383,8 +1453,11 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 	if (hw->ip_isp->isphw_abt->frbg_hist_support)
 		DCAMONLINE_STATIS_WORK_SET(pm->hist_roi.hist_roi_info.bypass, node, PORT_FRGB_HIST_OUT);
 	DCAMONLINE_STATIS_WORK_SET(pm->pdaf.bypass, node, PORT_PDAF_OUT);
-	if (hw_ctx->hw->ip_dcam[node->hw_ctx_id]->dcamhw_abt && hw_ctx->hw->ip_dcam[node->hw_ctx_id]->dcamhw_abt->rgb_gtm_support == CAM_ENABLE) {
-		if (!pm->rgb_gtm.rgb_gtm_info.bypass_info.gtm_hist_stat_bypass || !pm->gtm.gtm_info.bypass_info.gtm_hist_stat_bypass)
+	if (hw_ctx->hw->ip_dcam[node->hw_ctx_id]->dcamhw_abt &&
+		hw_ctx->hw->ip_dcam[node->hw_ctx_id]->dcamhw_abt->rgb_gtm_support
+			== CAM_ENABLE) {
+		if (!pm->rgb_gtm.rgb_gtm_info.bypass_info.gtm_hist_stat_bypass ||
+			!pm->gtm.gtm_info.bypass_info.gtm_hist_stat_bypass)
 			DCAMONLINE_STATIS_WORK_SET(0, node, PORT_GTM_HIST_OUT);
 	}
 
@@ -1480,7 +1553,8 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 			}
 
 			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AI_SFNR && !node->param_frame_sync) {
-				port->port_cfg_cb_func((void *)&frame, DCAM_PORT_BUFFER_CFG_GET, port);
+				port->port_cfg_cb_func((void *)&frame,
+					DCAM_PORT_BUFFER_CFG_GET, port);
 				if (frame)
 					cam_queue_empty_frame_put(frame);
 				CAM_NODE_SHUTOFF_PARAM_INIT(node_shutoff);
@@ -1723,7 +1797,7 @@ int dcam_online_node_set_shutoff(void *handle, void *param, uint32_t port_id)
 	struct cam_port_shutoff_ctrl *port_shutoff = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1785,7 +1859,7 @@ int dcam_online_node_irq_proc(void *param, void *handle)
 	struct dcam_switch_param csi_switch = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1794,7 +1868,7 @@ int dcam_online_node_irq_proc(void *param, void *handle)
 	pr_debug("irq proc of %d", irq_proc->of);
 
 	if (!node->hw_ctx) {
-		pr_warn("warning: dcam_online_node hw_ctx %px\n", node->hw_ctx);
+		pr_warn("warning: dcam_online_node hw_ctx %p\n", node->hw_ctx);
 		return ret;
 	}
 	hw_ctx = node->hw_ctx;
@@ -1812,7 +1886,8 @@ int dcam_online_node_irq_proc(void *param, void *handle)
 	case SN_START_OF_FRAME:
 		if (node->cap_info.ipg_skip_first_frm) {
 			hw = node->dev->hw;
-			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_DIS_SN_SOF, &hw_ctx->hw_ctx_id);
+			hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+				DCAM_HW_CFG_DIS_SN_SOF, &hw_ctx->hw_ctx_id);
 			csi_api_off_ipg();
 		}
 		break;
@@ -1843,7 +1918,8 @@ int dcam_online_node_irq_proc(void *param, void *handle)
 			csi_switch.csi_id = node->csi_controller_idx;
 			csi_switch.dcam_id = node->hw_ctx_id;
 			hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_DISCONECT_CSI, &csi_switch);
-			hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_IRQ_DISABLE, &node->hw_ctx_id);
+			hw->dcam_ioctl(hw, node->hw_ctx_id,
+				DCAM_HW_CFG_IRQ_DISABLE, &node->hw_ctx_id);
 			hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_STOP, hw_ctx);
 			hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_RESET, &node->hw_ctx_id);
 			/* force copy must be after first load done and load clear */
@@ -1931,7 +2007,7 @@ void dcam_online_node_pmctx_update(struct dcam_isp_k_block *node_pm,
 	struct dcam_isp_k_block *input_pm)
 {
 	if (!node_pm || !input_pm) {
-		pr_err("fail to get valid ptr %px, %px\n", node_pm, input_pm);
+		pr_err("fail to get valid ptr %p, %p\n", node_pm, input_pm);
 		return;
 	}
 	memcpy((void *)&node_pm->afm, (void *)&input_pm->afm, sizeof(struct dcam_dev_afm_param));
@@ -2002,7 +2078,7 @@ int dcam_online_node_port_insert(struct dcam_online_node *node, void *param)
 	struct dcam_online_port *new_port = NULL;
 
 	if (!param || !node) {
-		pr_err("fail to get valid param %px, %px\n", param, node);
+		pr_err("fail to get valid param %p, %p\n", param, node);
 		return -EFAULT;
 	}
 
@@ -2062,7 +2138,7 @@ int dcam_online_node_blk_param_set(struct dcam_online_node *node, void *param)
 	struct cam_hw_block_func_get blk_func = {0};
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px, %px\n", node, param);
+		pr_err("fail to get valid param %p, %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -2106,7 +2182,7 @@ int dcam_online_node_cfg_param(void *handle, uint32_t cmd, void *param)
 	struct dcam_online_node *node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -2145,7 +2221,7 @@ int dcam_online_node_share_buf(void *handle, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -2253,7 +2329,7 @@ int dcam_online_node_request_proc(struct dcam_online_node *node, void *param)
 	struct dcam_online_port *dcam_port = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -2289,7 +2365,7 @@ int dcam_online_node_stop_proc(struct dcam_online_node *node, void *param)
 	struct cam_node_cfg_param *in_ptr = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -2319,7 +2395,7 @@ void *dcam_online_node_get(uint32_t node_id, struct dcam_online_node_desc *param
 		return NULL;
 	}
 
-	pr_info("node id %d node_dev %px\n", node_id, *param->node_dev);
+	pr_info("node id %d node_dev %p\n", node_id, *param->node_dev);
 	if (*param->node_dev == NULL) {
 		node = cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_online_node));
 		if (!node) {
@@ -2328,7 +2404,7 @@ void *dcam_online_node_get(uint32_t node_id, struct dcam_online_node_desc *param
 		}
 	} else {
 		node = *param->node_dev;
-		pr_info("dcam online node has been alloc %px\n", node);
+		pr_info("dcam online node has been alloc %p\n", node);
 		goto exit;
 	}
 

@@ -47,7 +47,7 @@
 		fmcu->ops->push_cmdq(fmcu, addr, cmd)
 
 struct slice_dyn_calc_param{
-	uint32_t verison;
+	uint32_t version;
 	uint32_t path_en[ISP_SPATH_NUM];
 	uint32_t pyr_layer_num;
 	struct img_size src;

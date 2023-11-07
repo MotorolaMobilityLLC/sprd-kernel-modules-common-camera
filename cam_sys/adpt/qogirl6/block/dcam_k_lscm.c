@@ -80,7 +80,8 @@ int dcam_k_cfg_lscm(struct isp_io_param *param, struct dcam_isp_k_block *p)
 
 	pcpy = (void *)&(p->lscm);
 	if (p->offline == 0) {
-		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_lscm_param));
+		ret = copy_from_user(pcpy, param->property_param,
+			sizeof(struct dcam_dev_lscm_param));
 		if (ret) {
 			pr_err("fail to copy, ret=0x%x\n", (unsigned int)ret);
 			return -EPERM;
@@ -90,7 +91,8 @@ int dcam_k_cfg_lscm(struct isp_io_param *param, struct dcam_isp_k_block *p)
 		ret = dcam_k_lscm_monitor(p);
 	} else {
 		mutex_lock(&p->param_lock);
-		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_lscm_param));
+		ret = copy_from_user(pcpy, param->property_param,
+			sizeof(struct dcam_dev_lscm_param));
 		if (ret) {
 			mutex_unlock(&p->param_lock);
 			pr_err("fail to copy, ret=0x%x\n", (unsigned int)ret);

@@ -11,8 +11,14 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <dt-bindings/soc/sprd,ums512-regs.h>
+#include <dt-bindings/soc/sprd,ums512-mask.h>
+#else
 #include <dt-bindings/soc/sprd,sharkl5pro-regs.h>
 #include <dt-bindings/soc/sprd,sharkl5pro-mask.h>
+#endif
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/interrupt.h>

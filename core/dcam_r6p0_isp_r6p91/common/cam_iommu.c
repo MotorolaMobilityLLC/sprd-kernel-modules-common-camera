@@ -12,13 +12,17 @@
  */
 
 #include <linux/err.h>
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 #include "cam_iommu.h"
 #include <linux/list.h>
 #include <linux/mutex.h>
 #include <linux/slab.h>
-#include <linux/version.h>
 
 #ifdef pr_fmt
 #undef pr_fmt
@@ -278,6 +282,9 @@ int pfiommu_get_addr(struct pfiommu_info *pfinfo)
 			iommu_data.buf = pfinfo->buf[i];
 			iommu_data.iova_size = pfinfo->size[i];
 			iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+			iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 			iommu_data.sg_offset = pfinfo->offset[i];
 
 			ret = sprd_iommu_map(pfinfo->dev, &iommu_data);

@@ -22,6 +22,7 @@
 #include <linux/of_gpio.h>
 #include <linux/gpio.h>
 #include <linux/platform_device.h>
+#include <linux/version.h>
 #include <linux/vmalloc.h>
 #include <linux/module.h>
 #include <linux/init.h>
@@ -507,11 +508,14 @@ static const struct sprd_flash_driver_ops flash_ic_ops = {
 	.cfg_value_preflash = sprd_flash_ic_cfg_value_preflash,
 	.cfg_value_highlight = sprd_flash_ic_cfg_value_highlight,
 	.get_flash_info = sprd_flash_ic_get_flash_info,
- 
 };
 
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+static int sprd_flash_ic_driver_probe(struct i2c_client *client)
+#else
 static int sprd_flash_ic_driver_probe(struct i2c_client *client,
 				const struct i2c_device_id *id)
+#endif
 {
 	int ret = 0;
 	struct device *dev = &client->dev;
@@ -601,6 +605,20 @@ exit:
 	return ret;
 
 }
+
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+static void sprd_flash_ic_driver_remove(struct i2c_client *client)
+{
+	struct flash_driver_data *pdata = NULL;
+
+	pdata = (struct flash_driver_data *)client->dev.platform_data;
+	if (pdata)
+		devm_kfree(&client->dev, pdata);
+
+	pdata = NULL;
+	client->dev.platform_data = NULL;
+}
+#else
 static int sprd_flash_ic_driver_remove(struct i2c_client *client)
 {
 	struct flash_driver_data *pdata = NULL;
@@ -611,9 +629,9 @@ static int sprd_flash_ic_driver_remove(struct i2c_client *client)
 
 	pdata = NULL;
 	client->dev.platform_data = NULL;
-
 	return 0;
 }
+#endif
 
 static struct i2c_driver sprd_flash_ic_driver = {
 	.driver = {

@@ -29,7 +29,9 @@
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <linux/pm_runtime.h>
+#if (KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE)
 #include <linux/ion.h>
+#endif
 #else
 #include <video/sprd_mmsys_pw_domain.h>
 #include "ion.h"

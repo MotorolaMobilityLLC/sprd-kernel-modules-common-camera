@@ -153,8 +153,11 @@ int dcam_init_lsc(void *in, uint32_t online)
 	w_buff_y = (uint16_t *)param->weight_tab_y;
 	gain_tab = (uint16_t *)param->buf.addr_k + param->grid_offset;
 	hw_addr = (uint32_t)param->buf.iova[CAM_BUF_IOMMUDEV_DCAM] + param->grid_offset;
-	if (!w_buff_x || !w_buff_y || !gain_tab || !hw_addr || info->grid_width_x >= LSC_WEI_TABLE_MAX_NUM || info->grid_width_y >= LSC_WEI_TABLE_MAX_NUM) {
-		pr_err("fail to get buf %px %px %px %x grid_width_x %x grid_width_y %x\n", w_buff_x, w_buff_y, gain_tab, hw_addr, info->grid_width_x, info->grid_width_y);
+	if (!w_buff_x || !w_buff_y || !gain_tab || !hw_addr || info->grid_width_x >=
+		LSC_WEI_TABLE_MAX_NUM || info->grid_width_y >= LSC_WEI_TABLE_MAX_NUM) {
+		pr_err("fail to get buf %p %p %p %x grid_width_x %x grid_width_y %x\n",
+			w_buff_x, w_buff_y, gain_tab, hw_addr,
+			info->grid_width_x, info->grid_width_y);
 		ret = -EPERM;
 		goto exit;
 	}
@@ -305,8 +308,11 @@ int dcam_update_lsc(void *in)
 	w_buff_y = (uint16_t *)param->weight_tab_y;
 	gain_tab = (uint16_t *)param->buf.addr_k;
 	hw_addr = (uint32_t)param->buf.iova[CAM_BUF_IOMMUDEV_DCAM];
-	if (!w_buff_x || !w_buff_y || !gain_tab || !hw_addr || info->grid_width_x >= LSC_WEI_TABLE_MAX_NUM || info->grid_width_y >= LSC_WEI_TABLE_MAX_NUM) {
-		pr_err("fail to get buf %px %px %px %x grid_width_x %x grid_width_y %x\n", w_buff_x, w_buff_y, gain_tab, hw_addr, info->grid_width_x, info->grid_width_y);
+	if (!w_buff_x || !w_buff_y || !gain_tab || !hw_addr || info->grid_width_x >=
+		LSC_WEI_TABLE_MAX_NUM || info->grid_width_y >= LSC_WEI_TABLE_MAX_NUM) {
+		pr_err("fail to get buf %p %p %p %x grid_width_x %x grid_width_y %x\n",
+			w_buff_x, w_buff_y, gain_tab, hw_addr,
+			info->grid_width_x, info->grid_width_y);
 		ret = -EPERM;
 		goto exit;
 	}
@@ -420,8 +426,10 @@ int dcam_k_lsc_block(struct dcam_isp_k_block *p)
 		goto exit;
 	}
 
-	if ((info->weight_num_x > DCAM_LSC_WEIGHT_TAB_SIZE) || (info->weight_num_y > DCAM_LSC_WEIGHT_TAB_SIZE)) {
-		pr_err("fail to get weight length wrong %d %d\n", info->weight_num_x, info->weight_num_y);
+	if ((info->weight_num_x > DCAM_LSC_WEIGHT_TAB_SIZE) ||
+		(info->weight_num_y > DCAM_LSC_WEIGHT_TAB_SIZE)) {
+		pr_err("fail to get weight length wrong %d %d\n",
+			info->weight_num_x, info->weight_num_y);
 		ret = -EPERM;
 		goto exit;
 	}

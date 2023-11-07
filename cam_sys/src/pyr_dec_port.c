@@ -65,7 +65,7 @@ int pyr_dec_port_param_cfg(void *handle, enum cam_port_cfg_cmd cmd, void *param)
 		frame = (struct cam_frame **)param;
 		*frame = cam_buf_manager_buf_dequeue(&port->result_pool, NULL, port->buf_manager_handle);
 		if (*frame == NULL) {
-			pr_err("fail to available dcamoffline result buf %s\n", port->port_id);
+			pr_err("fail to available dcamoffline result buf %d\n", port->port_id);
 			ret = -EFAULT;
 		}
 		break;
@@ -159,10 +159,10 @@ void *pyr_dec_port_get(uint32_t port_id, struct pyr_dec_port_desc *param)
 	if (*param->port_dev == NULL) {
 		port = cam_buf_kernel_sys_vzalloc(sizeof(struct pyr_dec_port));
 		if (!port) {
-			pr_err("fail to get valid pyr dec port %s\n", port_id);
+			pr_err("fail to get valid pyr dec port %d\n", port_id);
 			return NULL;
 		}
-		pr_debug("pyr dec port %d dev %px\n", port_id, port);
+		pr_debug("pyr dec port %d dev %p\n", port_id, port);
 	} else {
 		port = *param->port_dev;
 		pr_debug("pyr dec port has been alloc %p %d\n", port, port_id);
@@ -192,12 +192,12 @@ void *pyr_dec_port_get(uint32_t port_id, struct pyr_dec_port_desc *param)
 		return NULL;
 	}
 	port->result_pool.private_pool_id = ret;
-	pr_debug("%s reg pool %d", port_id, port->result_pool.private_pool_id);
+	pr_debug("%d reg pool %d", port_id, port->result_pool.private_pool_id);
 	*param->port_dev = port;
 	port->port_id = port_id;
 	port->data_cb_handle = param->data_cb_handle;
 	port->data_cb_func = param->data_cb_func;
-	pr_info("port id %s node_dev %px\n", port_id, *param->port_dev);
+	pr_info("port id %d node_dev %p\n", port_id, *param->port_dev);
 
 exit:
 	atomic_inc(&port->user_cnt);

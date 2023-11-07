@@ -2448,7 +2448,11 @@ struct isp_dev_rgb_ltm_map_info {
 	uint32_t tile_y_num;
 	uint32_t frame_width;
 	uint32_t frame_height;
-	uint32_t ltm_map_size;/* normal is 8192 * sizeof(uint16_t), abnormal is 8192 * 4 * sizeof(uint16_t) in 108M nonzsl capture for qogirl6 */
+/*
+ * normal is 8192 * sizeof(uint16_t),
+ * abnormal is 8192 * 4 * sizeof(uint16_t) in 108M nonzsl capture for qogirl6
+ */
+	uint32_t ltm_map_size;
 	uint64_t ltm_map_addr;
 };
 
@@ -2590,7 +2594,7 @@ enum camraw_postproc_scene {
 	CAMRAW_POSTPROC_PIPELINE_ISP_PROCESS,
 	CAMRAW_POSTPROC_PIPELINE_PROCESS,
 	CAMRAW_POSTPROC_TYPE_MAX,
- };
+};
 
 struct isp_raw_proc_info {
 	enum raw_proc_cmd cmd;

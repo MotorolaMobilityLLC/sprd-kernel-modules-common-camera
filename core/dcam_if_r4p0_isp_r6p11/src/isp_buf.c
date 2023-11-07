@@ -12,21 +12,27 @@
  */
 
 #include <linux/err.h>
-#include <linux/sprd_ion.h>
-#include <linux/sprd_iommu.h>
 #include <linux/vmalloc.h>
 #include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
+#include <linux/sprd_iommu.h>
+#include <linux/sprd_ion.h>
+#endif
 #include "isp_buf.h"
 #include "isp_statis_buf.h"
 #include "cam_porting.h"
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
+#if (KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE)
 #include <linux/ion.h>
 #include <linux/pm_runtime.h>
 #else
 #include <video/sprd_mmsys_pw_domain.h>
 #include "ion.h"
 #endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_dmabuf.h>
+#elif (KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE)
 #include <uapi/linux/sprd_dmabuf.h>
 #endif
 
@@ -876,6 +882,9 @@ int isp_offline_buf_iommu_map(struct isp_offline_desc *off_desc,
 		iommu_data.buf = ion_buf->buf;
 		iommu_data.iova_size = ion_buf->buf_size;
 		iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 		ret = sprd_iommu_map(&s_isp_pdev->dev, &iommu_data);
 		if (ret) {
 			pr_err("fail to get buffer iova\n");
@@ -891,6 +900,9 @@ int isp_offline_buf_iommu_map(struct isp_offline_desc *off_desc,
 		iommu_data.buf = ion_buf->buf;
 		iommu_data.iova_size = ion_buf->buf_size;
 		iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 		ret = sprd_iommu_map(&s_dcam_pdev->dev, &iommu_data);
 		if (ret) {
 			pr_err("fail to get buffer iova\n");
@@ -1268,6 +1280,9 @@ int isp_gen_buf_hw_map(struct isp_buf_info *buf_info)
 		iommu_data.buf = buf_info->buf;
 		iommu_data.iova_size = buf_info->buf_size;
 		iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 		ret = sprd_iommu_map(&s_isp_pdev->dev, &iommu_data);
 		if (ret) {
 			pr_err("fail to get buffer iova\n");

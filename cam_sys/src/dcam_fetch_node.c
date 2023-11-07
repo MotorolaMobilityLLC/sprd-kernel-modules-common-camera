@@ -120,7 +120,7 @@ static void dcamfetch_frame_dispatch(void *param, void *handle)
 	frame = (struct cam_frame *)irq_proc->param;
 
 	if (unlikely(!node || !frame || !IS_VALID_DCAM_PORT_ID(irq_proc->dcam_port_id))) {
-		pr_err("fail to get valid param %px %px %d\n", node, frame, irq_proc->dcam_port_id);
+		pr_err("fail to get valid param %p %p %d\n", node, frame, irq_proc->dcam_port_id);
 		return;
 	}
 
@@ -167,11 +167,12 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 	slice_info = &node->hw_ctx->slice_info;
 
 	if (slice_info->slice_num > 0) {
-		pr_debug("dcam%d fetch slice num %d count %d\n", online_node->hw_ctx_id,slice_info->slice_num , slice_info->slice_count);
+		pr_debug("dcam%d fetch slice num %d count %d\n",
+			online_node->hw_ctx_id, slice_info->slice_num, slice_info->slice_count);
 		for (i = DCAM_PATH_FULL; i <= DCAM_PATH_BIN; i++)
 			path_done[i] = atomic_read(&node->hw_ctx->path_done[i]);
 		if ((node->offline_pre_en && path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN])
-				|| (!node->offline_pre_en)){
+				|| (!node->offline_pre_en)) {
 			slice_info->slice_count--;
 			complete(&node->slice_done);
 		}
@@ -299,7 +300,7 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 	struct dcam_hw_context *hw_ctx = NULL;
 	struct dcam_offline_slice_info *slice_info = NULL;
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -309,7 +310,7 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 	pr_debug("irq proc of %d", irq_proc->of);
 
 	if (!node->hw_ctx) {
-		pr_warn("warning: dcam_online_node hw_ctx %px\n", node->hw_ctx);
+		pr_warn("warning: dcam_online_node hw_ctx %p\n", node->hw_ctx);
 		return ret;
 	}
 	hw_ctx = node->hw_ctx;
@@ -505,11 +506,11 @@ static int dcamfetch_slice_proc(struct dcam_fetch_node *node, struct dcam_isp_k_
 			dcam_hwctx_slice_set(hw_ctx, fetch, slice);
 		}
 
-		/* IMBLANCE */
 		slice_imblance.idx = hw_ctx->hw_ctx_id;
 		slice_imblance.global_x_start = slice->slice_trim[i].start_x;
 		slice_imblance.global_y_start = slice->slice_trim[i].start_y;
-		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_SLICE_IMBLANCE_SET, &slice_imblance);
+		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_SLICE_IMBLANCE_SET, &slice_imblance);
 
 		mutex_lock(&pm->lsc.lsc_lock);
 		if (slice->slice_num > 1) {
@@ -521,13 +522,16 @@ static int dcamfetch_slice_proc(struct dcam_fetch_node *node, struct dcam_isp_k_
 					return ret;
 				}
 			} else if (i == slice->w_slice_num) {
-				/* LSC table is divided into two pieces, grid_offset is the offset address of the lower one,
+				/* LSC table is divided into two pieces,
+				 * grid_offset is the offset address of the lower one,
 				 * grid_offset = index * grid_x_num * 4 * sizeof(uint16_t)
 				 * index:the height of each cell in the table,
-				 * grid_x_num:the number of cells in the wide direction of the table,
+				 * grid_x_num:the number of cells
+				 * in the wide direction of the table,
 				 * 4:four channels; the type of the table is uint16_t.
 				 */
-				pm->lsc.grid_offset = pm->lsc.grid_x_index * pm->lsc.lens_info.grid_x_num * 4 * sizeof(uint16_t);
+				pm->lsc.grid_offset = pm->lsc.grid_x_index *
+				pm->lsc.lens_info.grid_x_num * 4 * sizeof(uint16_t);
 				ret = dcam_init_lsc(pm, 0);
 				if (ret < 0) {
 					mutex_unlock(&pm->lsc.lsc_lock);
@@ -577,12 +581,12 @@ static int dcamfetch_node_frame_start(void *param)
 		return -EFAULT;
 	}
 
-	pr_debug("dcam fetch frame start %px\n", param);
+	pr_debug("dcam fetch frame start %p\n", param);
 	ret = wait_for_completion_interruptible_timeout(&node->frm_done, DCAM_OFFLINE_TIMEOUT);
 	if (ret <= 0) {
 		pframe = CAM_QUEUE_DEQUEUE(&node->in_queue, struct cam_frame, list);
 		if (!pframe) {
-			pr_warn("warning: no frame from in_q node %px\n", node);
+			pr_warn("warning: no frame from in_q node %p\n", node);
 			return 0;
 		}
 		ret = -EFAULT;
@@ -620,12 +624,14 @@ static int dcamfetch_node_frame_start(void *param)
 
 	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &online_node->port_queue.head, list) {
 		if (atomic_read(&dcam_port->is_work) < 1) {
-			pr_debug("dcam offline port %s is not work\n",cam_port_name_get(dcam_port->port_id));
+			pr_debug("dcam offline port %s is not work\n",
+				cam_port_name_get(dcam_port->port_id));
 			continue;
 		}
 		path_id = dcamonline_portid_convert_to_pathid(dcam_port->port_id);
 		if (path_id >= DCAM_PATH_MAX) {
-			pr_err("fail to port %s convert to path id %d\n", cam_port_name_get(dcam_port->port_id), path_id);
+			pr_err("fail to port %s convert to path id %d\n",
+				cam_port_name_get(dcam_port->port_id), path_id);
 			continue;
 		}
 		hw_store = &online_node->hw_ctx->hw_path[path_id].hw_store;
@@ -683,7 +689,7 @@ int dcam_fetch_node_blk_param_set(struct dcam_fetch_node *node, void *param)
 	int ret = 0;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px, %px\n", node, param);
+		pr_err("fail to get valid param %p, %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -721,7 +727,7 @@ int dcam_fetch_node_cfg_param(void *handle, uint32_t cmd, void *param)
 	struct dcam_fetch_node *node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -768,7 +774,7 @@ int dcam_fetch_node_request_proc(struct dcam_fetch_node *node, void *param)
 	int ret = 0;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -786,7 +792,7 @@ int dcam_fetch_node_stop_proc(struct dcam_fetch_node *node, void *param)
 	int ret = 0;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -816,7 +822,7 @@ void *dcam_fetch_node_get(uint32_t node_id, struct dcam_fetch_node_desc *param)
 		return NULL;
 	}
 
-	pr_info("node id %d node_dev %px\n", node_id, *param->node_dev);
+	pr_info("node id %d node_dev %p\n", node_id, *param->node_dev);
 	if (*param->node_dev == NULL) {
 		node = cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_fetch_node));
 		if (!node) {
@@ -902,7 +908,7 @@ exit:
 	node->offline_pre_en |= param->offline_pre_en;
 	node->online_node.is_3dnr |= param->online_node_desc->enable_3dnr;
 	atomic_inc(&node->user_cnt);
-	pr_info("node id %d offline pre en %d\n", node->online_node.node_id,node->offline_pre_en);
+	pr_info("node id %d offline pre en %d\n", node->online_node.node_id, node->offline_pre_en);
 	return node;
 }
 

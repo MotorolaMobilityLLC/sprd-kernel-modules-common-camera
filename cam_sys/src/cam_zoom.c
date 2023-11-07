@@ -317,7 +317,8 @@ static int camzoom_binning_shift_calc(struct camera_module *module, struct img_t
 		pr_err("fail to get invalid output type %d\n", output_stg);
 		break;
 	}
-	if (((trim_pv.size_x >> shift) > ch_prev->swap_size.w) || ((trim_pv.size_y >> shift) > ch_prev->swap_size.h))
+	if (((trim_pv.size_x >> shift) > ch_prev->swap_size.w) ||
+		((trim_pv.size_y >> shift) > ch_prev->swap_size.h))
 		shift++;
 	pr_debug("dcam binning zoom shift %d, type %d\n", shift, output_stg);
 	if (shift > 2) {
@@ -567,7 +568,8 @@ int cam_zoom_channels_size_init(struct camera_module *module)
 	if (g_camctrl.dcam_zoom_mode >= ZOOM_DEBUG_DEFAULT)
 		module->zoom_solution = g_camctrl.dcam_zoom_mode - ZOOM_DEBUG_DEFAULT;
 
-	if ((module->grp->hw_info->ip_dcam[0]->dcamhw_abt->preview_full_size || g_camctrl.preview_full_size)
+	if ((module->grp->hw_info->ip_dcam[0]->dcamhw_abt->preview_full_size ||
+		g_camctrl.preview_full_size)
 		&& module->channel[CAM_CH_PRE].ch_uinfo.src_size.w <= ZOOM_FULL_SIZE_WIDTH_LIMIT)
 		module->zoom_solution = ZOOM_DEFAULT;
 
@@ -580,7 +582,8 @@ int cam_zoom_channels_size_init(struct camera_module *module)
 
 	camzoom_channel_swapsize_calc(module);
 
-	pr_info("zoom_solution %d, binning_limit %d\n", module->zoom_solution, module->binning_limit);
+	pr_info("zoom_solution %d, binning_limit %d\n",
+		module->zoom_solution, module->binning_limit);
 
 	return 0;
 }
@@ -750,9 +753,11 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 		}
 
 		/*limit dcam minimum output size to keep isp ltm hist working*/
-		CAM_PIPEINE_ISP_NODE_CFG(ch_prev, CAM_PIPELINE_CFG_XTM_EN, ISP_NODE_MODE_PRE_ID, &ltm_hist_en);
+		CAM_PIPEINE_ISP_NODE_CFG(ch_prev,
+			CAM_PIPELINE_CFG_XTM_EN, ISP_NODE_MODE_PRE_ID, &ltm_hist_en);
 		if (module->zoom_solution == ZOOM_SCALER || shift == 0)
-			xtm_need_size = (dcam_out.h * LTM_MIN_TILE_WIDTH * 8 / dcam_out.w) * LTM_MIN_TILE_WIDTH * 8;
+			xtm_need_size = (dcam_out.h * LTM_MIN_TILE_WIDTH *
+			8 / dcam_out.w) * LTM_MIN_TILE_WIDTH * 8;
 		else
 			xtm_need_size = trim_pv.size_x * trim_pv.size_y;
 		if ((dcam_out.w < LTM_MIN_TILE_WIDTH * 8)
@@ -767,10 +772,16 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 				ch_prev->trim_dcam.size_y = MAX(trim_pv.size_y, dcam_out.h);
 				ch_prev->trim_dcam.size_x = ALIGN(ch_prev->trim_dcam.size_x, 4);
 				ch_prev->trim_dcam.size_y = ALIGN(ch_prev->trim_dcam.size_y, 2);
-				ch_prev->trim_dcam.start_x = ((ch_prev->ch_uinfo.src_size.w - ch_prev->trim_dcam.size_x) >> 1) & ~1;
-				ch_prev->trim_dcam.start_y = ((ch_prev->ch_uinfo.src_size.h - ch_prev->trim_dcam.size_y) >> 1) & ~1;
-				ratio_min_w = (1 << RATIO_SHIFT) * ch_prev->trim_dcam.size_x / dcam_out.w;
-				ratio_min_h = (1 << RATIO_SHIFT) * ch_prev->trim_dcam.size_y / dcam_out.h;
+				ch_prev->trim_dcam.start_x =
+					((ch_prev->ch_uinfo.src_size.w -
+					ch_prev->trim_dcam.size_x) >> 1) & ~1;
+				ch_prev->trim_dcam.start_y =
+					((ch_prev->ch_uinfo.src_size.h -
+					ch_prev->trim_dcam.size_y) >> 1) & ~1;
+				ratio_min_w = (1 << RATIO_SHIFT) *
+					ch_prev->trim_dcam.size_x / dcam_out.w;
+				ratio_min_h = (1 << RATIO_SHIFT) *
+					ch_prev->trim_dcam.size_y / dcam_out.h;
 			} else {
 				swap_size = ch_prev->swap_size.w * ch_prev->swap_size.h;
 				trim_pv_size = trim_pv.size_x * trim_pv.size_y;
@@ -779,15 +790,22 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 					dcam_out.w = trim_pv.size_x;
 					dcam_out.h = trim_pv.size_y;
 				} else if (shift == 0) {
-					dcam_out.h = dcam_out.h * LTM_MIN_TILE_WIDTH * 8 / dcam_out.w;
+					dcam_out.h = dcam_out.h *
+						LTM_MIN_TILE_WIDTH * 8 / dcam_out.w;
 					dcam_out.h = ALIGN_DOWN(dcam_out.h, 2);
 					dcam_out.w = LTM_MIN_TILE_WIDTH * 8;
 					ch_prev->trim_dcam.size_x = MAX(trim_pv.size_x, dcam_out.w);
 					ch_prev->trim_dcam.size_y = MAX(trim_pv.size_y, dcam_out.h);
-					ch_prev->trim_dcam.size_x = ALIGN(ch_prev->trim_dcam.size_x, 4);
-					ch_prev->trim_dcam.size_y = ALIGN(ch_prev->trim_dcam.size_y, 2);
-					ch_prev->trim_dcam.start_x = ((ch_prev->ch_uinfo.src_size.w - ch_prev->trim_dcam.size_x) >> 1) & ~1;
-					ch_prev->trim_dcam.start_y = ((ch_prev->ch_uinfo.src_size.h - ch_prev->trim_dcam.size_y) >> 1) & ~1;
+					ch_prev->trim_dcam.size_x =
+						ALIGN(ch_prev->trim_dcam.size_x, 4);
+					ch_prev->trim_dcam.size_y =
+						ALIGN(ch_prev->trim_dcam.size_y, 2);
+					ch_prev->trim_dcam.start_x =
+						((ch_prev->ch_uinfo.src_size.w -
+						ch_prev->trim_dcam.size_x) >> 1) & ~1;
+					ch_prev->trim_dcam.start_y =
+						((ch_prev->ch_uinfo.src_size.h -
+						ch_prev->trim_dcam.size_y) >> 1) & ~1;
 				} else {
 					isp_scaler_crop_need = 0;
 				}
@@ -798,7 +816,8 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 			dcam_out.h = ALIGN_DOWN(dcam_out.h, DCAM_FBC_TILE_HEIGHT);
 
 		pr_info("shift %d, isp_scaler_crop %d, dst_p %u %u, dst_v %u %u, dcam_out %u %u swap w:%d h:%d\n",
-			shift, isp_scaler_crop_need, dst_p.w, dst_p.h, dst_v.w, dst_v.h, dcam_out.w, dcam_out.h,
+			shift, isp_scaler_crop_need, dst_p.w, dst_p.h,
+			dst_v.w, dst_v.h, dcam_out.w, dcam_out.h,
 			ch_prev->swap_size.w, ch_prev->swap_size.h);
 
 		total_crop_dst = *total_crop_p;
@@ -825,32 +844,39 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 		isp_trim->start_y = ((dcam_out.h - isp_trim->size_y) >> 1) & ~1;
 
 		if (isp_scaler_crop_need) {
-			if (module->zoom_solution == ZOOM_SCALER && ch_prev->ch_uinfo.src_crop.w < dcam_out.w) {
+			if (module->zoom_solution == ZOOM_SCALER &&
+				ch_prev->ch_uinfo.src_crop.w < dcam_out.w) {
 				isp_trim->size_x = ch_prev->ch_uinfo.src_crop.w;
 				isp_trim->size_y = ch_prev->ch_uinfo.src_crop.h;
 				isp_trim->size_x = ALIGN(isp_trim->size_x, 4);
 				isp_trim->size_y = ALIGN(isp_trim->size_y, 2);
 				isp_trim->start_x = ((dcam_out.w - isp_trim->size_x) >> 1) & ~1;
 				isp_trim->start_y = ((dcam_out.h - isp_trim->size_y) >> 1) & ~1;
-			} else if (module->zoom_solution == ZOOM_BINNING2 || module->zoom_solution == ZOOM_BINNING4) {
+			} else if (module->zoom_solution == ZOOM_BINNING2 ||
+				module->zoom_solution == ZOOM_BINNING4) {
 				if (shift) {
 					isp_trim->size_x = dcam_out.w;
 					isp_trim->size_y = dcam_out.h;
 					isp_trim->size_x = ALIGN(isp_trim->size_x, align_size);
 					isp_trim->size_y = ALIGN(isp_trim->size_y, align_size/2);
-					isp_trim->start_x = ((dcam_out.w - isp_trim->size_x) >> 1) & ~1;
-					isp_trim->start_y = ((dcam_out.h - isp_trim->size_y) >> 1) & ~1;
+					isp_trim->start_x =
+						((dcam_out.w - isp_trim->size_x) >> 1) & ~1;
+					isp_trim->start_y =
+						((dcam_out.h - isp_trim->size_y) >> 1) & ~1;
 				} else {
 					isp_trim->size_x = ch_prev->ch_uinfo.src_crop.w;
 					isp_trim->size_y = ch_prev->ch_uinfo.src_crop.h;
 					isp_trim->size_x = ALIGN(isp_trim->size_x, 4);
 					isp_trim->size_y = ALIGN(isp_trim->size_y, 2);
-					isp_trim->start_x = ((dcam_out.w - isp_trim->size_x) >> 1) & ~1;
-					isp_trim->start_y = ((dcam_out.h - isp_trim->size_y) >> 1) & ~1;
+					isp_trim->start_x =
+						((dcam_out.w - isp_trim->size_x) >> 1) & ~1;
+					isp_trim->start_y =
+						((dcam_out.h - isp_trim->size_y) >> 1) & ~1;
 				}
 			}
 		}
-		pr_info("trim isp, prev %u %u %u %u\n", isp_trim->start_x, isp_trim->start_y, isp_trim->size_x, isp_trim->size_y);
+		pr_info("trim isp, prev %u %u %u %u\n",
+			isp_trim->start_x, isp_trim->start_y, isp_trim->size_x, isp_trim->size_y);
 	}
 
 	if (ch_vid->enable) {
@@ -878,12 +904,14 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 	}
 
 	if (ch_cap->enable) {
-		if (isp_scaler_crop_need && (trim_c.size_x < dcam_out.w || trim_c.size_y < dcam_out.h)) {
+		if (isp_scaler_crop_need &&
+			(trim_c.size_x < dcam_out.w || trim_c.size_y < dcam_out.h)) {
 			trim_c.size_x = dcam_out.w;
 			trim_c.size_y = dcam_out.h;
 			trim_c.start_x = ((ch_cap->ch_uinfo.src_size.w - trim_c.size_x) >> 1) & ~1;
 			trim_c.start_y = ((ch_cap->ch_uinfo.src_size.h - trim_c.size_y) >> 1) & ~1;
-			pr_info("trim_c new: %u %u %u %u\n", trim_c.start_x, trim_c.start_y, trim_c.size_x, trim_c.size_y);
+			pr_info("trim_c new: %u %u %u %u\n",
+				trim_c.start_x, trim_c.start_y, trim_c.size_x, trim_c.size_y);
 			ch_cap->latest_user_crop.x = trim_c.start_x;
 			ch_cap->latest_user_crop.y = trim_c.start_y;
 			ch_cap->latest_user_crop.w = trim_c.size_x;
@@ -999,7 +1027,9 @@ int cam_zoom_channel_size_config(
 			node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
 			zoom_info.dcam_crop[node_type][raw2yuv_port_id] = channel->trim_dcam;
 			zoom_info.dcam_dst[node_type][raw2yuv_port_id] = channel->dst_dcam;
-			if (module->offline_icap_scene && hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == CAM_DISABLE) {
+			if (module->offline_icap_scene &&
+				hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support ==
+				CAM_DISABLE) {
 				node_type = CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW;
 				zoom_info.dcam_crop[node_type][raw2yuv_port_id] = channel->trim_dcam;
 				zoom_info.dcam_dst[node_type][raw2yuv_port_id] = channel->dst_dcam;
@@ -1040,11 +1070,11 @@ int cam_zoom_channel_size_config(
 
 	if (channel->nonzsl_pre_pipeline) {
 		uint32_t ratio = 1;
-		if (module->cam_uinfo.virtualsensor) {
+		if (module->cam_uinfo.virtualsensor)
 			zoom_info.pipeline_type = CAM_PIPELINE_PREVIEW;
-		} else {
+		else
 			zoom_info.pipeline_type = CAM_PIPELINE_ONLINERAW_2_OFFLINEPREVIEW;
-		}
+
 		zoom_info.pipeline_graph = &module->static_topology->pipeline_list[zoom_info.pipeline_type];
 		zoom_info.latest_zoom_info = &channel->nonzsl_pre.latest_zoom_param;
 		zoom_info.zoom_lock = &channel->nonzsl_pre.lastest_zoom_lock;
@@ -1058,9 +1088,12 @@ int cam_zoom_channel_size_config(
 			zoom_info.dcam_dst[node_type][PORT_BIN_OUT].h = channel->dst_dcam.h / ratio;
 		} else {
 			node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
-			zoom_info.dcam_crop[node_type][PORT_OFFLINE_BIN_OUT] = channel->trim_dcam;
-			zoom_info.dcam_dst[node_type][PORT_OFFLINE_BIN_OUT].w = channel->dst_dcam.w / ratio;
-			zoom_info.dcam_dst[node_type][PORT_OFFLINE_BIN_OUT].h = channel->dst_dcam.h / ratio;
+			zoom_info.dcam_crop[node_type][PORT_OFFLINE_BIN_OUT] =
+				channel->trim_dcam;
+			zoom_info.dcam_dst[node_type][PORT_OFFLINE_BIN_OUT].w =
+				channel->dst_dcam.w / ratio;
+			zoom_info.dcam_dst[node_type][PORT_OFFLINE_BIN_OUT].h =
+				channel->dst_dcam.h / ratio;
 		}
 		zoom_info.isp_src_size.w = channel->dst_dcam.w / ratio;
 		zoom_info.isp_src_size.h = channel->dst_dcam.h / ratio;
@@ -1154,7 +1187,7 @@ int cam_zoom_param_set(struct cam_zoom_desc *in_ptr)
 	latest_zoom = in_ptr->latest_zoom_info;
 	zoom_q = in_ptr->zoom_info_q;
 	if (!latest_zoom || !zoom_q || !in_ptr->pipeline_graph) {
-		pr_err("fail to get valid %px %px\n", latest_zoom, zoom_q);
+		pr_err("fail to get valid %p %p\n", latest_zoom, zoom_q);
 		return -EFAULT;
 	}
 
@@ -1162,7 +1195,7 @@ int cam_zoom_param_set(struct cam_zoom_desc *in_ptr)
 		cur_zoom = cam_queue_empty_frame_get(CAM_FRAME_NODE_ZOOM);
 		if (cur_zoom) {
 			camzoom_frame_param_cfg(in_ptr, &cur_zoom->node_zoom);
-			pr_debug("set cur_zoom %px\n", cur_zoom);
+			pr_debug("set cur_zoom %p\n", cur_zoom);
 			spin_lock_irqsave(in_ptr->zoom_lock, flag);
 			ret = CAM_QUEUE_ENQUEUE(zoom_q, &cur_zoom->list);
 			if (ret) {
@@ -1217,7 +1250,7 @@ int cam_zoom_frame_base_get(struct cam_zoom_base *zoom_base, struct cam_zoom_ind
 	struct cam_zoom_port *zoom_port = NULL;
 
 	if (!zoom_base || !zoom_index) {
-		pr_err("fail to get valid param %px %px\n", zoom_base, zoom_index);
+		pr_err("fail to get valid param %p %p\n", zoom_base, zoom_index);
 		return -EFAULT;
 	}
 

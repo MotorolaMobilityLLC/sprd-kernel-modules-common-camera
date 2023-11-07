@@ -67,7 +67,7 @@ static void camreplace_node_frame_size_get(struct cam_frame *frame, struct cam_r
 			msg->size = cal_sprd_pitch(msg->align_w, frame->common.cam_fmt) * msg->align_h;
 	}
 
-	pr_debug("replace frame buf_size %d cal_size %d fmt %s\n", frame->common.buf.size, msg->size, camport_fmt_name_get(frame->common.img_fmt));
+	pr_debug("replace frame buf_size %zu cal_size %d fmt %s\n", frame->common.buf.size, msg->size, camport_fmt_name_get(frame->common.img_fmt));
 }
 
 static void camreplace_node_param_cfg(struct cam_replace_msg *msg, struct cam_frame *pframe)
@@ -244,7 +244,7 @@ int cam_replace_node_request_proc(struct cam_replace_node *node, void *param)
 	struct cam_node *cam_node = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -313,7 +313,7 @@ void *cam_replace_node_get(uint32_t node_id, cam_data_cb cb_func, void *priv_dat
 	struct cam_thread_info *thrd = NULL;
 
 	if (!cb_func || !priv_data) {
-		pr_err("fail to get valid ptr %px %px\n", cb_func, priv_data);
+		pr_err("fail to get valid ptr %p %p\n", cb_func, priv_data);
 		return NULL;
 	}
 

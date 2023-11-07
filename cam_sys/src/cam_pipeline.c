@@ -64,7 +64,8 @@ static struct cam_node *campipeline_linked_node_get(
 		cur_node = pipeline->node_list[i];
 		if (cur_node && cur_node->node_graph->type == link.node_type
 				&& cur_node->node_graph->id == link.node_id) {
-			pr_debug("pipeline:%d, node: %s, node id:%d\n", pipeline->pipeline_graph->type, cam_node_name_get(link.node_type),
+			pr_debug("pipeline:%d, node: %s, node id:%d\n",
+				pipeline->pipeline_graph->type, cam_node_name_get(link.node_type),
 				link.node_id);
 			return pipeline->node_list[i];
 		}
@@ -199,7 +200,7 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	struct cam_node *cur_node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -221,7 +222,7 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 		}
 	}
 	if (!is_valid_node || !cur_node) {
-		pr_err("fail to get node invalid %d cur_node %px cmd %d need_node %s in pipeline %s\n",
+		pr_err("fail to get node invalid %d cur_node %p cmd %d need_node %s in pipeline %s\n",
 			is_valid_node, cur_node, cmd, cam_node_name_get(in_ptr->node_type),
 			pipeline->pipeline_graph->name);
 		return -EFAULT;
@@ -352,7 +353,7 @@ static int campipeline_stream_on(void *handle, void *param)
 	struct cam_node *cur_node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -391,7 +392,7 @@ static int campipeline_stream_off(void *handle, void *param)
 	struct cam_node *cur_node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -431,7 +432,7 @@ static int campipeline_cfg_shutoff(void *handle, enum cam_node_type node_type,vo
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 

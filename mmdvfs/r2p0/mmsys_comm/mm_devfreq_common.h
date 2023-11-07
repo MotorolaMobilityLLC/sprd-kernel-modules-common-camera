@@ -27,25 +27,24 @@
 //#include <mm_dvfs_queue.h>
 
 struct module_dvfs {
-
-    unsigned long dvfs_enable;
-    uint32_t dvfs_wait_window;
-    uint32_t dvfs_modules_opp_hz;
-    uint32_t dvfs_modules_opp_microvolt;
-    uint32_t dvfs_modules_opp_microamp;
-    uint32_t dvfs_modules_clock_latency;
-    unsigned int is_lowv_chip;
-    unsigned long freq, target_freq;
-    unsigned long volt, target_volt;
-    unsigned long user_freq;
-    struct clk *clk_dvfs_modules_core;
-    struct devfreq *devfreq;
-    struct devfreq_event_dev *edev;
-    struct ip_dvfs_ops *dvfs_ops;
-    struct ip_dvfs_para module_dvfs_para;
-    set_freq_type user_freq_type;
-    struct mutex lock;
-    struct notifier_block pw_nb;
+	unsigned long dvfs_enable;
+	uint32_t dvfs_wait_window;
+	uint32_t dvfs_modules_opp_hz;
+	uint32_t dvfs_modules_opp_microvolt;
+	uint32_t dvfs_modules_opp_microamp;
+	uint32_t dvfs_modules_clock_latency;
+	unsigned int is_lowv_chip;
+	unsigned long freq, target_freq;
+	unsigned long volt, target_volt;
+	unsigned long user_freq;
+	struct clk *clk_dvfs_modules_core;
+	struct devfreq *devfreq;
+	struct devfreq_event_dev *edev;
+	struct ip_dvfs_ops *dvfs_ops;
+	struct ip_dvfs_para module_dvfs_para;
+	set_freq_type user_freq_type;
+	struct mutex lock;
+	struct notifier_block pw_nb;
 };
 
 extern struct ip_dvfs_ops isp_dvfs_ops;

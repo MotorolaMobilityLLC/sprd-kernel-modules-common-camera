@@ -308,7 +308,7 @@ struct dcam_fmcu_ctx_desc *dcam_fmcu_ctx_desc_get(void *arg, uint32_t hw_idx)
 			fmcu = &s_fmcu_desc[i];
 			fmcu->hw_ctx_id = hw_idx;
 			fmcu->hw = hw;
-			pr_info("fmcu %d , %px\n", fmcu->fid, fmcu);
+			pr_info("fmcu %d , %p\n", fmcu->fid, fmcu);
 			break;
 		}
 		atomic_dec(&s_fmcu_desc[i].user_cnt);

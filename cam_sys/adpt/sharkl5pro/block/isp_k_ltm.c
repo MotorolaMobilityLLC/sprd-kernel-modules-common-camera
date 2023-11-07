@@ -274,8 +274,11 @@ int isp_k_cpy_rgb_ltm(struct dcam_isp_k_block *param_block, struct dcam_isp_k_bl
 {
 	int ret = 0;
 	if (isp_k_param->ltm_rgb_info.isupdate == 1) {
-		memcpy(param_block->ltm_map_info, isp_k_param->ltm_map_info, isp_k_param->ltm_rgb_info.ltm_map.ltm_map_size);
-		memcpy(&param_block->ltm_rgb_info, &isp_k_param->ltm_rgb_info, sizeof(struct isp_dev_rgb_ltm_info));
+		memcpy(param_block->ltm_map_info,
+			isp_k_param->ltm_map_info,
+			isp_k_param->ltm_rgb_info.ltm_map.ltm_map_size);
+		memcpy(&param_block->ltm_rgb_info,
+			&isp_k_param->ltm_rgb_info, sizeof(struct isp_dev_rgb_ltm_info));
 		isp_k_param->ltm_rgb_info.isupdate = 0;
 		param_block->ltm_rgb_info.isupdate = 1;
 	}

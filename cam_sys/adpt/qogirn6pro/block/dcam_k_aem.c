@@ -76,8 +76,10 @@ int dcam_k_aem_block(struct dcam_isp_k_block *param)
 	DCAM_REG_WR(idx, DCAM_AEM_BLUE_THR, val);
 	val = ((p_thr->aem_g_thr.low_thr & 0x3FF) << 16) | (p_thr->aem_g_thr.high_thr & 0x3FF);
 	DCAM_REG_WR(idx, DCAM_AEM_GREEN_THR, val);
-	pr_debug("aem_thr_param:%d %d %d %d %d %d", p_thr->aem_r_thr.low_thr, p_thr->aem_r_thr.high_thr,
-		p_thr->aem_b_thr.low_thr, p_thr->aem_b_thr.high_thr, p_thr->aem_g_thr.low_thr, p_thr->aem_g_thr.high_thr);
+	pr_debug("aem_thr_param:%d %d %d %d %d %d",
+		p_thr->aem_r_thr.low_thr, p_thr->aem_r_thr.high_thr,
+		p_thr->aem_b_thr.low_thr, p_thr->aem_b_thr.high_thr,
+		p_thr->aem_g_thr.low_thr, p_thr->aem_g_thr.high_thr);
 
 	return ret;
 }
@@ -120,7 +122,8 @@ int dcam_k_cfg_aem(struct isp_io_param *param, struct dcam_isp_k_block *p)
 	pcpy = (void *)&(p->aem);
 	if (p->offline == 0) {
 		spin_lock_irqsave(&p->aem_win_lock, flags);
-		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_aem_param));
+		ret = copy_from_user(pcpy, param->property_param,
+			sizeof(struct dcam_dev_aem_param));
 		spin_unlock_irqrestore(&p->aem_win_lock, flags);
 		if (ret) {
 			pr_err("fail to copy from user ret=0x%x\n", (unsigned int)ret);
@@ -131,7 +134,8 @@ int dcam_k_cfg_aem(struct isp_io_param *param, struct dcam_isp_k_block *p)
 		ret = dcam_k_aem_block(p);
 	} else {
 		mutex_lock(&p->param_lock);
-		ret = copy_from_user(pcpy, param->property_param, sizeof(struct dcam_dev_aem_param));
+		ret = copy_from_user(pcpy, param->property_param,
+			sizeof(struct dcam_dev_aem_param));
 		if (ret) {
 			mutex_unlock(&p->param_lock);
 			pr_err("fail to copy from user ret=0x%x\n", (unsigned int)ret);

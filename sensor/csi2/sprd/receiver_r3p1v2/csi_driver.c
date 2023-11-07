@@ -361,7 +361,7 @@ int CSI_REG_MWR(unsigned int idx, unsigned int reg, unsigned int msk, unsigned i
 		reg_mwr(0x3000000c,  (1<<(12+idx)), (1<<(12+idx)));
 	}*/
 	unsigned int temp = ((val) & (msk)) | (CSI_REG_RD(idx, reg) & (~(msk)));
-	pr_debug("reg_base 0x%x 0x%x\n", reg_base,CSI_BASE(idx)+reg);
+	pr_debug("reg_base 0x%x 0x%x\n", reg_base, CSI_BASE(idx)+reg);
 	writel_relaxed(temp, (volatile void __iomem *)(CSI_BASE(idx)+reg));
 	return 0;
 }
@@ -811,12 +811,13 @@ void csi_phy_power_down(struct csi_dt_node_info *csi_info,
 //ANALOG G4L 0X2C:[6] CSI COMBO 0 SHUTDOWNZ; [5] RSTZ; [4:2] ENABLE 0-2; [1] BISTON; [0] BISTOK
 //ANALOG G4L 0X58: CSI_2P2_0_M 0X68:CSI_2P2_1_S
 
-    if (phy->phy_id == PHY_CPHY || phy->phy_id == PHY_4LANE || phy->phy_id == PHY_2P2 ||
-		phy->phy_id == PHY_2P2_M || phy->phy_id == PHY_2P2_S){
+	if (phy->phy_id == PHY_CPHY || phy->phy_id == PHY_4LANE ||
+		phy->phy_id == PHY_2P2 ||
+		phy->phy_id == PHY_2P2_M ||
+		phy->phy_id == PHY_2P2_S)
 		anlg_phy_syscon = phy->anlg_phy_g4l_syscon;
-	}else{
+	else
 		anlg_phy_syscon = phy->anlg_phy_g4_syscon;
-	}
 
 	switch (phy->phy_id ) {
 	case PHY_CPHY:

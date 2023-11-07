@@ -1,14 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (C) 2021-2022 UNISOC Communications Inc.
+ * Copyright 2022-2023 Unisoc(Shanghai) Technologies Co.Ltd
  *
- * This software is licensed under the terms of the GNU General Public
- * License version 2, as published by the Free Software Foundation, and
- * may be copied, distributed, and modified under those terms.
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
 #include <linux/err.h>
@@ -28,7 +33,8 @@
 
 #define IS_RESERVED_ID_VALID(val) (((val) > 0) && ((val) < CAM_COUNT_MAX))
 
-static struct camera_queue *cambufmanager_pool_handle_get(struct cam_buf_pool_id *pool_id, void *buf_manager_handle)
+static struct camera_queue *cambufmanager_pool_handle_get(
+	struct cam_buf_pool_id *pool_id, void *buf_manager_handle)
 {
 	struct camera_queue *ret = NULL;
 	struct cam_buf_manager *buf_manager = (struct cam_buf_manager *)buf_manager_handle;
@@ -83,16 +89,20 @@ static uint32_t s_status_switch_table[CAM_BUF_STATUS_NUM][CAM_BUF_STATUS_NUM] = 
 	[CAM_BUF_WITH_IOVA_K_ADDR][CAM_BUF_WITH_K_ADDR] = CAM_BUF_STATUS_K_IOVA_2_K,
 };
 
-static int inline cambufmanager_alloc_2_ion(struct camera_buf *buf)
+static inline int cambufmanager_alloc_2_ion(struct camera_buf *buf)
 {
 	if ((buf->type == CAM_BUF_USER) && (!buf->dmabuf_p))
-		return cam_buf_ionbuf_get(buf);
+		goto exit;
 	else
 		buf->status = CAM_BUF_WITH_ION;
 	return 0;
+
+exit:
+	return cam_buf_ionbuf_get(buf);
 }
 
-static int inline cambufmanager_alloc_2_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_alloc_2_iova(
+	struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	int ret = 0;
 
@@ -107,7 +117,8 @@ static int inline cambufmanager_alloc_2_iova(struct camera_buf *buf, enum cam_bu
 	return ret;
 }
 
-static int inline cambufmanager_alloc_2_single_page_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_alloc_2_single_page_iova(
+	struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	int ret = 0;
 
@@ -121,7 +132,7 @@ static int inline cambufmanager_alloc_2_single_page_iova(struct camera_buf *buf,
 	return ret;
 }
 
-static int inline cambufmanager_alloc_2_kmap(struct camera_buf *buf)
+static inline int cambufmanager_alloc_2_kmap(struct camera_buf *buf)
 {
 	int ret = 0;
 
@@ -135,7 +146,8 @@ static int inline cambufmanager_alloc_2_kmap(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_alloc_2_k_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_alloc_2_k_iova(
+	struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	int ret = 0;
 
@@ -149,7 +161,7 @@ static int inline cambufmanager_alloc_2_k_iova(struct camera_buf *buf, enum cam_
 		return ret;
 	}
 	ret = cam_buf_kmap(buf);
-	if (ret ) {
+	if (ret) {
 		if (buf->type == CAM_BUF_USER)
 			cam_buf_ionbuf_put(buf);
 		cam_buf_iommu_unmap(buf, type);
@@ -157,31 +169,37 @@ static int inline cambufmanager_alloc_2_k_iova(struct camera_buf *buf, enum cam_
 	return ret;
 }
 
-static int inline cambufmanager_ion_2_alloc(struct camera_buf *buf)
+static inline int cambufmanager_ion_2_alloc(struct camera_buf *buf)
 {
 	if ((buf->type == CAM_BUF_USER) && buf->dmabuf_p)
-		return cam_buf_ionbuf_put(buf);
+		goto exit;
 	else
 		buf->status = CAM_BUF_ALLOC;
 	return 0;
+
+exit:
+	return cam_buf_ionbuf_put(buf);
 }
 
-static int inline cambufmanager_ion_2_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_ion_2_iova(
+	struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	return cam_buf_iommu_map(buf, type);
 }
 
-static int inline cambufmanager_ion_2_single_page_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_ion_2_single_page_iova(
+	struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	return cam_buf_iommu_single_page_map(buf, type);
 }
 
-static int inline cambufmanager_ion_2_kmap(struct camera_buf *buf)
+static inline int cambufmanager_ion_2_kmap(struct camera_buf *buf)
 {
 	return cam_buf_kmap(buf);
 }
 
-static int inline cambufmanager_ion_2_k_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_ion_2_k_iova(
+	struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	int ret = 0;
 
@@ -189,13 +207,13 @@ static int inline cambufmanager_ion_2_k_iova(struct camera_buf *buf, enum cam_bu
 	if (ret)
 		return ret;
 	ret = cam_buf_kmap(buf);
-	if (ret )
+	if (ret)
 		cam_buf_iommu_unmap(buf, type);
 
 	return ret;
 }
 
-static int inline cambufmanager_iova_2_alloc(struct camera_buf *buf)
+static inline int cambufmanager_iova_2_alloc(struct camera_buf *buf)
 {
 	int ret = 0;
 	enum cam_buf_iommudev_type i = 0;
@@ -210,7 +228,7 @@ static int inline cambufmanager_iova_2_alloc(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_iova_2_ion(struct camera_buf *buf)
+static inline int cambufmanager_iova_2_ion(struct camera_buf *buf)
 {
 	int ret = 0;
 	enum cam_buf_iommudev_type i = 0;
@@ -221,17 +239,17 @@ static int inline cambufmanager_iova_2_ion(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_iova_2_kmap(struct camera_buf *buf)
+static inline int cambufmanager_iova_2_kmap(struct camera_buf *buf)
 {
 	return cam_buf_kmap(buf);
 }
 
-static int inline cambufmanager_iova_2_k_iova(struct camera_buf *buf)
+static inline int cambufmanager_iova_2_k_iova(struct camera_buf *buf)
 {
 	return cam_buf_kmap(buf);
 }
 
-static int inline cambufmanager_kmap_2_alloc(struct camera_buf *buf)
+static inline int cambufmanager_kmap_2_alloc(struct camera_buf *buf)
 {
 	int ret = 0;
 
@@ -243,12 +261,12 @@ static int inline cambufmanager_kmap_2_alloc(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_kmap_2_ion(struct camera_buf *buf)
+static inline int cambufmanager_kmap_2_ion(struct camera_buf *buf)
 {
 	return cam_buf_kunmap(buf);
 }
 
-static int inline cambufmanager_kmap_2_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_kmap_2_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	int ret = 0;
 
@@ -257,17 +275,17 @@ static int inline cambufmanager_kmap_2_iova(struct camera_buf *buf, enum cam_buf
 	return ret;
 }
 
-static int inline cambufmanager_k_2_k_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
+static inline int cambufmanager_k_2_k_iova(struct camera_buf *buf, enum cam_buf_iommudev_type type)
 {
 	return cam_buf_iommu_map(buf, type);
 }
 
-static int inline cambufmanager_k_iova_2_iova(struct camera_buf *buf)
+static inline int cambufmanager_k_iova_2_iova(struct camera_buf *buf)
 {
 	return cam_buf_kunmap(buf);
 }
 
-static int inline cambufmanager_k_iova_2_k(struct camera_buf *buf)
+static inline int cambufmanager_k_iova_2_k(struct camera_buf *buf)
 {
 	int ret = 0;
 	enum cam_buf_iommudev_type i = 0;
@@ -278,7 +296,7 @@ static int inline cambufmanager_k_iova_2_k(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_k_iova_2_ion(struct camera_buf *buf)
+static inline int cambufmanager_k_iova_2_ion(struct camera_buf *buf)
 {
 	int ret = 0;
 	enum cam_buf_iommudev_type i = 0;
@@ -290,7 +308,7 @@ static int inline cambufmanager_k_iova_2_ion(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_k_iova_2_alloc(struct camera_buf *buf)
+static inline int cambufmanager_k_iova_2_alloc(struct camera_buf *buf)
 {
 	int ret = 0;
 	enum cam_buf_iommudev_type i = 0;
@@ -306,7 +324,7 @@ static int inline cambufmanager_k_iova_2_alloc(struct camera_buf *buf)
 	return ret;
 }
 
-static int inline cambufmanager_buf_status_change(struct camera_buf *buf,
+static inline int cambufmanager_buf_status_change(struct camera_buf *buf,
 		enum cam_buf_status dst_status,
 		enum cam_buf_iommudev_type type)
 {
@@ -399,14 +417,17 @@ static int inline cambufmanager_buf_status_change(struct camera_buf *buf,
 	return ret;
 }
 
-int cam_buf_manager_buf_status_cfg(struct camera_buf *buf, enum cambufmanager_status_ops_cmd cmd, enum cam_buf_iommudev_type type)
+int cam_buf_manager_buf_status_cfg(
+	struct camera_buf *buf,
+	enum cambufmanager_status_ops_cmd cmd,
+	enum cam_buf_iommudev_type type)
 {
 	int ret = 0;
 	uint32_t map_dev = 0;
 	enum cam_buf_status dst_status = 0, src_status = 0;
 
 	if (!buf || (buf->status == CAM_BUF_EMPTY)) {
-		pr_debug("fail to get buffer, frame %px\n", buf);
+		pr_debug("fail to get buffer, frame %p\n", buf);
 		return 0;
 	}
 
@@ -427,9 +448,9 @@ int cam_buf_manager_buf_status_cfg(struct camera_buf *buf, enum cambufmanager_st
 		dst_status = CAM_BUF_ALLOC;
 		break;
 	case CAM_BUF_STATUS_MOVE_TO_ION:
-		if (buf->bypass_iova_ops && buf->mapping_state != CAM_BUF_MAPPING_NULL) {
+		if (buf->bypass_iova_ops && buf->mapping_state != CAM_BUF_MAPPING_NULL)
 			dst_status = CAM_BUF_WITH_IOVA;
-		} else
+		else
 			dst_status = CAM_BUF_WITH_ION;
 		break;
 	case CAM_BUF_STATUS_GET_IOVA:
@@ -483,11 +504,16 @@ int cam_buf_manager_buf_status_cfg(struct camera_buf *buf, enum cambufmanager_st
 
 	ret = cambufmanager_buf_status_change(buf, dst_status, type);
 	if ((buf->status != dst_status) || ret)
-		pr_err("fail to change status, buf %px status %d not right, %d -> %d, cmd %d, cb: %pS\n", buf, buf->status, src_status, dst_status, cmd, __builtin_return_address(0));
+		pr_err("fail to buf %p status %d not right, %d -> %d, cmd %d, cb: %p\n",
+			buf, buf->status, src_status, dst_status, cmd,
+			__builtin_return_address(0));
 	return ret;
 }
 
-struct cam_frame *cam_buf_manager_buf_dequeue(struct cam_buf_pool_id *pool_id, struct camera_buf_get_desc *buf_desc, void *buf_manager_handle)
+struct cam_frame *cam_buf_manager_buf_dequeue(
+	struct cam_buf_pool_id *pool_id,
+	struct camera_buf_get_desc *buf_desc,
+	void *buf_manager_handle)
 {
 	int ret = 0;
 	uint32_t cmd = 0;
@@ -496,7 +522,8 @@ struct cam_frame *cam_buf_manager_buf_dequeue(struct cam_buf_pool_id *pool_id, s
 	struct cam_buf_pool_id pool_id_normal = {0};
 
 	if (!pool_id || !buf_manager_handle) {
-		pr_err("fail to get input handle pool_id:%px, buf_handle:%px.\n", pool_id, buf_manager_handle);
+		pr_err("fail to get input handle pool_id:%p, buf_handle:%p.\n",
+			pool_id, buf_manager_handle);
 		return NULL;
 	}
 
@@ -527,7 +554,8 @@ struct cam_frame *cam_buf_manager_buf_dequeue(struct cam_buf_pool_id *pool_id, s
 			src = heap;
 			break;
 		case CAM_QUEUE_IF:
-			tmp = cam_queue_dequeue_if(heap, buf_desc->filter, (void *)&buf_desc->target_fid);
+			tmp = cam_queue_dequeue_if(
+				heap, buf_desc->filter, (void *)&buf_desc->target_fid);
 			src = heap;
 			break;
 		default:
@@ -539,13 +567,17 @@ struct cam_frame *cam_buf_manager_buf_dequeue(struct cam_buf_pool_id *pool_id, s
 	if (!buf_desc || !tmp)
 		goto exit;
 	else
-		pr_debug("pri %d, tag %d, %px, frame %px, cnt %d\n", pool_id->private_pool_id, pool_id->tag_id, heap, tmp, heap->cnt);
+		pr_debug("pri %d, tag %d, %p, frame %p, cnt %d\n",
+			pool_id->private_pool_id, pool_id->tag_id, heap, tmp, heap->cnt);
 
 	if (buf_desc->buf_ops_cmd == CAM_BUF_STATUS_GET_IOVA)
 		buf_desc->buf_ops_cmd = CAM_BUF_GET_IOVA_METHOD(tmp);
-	ret = cam_buf_manager_buf_status_cfg(&tmp->common.buf, buf_desc->buf_ops_cmd, buf_desc->mmu_type);
+	ret = cam_buf_manager_buf_status_cfg(
+		&tmp->common.buf, buf_desc->buf_ops_cmd, buf_desc->mmu_type);
 	if (ret) {
-		pr_err("fail to cfg buf status, (p %d, t %d), ori %d, cmd %d\n", pool_id->private_pool_id, pool_id->tag_id, tmp->common.buf.status, buf_desc->buf_ops_cmd);
+		pr_err("fail to cfg buf status, (p %d, t %d), ori %d, cmd %d\n",
+			pool_id->private_pool_id, pool_id->tag_id,
+			tmp->common.buf.status, buf_desc->buf_ops_cmd);
 		if (src)
 			CAM_QUEUE_ENQUEUE(src, &tmp->list);
 		return NULL;
@@ -578,7 +610,8 @@ int cam_buf_manager_buf_enqueue(struct cam_buf_pool_id *pool_id,
 		if (buf_desc->buf_ops_cmd == CAM_BUF_STATUS_GET_IOVA)
 			buf_desc->buf_ops_cmd = CAM_BUF_GET_IOVA_METHOD(pframe);
 
-		ret = cam_buf_manager_buf_status_cfg(&pframe->common.buf, buf_desc->buf_ops_cmd, buf_desc->mmu_type);
+		ret = cam_buf_manager_buf_status_cfg(
+			&pframe->common.buf, buf_desc->buf_ops_cmd, buf_desc->mmu_type);
 		if (ret) {
 			pr_err("fail to cfg buffer\n");
 			return -1;
@@ -592,7 +625,8 @@ int cam_buf_manager_buf_enqueue(struct cam_buf_pool_id *pool_id,
 		ret = CAM_QUEUE_ENQUEUE(heap, &pframe->list);
 
 	if (ret) {
-		pr_err("fail to enq, (p %d, t %d) buf cnt %d, frame %px\n", pool_id->private_pool_id, pool_id->tag_id, heap->cnt, pframe);
+		pr_err("fail to enq, (p %d, t %d) buf cnt %d, frame %p\n",
+			pool_id->private_pool_id, pool_id->tag_id, heap->cnt, pframe);
 		return -1;
 	}
 
@@ -602,7 +636,8 @@ int cam_buf_manager_buf_enqueue(struct cam_buf_pool_id *pool_id,
 	return 0;
 }
 
-void cam_buf_manager_buf_clear(struct cam_buf_pool_id *pool_id, void *buf_manager_handle)
+void cam_buf_manager_buf_clear(
+	struct cam_buf_pool_id *pool_id, void *buf_manager_handle)
 {
 	struct cam_frame *pframe = NULL;
 	struct camera_queue *heap = NULL;
@@ -613,7 +648,8 @@ void cam_buf_manager_buf_clear(struct cam_buf_pool_id *pool_id, void *buf_manage
 		return;
 	}
 
-	pr_debug("pool p%d t%d, cnt %d clear\n", pool_id->private_pool_id, pool_id->tag_id, heap->cnt);
+	pr_debug("pool p%d t%d, cnt %d clear\n",
+		pool_id->private_pool_id, pool_id->tag_id, heap->cnt);
 	do {
 		pframe = CAM_QUEUE_DEQUEUE(heap, struct cam_frame, list);
 		if (pframe)
@@ -621,18 +657,20 @@ void cam_buf_manager_buf_clear(struct cam_buf_pool_id *pool_id, void *buf_manage
 	} while (pframe);
 }
 
-int cam_buf_manager_pool_reg(struct cam_buf_pool_id *pool_id, uint32_t length, void *buf_manager_handle)
+int cam_buf_manager_pool_reg(
+	struct cam_buf_pool_id *pool_id, uint32_t length, void *buf_manager_handle)
 {
 	int idx = 0;
 	struct camera_queue *tmp_p = NULL;
-	struct cam_buf_manager *buf_manager = (struct cam_buf_manager *)buf_manager_handle;
+	struct cam_buf_manager *buf_manager =
+		(struct cam_buf_manager *)buf_manager_handle;
 
 	mutex_lock(&buf_manager->pool_lock);
 	if (pool_id && IS_TAG_ID_VALID(pool_id->tag_id)) {
 		if (buf_manager->tag_pool[pool_id->tag_id]) {
 			pr_info("already reg tag pool %d\n", pool_id->tag_id);
 			mutex_unlock(&buf_manager->pool_lock);
-			return 0;
+			goto exit;
 		} else {
 			tmp_p = cam_buf_kernel_sys_vzalloc(sizeof(struct camera_queue));
 			if (IS_ERR_OR_NULL(tmp_p)) {
@@ -641,20 +679,21 @@ int cam_buf_manager_pool_reg(struct cam_buf_pool_id *pool_id, uint32_t length, v
 				return -1;
 			}
 			buf_manager->tag_pool[pool_id->tag_id] = tmp_p;
-			pr_debug("reg tag pool %d %px, cd:%pS\n", pool_id->tag_id, tmp_p, __builtin_return_address(0));
+			pr_debug("reg tag pool %d %p, cd:%pS\n",
+				pool_id->tag_id, tmp_p, __builtin_return_address(0));
 			mutex_unlock(&buf_manager->pool_lock);
 			CAM_QUEUE_INIT(tmp_p, length, NULL);
 			return 0;
 		}
 	} else {
-		for (idx = 1; idx < PRIVATE_POOL_NUM_MAX; idx ++)
+		for (idx = 1; idx < PRIVATE_POOL_NUM_MAX; idx++)
 			if (!buf_manager->private_buf_pool[idx])
 				break;
-		if(idx == PRIVATE_POOL_NUM_MAX) {
+		if (idx == PRIVATE_POOL_NUM_MAX) {
 			pr_err("fail to get pool idx, full\n");
 			mutex_unlock(&buf_manager->pool_lock);
-			return -1;
-		} else{
+			goto exit_err;
+		} else {
 			tmp_p = cam_buf_kernel_sys_vzalloc(sizeof(struct camera_queue));
 			if (IS_ERR_OR_NULL(tmp_p)) {
 				pr_err("fail to alloc pool\n");
@@ -662,12 +701,17 @@ int cam_buf_manager_pool_reg(struct cam_buf_pool_id *pool_id, uint32_t length, v
 				return -1;
 			}
 			buf_manager->private_buf_pool[idx] = tmp_p;
-			pr_debug("reg pool %d %px, cd:%pS\n", idx, tmp_p, __builtin_return_address(0));
+			pr_debug("reg pool %d %p, cd:%pS\n",
+				idx, tmp_p, __builtin_return_address(0));
 			mutex_unlock(&buf_manager->pool_lock);
 			CAM_QUEUE_INIT(tmp_p, length, NULL);
 			return idx;
 		}
 	}
+exit:
+	return 0;
+exit_err:
+	return -1;
 }
 
 int cam_buf_manager_pool_unreg(struct cam_buf_pool_id *pool_id, void *buf_manager_handle)

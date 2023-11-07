@@ -974,7 +974,8 @@ void ltm_rgb_stat_param_init(uint16_t frame_width, uint16_t frame_height,
 	param_stat->tile_size_stat = tile_width * tile_height;
 }
 
-void yuv_scaler_init_frame_info(struct yuvscaler_param_t *pYuvScaler, void *slc_cfg_input, int scaler_path_id)
+void yuv_scaler_init_frame_info(struct yuvscaler_param_t *pYuvScaler,
+	void *slc_cfg_input, int scaler_path_id)
 {
 	struct scaler_info_t *pScalerInfo = NULL;
 	struct slice_cfg_input *slc_input = NULL;
@@ -1091,9 +1092,13 @@ void yuv_scaler_init_frame_info(struct yuvscaler_param_t *pYuvScaler, void *slc_
 				uint8_t uv_ver_tap = 0;
 
 				if (scaler_path_id == SCALER_CAP_PRE)
-					tmp_buf = slc_input->calc_dyn_ov.path_scaler[ISP_SPATH_CP]->scaler.coeff_buf;
+					tmp_buf =
+						slc_input->calc_dyn_ov.path_scaler[ISP_SPATH_CP]
+							->scaler.coeff_buf;
 				else if (scaler_path_id == SCALER_VID)
-					tmp_buf = slc_input->calc_dyn_ov.path_scaler[ISP_SPATH_VID]->scaler.coeff_buf;
+					tmp_buf =
+						slc_input->calc_dyn_ov.path_scaler[ISP_SPATH_VID]
+							->scaler.coeff_buf;
 				else
 					pr_err("fail to get scaler path %d", scaler_path_id);
 				h_coeff = tmp_buf;
@@ -1449,42 +1454,62 @@ void slice_drv_calculate_overlap(struct slice_drv_overlap_param_t *param_ptr, vo
 
 		if (!param_ptr->scaler1.bypass) {
 			scaler_path_id = SCALER_CAP_PRE;
-			scaler_init(scaler1_frame_p, &param_ptr->scaler1, &contextScaler, slc_cfg_input, scaler_path_id);
+			scaler_init(scaler1_frame_p, &param_ptr->scaler1,
+				&contextScaler, slc_cfg_input, scaler_path_id);
 
-			pr_debug("scaler_step1: bypass %d, input(pixfmt %d), output (pixfmt %d, align_hor %d, align_ver %d)\n",
-				scaler1_frame_p->bypass, scaler1_frame_p->input_pixfmt, scaler1_frame_p->output_pixfmt,
-				scaler1_frame_p->output_align_hor, scaler1_frame_p->output_align_ver);
+			pr_debug("scaler_step1: bypass %d, input(pixfmt %d), output(pixfmt %d, align_hor %d, align_ver %d)\n",
+				scaler1_frame_p->bypass, scaler1_frame_p->input_pixfmt,
+				scaler1_frame_p->output_pixfmt,
+				scaler1_frame_p->output_align_hor,
+				scaler1_frame_p->output_align_ver);
 			pr_debug("scaler_step1: src(size_x %d, size_y %d), dst(start_x %d, start_y %d, size_x %d, size_y %d)\n",
 				scaler1_frame_p->src_size_x, scaler1_frame_p->src_size_y,
 				scaler1_frame_p->dst_start_x, scaler1_frame_p->dst_start_y,
 				scaler1_frame_p->dst_size_x, scaler1_frame_p->dst_size_y);
 			pr_debug("scaler_step1: trim0_info:  en %d, start_x %d, start_y %d, size_x %d, size_y %d\n",
 				scaler1_frame_p->trim0_info.trim_en,
-				scaler1_frame_p->trim0_info.trim_start_x, scaler1_frame_p->trim0_info.trim_start_y,
-				scaler1_frame_p->trim0_info.trim_size_x, scaler1_frame_p->trim0_info.trim_size_y);
+				scaler1_frame_p->trim0_info.trim_start_x,
+				scaler1_frame_p->trim0_info.trim_start_y,
+				scaler1_frame_p->trim0_info.trim_size_x,
+				scaler1_frame_p->trim0_info.trim_size_y);
 			pr_debug("scaler_step1: deci_info: x_en %d, y_en %d, deci_x %d, deci_y %d, Phase_X %d, Phase_Y %d, cut_first_y %d, option %d\n",
-				scaler1_frame_p->deci_info.deci_x_en, scaler1_frame_p->deci_info.deci_y_en,
-				scaler1_frame_p->deci_info.deci_x, scaler1_frame_p->deci_info.deci_y,
-				scaler1_frame_p->deci_info.deciPhase_X, scaler1_frame_p->deci_info.deciPhase_Y,
-				scaler1_frame_p->deci_info.deci_cut_first_y, scaler1_frame_p->deci_info.deci_option);
+				scaler1_frame_p->deci_info.deci_x_en,
+				scaler1_frame_p->deci_info.deci_y_en,
+				scaler1_frame_p->deci_info.deci_x,
+				scaler1_frame_p->deci_info.deci_y,
+				scaler1_frame_p->deci_info.deciPhase_X,
+				scaler1_frame_p->deci_info.deciPhase_Y,
+				scaler1_frame_p->deci_info.deci_cut_first_y,
+				scaler1_frame_p->deci_info.deci_option);
 			pr_debug("scaler_step1: scaler_info: scaler_en %d, in_w %d, in_h %d, out_w %d, out_h %d, input_pixfmt %d, output_pixfmt %d, \n",
 				scaler1_frame_p->scaler_info.scaler_en,
-				scaler1_frame_p->scaler_info.scaler_in_width, scaler1_frame_p->scaler_info.scaler_in_height,
-				scaler1_frame_p->scaler_info.scaler_out_width, scaler1_frame_p->scaler_info.scaler_out_height,
-				scaler1_frame_p->scaler_info.input_pixfmt, scaler1_frame_p->scaler_info.output_pixfmt);
+				scaler1_frame_p->scaler_info.scaler_in_width,
+				scaler1_frame_p->scaler_info.scaler_in_height,
+				scaler1_frame_p->scaler_info.scaler_out_width,
+				scaler1_frame_p->scaler_info.scaler_out_height,
+				scaler1_frame_p->scaler_info.input_pixfmt,
+				scaler1_frame_p->scaler_info.output_pixfmt);
 			pr_debug("scaler_step1: scaler_factor_info: in_hor %d, in_ver %d, out_hor %d, out_ver %d\n",
-				scaler1_frame_p->scaler_info.scaler_factor_in_hor, scaler1_frame_p->scaler_info.scaler_factor_in_ver,
-				scaler1_frame_p->scaler_info.scaler_factor_out_hor, scaler1_frame_p->scaler_info.scaler_factor_out_ver);
+				scaler1_frame_p->scaler_info.scaler_factor_in_hor,
+				scaler1_frame_p->scaler_info.scaler_factor_in_ver,
+				scaler1_frame_p->scaler_info.scaler_factor_out_hor,
+				scaler1_frame_p->scaler_info.scaler_factor_out_ver);
 			pr_debug("scaler_step1: scaler_init_phase: hor %d, ver %d; scaler_tap_info: y_hor_tap %d, y_ver_tap %d, uv_hor_tap %d, uv_ver_tap %d\n",
-				scaler1_frame_p->scaler_info.scaler_init_phase_hor, scaler1_frame_p->scaler_info.scaler_init_phase_ver,
-				scaler1_frame_p->scaler_info.scaler_y_hor_tap, scaler1_frame_p->scaler_info.scaler_y_ver_tap,
-				scaler1_frame_p->scaler_info.scaler_uv_hor_tap, scaler1_frame_p->scaler_info.scaler_uv_ver_tap);
+				scaler1_frame_p->scaler_info.scaler_init_phase_hor,
+				scaler1_frame_p->scaler_info.scaler_init_phase_ver,
+				scaler1_frame_p->scaler_info.scaler_y_hor_tap,
+				scaler1_frame_p->scaler_info.scaler_y_ver_tap,
+				scaler1_frame_p->scaler_info.scaler_uv_hor_tap,
+				scaler1_frame_p->scaler_info.scaler_uv_ver_tap);
 			pr_debug("scaler_step1: refRegion: slice0(%d, %d, %d, %d), slice1(%d, %d, %d, %d), rows %d, cols %d\n",
-				refRegion.regions[0].sx, refRegion.regions[0].sy, refRegion.regions[0].ex, refRegion.regions[0].ey,
-				refRegion.regions[1].sx, refRegion.regions[1].sy, refRegion.regions[1].ex, refRegion.regions[1].ey,
+				refRegion.regions[0].sx, refRegion.regions[0].sy,
+				refRegion.regions[0].ex, refRegion.regions[0].ey,
+				refRegion.regions[1].sx, refRegion.regions[1].sy,
+				refRegion.regions[1].ex, refRegion.regions[1].ey,
 				refRegion.rows, refRegion.cols);
 
-			scaler_calculate_region(&refRegion, &scaler1_slice_region_out, scaler1_frame_p, 0, &param_ptr->scaler1);
+			scaler_calculate_region(&refRegion, &scaler1_slice_region_out,
+				scaler1_frame_p, 0, &param_ptr->scaler1);
 
 			pr_debug("scaler_step1: slice_region_out:  slice0(%d, %d, %d, %d), slice1(%d, %d, %d, %d),  rows %d , cols %d\n",
 				scaler1_slice_region_out.regions[0].sx, scaler1_slice_region_out.regions[0].sy,
@@ -1496,8 +1521,10 @@ void slice_drv_calculate_overlap(struct slice_drv_overlap_param_t *param_ptr, vo
 
 		if (!param_ptr->scaler2.bypass) {
 			scaler_path_id = SCALER_VID;
-			scaler_init(scaler2_frame_p, &param_ptr->scaler2, &contextScaler, slc_cfg_input, scaler_path_id);
-			scaler_calculate_region(&refRegion, &scaler2_slice_region_out, scaler2_frame_p, 0, &param_ptr->scaler2);
+			scaler_init(scaler2_frame_p, &param_ptr->scaler2,
+				&contextScaler, slc_cfg_input, scaler_path_id);
+			scaler_calculate_region(&refRegion, &scaler2_slice_region_out,
+				scaler2_frame_p, 0, &param_ptr->scaler2);
 		}
 
 		/* get max */
@@ -1506,8 +1533,10 @@ void slice_drv_calculate_overlap(struct slice_drv_overlap_param_t *param_ptr, vo
 			isp_drv_regions_set(&maxRegionTemp, &maxRegion);
 
 			pr_debug("step1: maxRegion slice0(%d, %d, %d, %d), slice1(%d, %d, %d, %d), rows %d , cols%d, \n",
-				maxRegion.regions[0].sx, maxRegion.regions[0].sy, maxRegion.regions[0].ex, maxRegion.regions[0].ey,
-				maxRegion.regions[1].sx, maxRegion.regions[1].sy, maxRegion.regions[1].ex, maxRegion.regions[1].ey,
+				maxRegion.regions[0].sx, maxRegion.regions[0].sy,
+				maxRegion.regions[0].ex, maxRegion.regions[0].ey,
+				maxRegion.regions[1].sx, maxRegion.regions[1].sy,
+				maxRegion.regions[1].ex, maxRegion.regions[1].ey,
 				maxRegion.rows, maxRegion.cols);
 		}
 
@@ -1747,38 +1776,59 @@ static int isp_init_param_for_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx
 		if (0 == slc_input->calc_dyn_ov.path_scaler[id]->scaler.scaler_bypass) {
 			memset(&slice_ctx->yuvscaler_param, 0, sizeof(struct yuvscaler_param_t));
 
-			slice_ctx->yuvscaler_param.bypass = slc_input->calc_dyn_ov.path_scaler[id]->scaler.scaler_bypass;
+			slice_ctx->yuvscaler_param.bypass =
+				slc_input->calc_dyn_ov.path_scaler[id]->scaler.scaler_bypass;
 
 			slice_ctx->yuvscaler_param.trim0_info.trim_en = 1;
-			slice_ctx->yuvscaler_param.trim0_info.trim_size_x = slc_input->calc_dyn_ov.path_scaler[id]->in_trim.size_x;
-			slice_ctx->yuvscaler_param.trim0_info.trim_size_y = slc_input->calc_dyn_ov.path_scaler[id]->in_trim.size_y;
-			slice_ctx->yuvscaler_param.trim0_info.trim_start_x = slc_input->calc_dyn_ov.path_scaler[id]->in_trim.start_x;
-			slice_ctx->yuvscaler_param.trim0_info.trim_start_y = slc_input->calc_dyn_ov.path_scaler[id]->in_trim.start_y;
+			slice_ctx->yuvscaler_param.trim0_info.trim_size_x =
+				slc_input->calc_dyn_ov.path_scaler[id]->in_trim.size_x;
+			slice_ctx->yuvscaler_param.trim0_info.trim_size_y =
+				slc_input->calc_dyn_ov.path_scaler[id]->in_trim.size_y;
+			slice_ctx->yuvscaler_param.trim0_info.trim_start_x =
+				slc_input->calc_dyn_ov.path_scaler[id]->in_trim.start_x;
+			slice_ctx->yuvscaler_param.trim0_info.trim_start_y =
+				slc_input->calc_dyn_ov.path_scaler[id]->in_trim.start_y;
 
-			slice_ctx->yuvscaler_param.deci_info.deci_x = YUV_DECI_MAP[slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_x];
-			slice_ctx->yuvscaler_param.deci_info.deci_x_en = slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_x_eb;
-			slice_ctx->yuvscaler_param.deci_info.deci_y = YUV_DECI_MAP[slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_y];
-			slice_ctx->yuvscaler_param.deci_info.deci_y_en = slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_y_eb;
+			slice_ctx->yuvscaler_param.deci_info.deci_x =
+				YUV_DECI_MAP[slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_x];
+			slice_ctx->yuvscaler_param.deci_info.deci_x_en =
+				slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_x_eb;
+			slice_ctx->yuvscaler_param.deci_info.deci_y =
+				YUV_DECI_MAP[slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_y];
+			slice_ctx->yuvscaler_param.deci_info.deci_y_en =
+				slc_input->calc_dyn_ov.path_scaler[id]->deci.deci_y_eb;
 
 			if (slice_ctx->yuvscaler_param.deci_info.deci_x_en)
-				slice_ctx->yuvscaler_param.scaler_info.scaler_in_width = slice_ctx->yuvscaler_param.trim0_info.trim_size_x / slice_ctx->yuvscaler_param.deci_info.deci_x;
+				slice_ctx->yuvscaler_param.scaler_info.scaler_in_width =
+					slice_ctx->yuvscaler_param.trim0_info.trim_size_x /
+					slice_ctx->yuvscaler_param.deci_info.deci_x;
 			else
-				slice_ctx->yuvscaler_param.scaler_info.scaler_in_width = slice_ctx->yuvscaler_param.trim0_info.trim_size_x;
+				slice_ctx->yuvscaler_param.scaler_info.scaler_in_width =
+					slice_ctx->yuvscaler_param.trim0_info.trim_size_x;
 			if (slice_ctx->yuvscaler_param.deci_info.deci_y_en)
-				slice_ctx->yuvscaler_param.scaler_info.scaler_in_height = slice_ctx->yuvscaler_param.trim0_info.trim_start_y / slice_ctx->yuvscaler_param.deci_info.deci_y;
+				slice_ctx->yuvscaler_param.scaler_info.scaler_in_height =
+					slice_ctx->yuvscaler_param.trim0_info.trim_start_y /
+					slice_ctx->yuvscaler_param.deci_info.deci_y;
 			else
-				slice_ctx->yuvscaler_param.scaler_info.scaler_in_height = slice_ctx->yuvscaler_param.trim0_info.trim_start_y;
+				slice_ctx->yuvscaler_param.scaler_info.scaler_in_height =
+					slice_ctx->yuvscaler_param.trim0_info.trim_start_y;
 
-			slice_ctx->yuvscaler_param.scaler_info.scaler_out_width = slc_input->calc_dyn_ov.path_scaler[id]->dst.w;
-			slice_ctx->yuvscaler_param.scaler_info.scaler_out_height = slc_input->calc_dyn_ov.path_scaler[id]->dst.h;
-			if ((slice_ctx->yuvscaler_param.scaler_info.scaler_in_height == slice_ctx->yuvscaler_param.scaler_info.scaler_out_height)
-				&& (slice_ctx->yuvscaler_param.scaler_info.scaler_in_width == slice_ctx->yuvscaler_param.scaler_info.scaler_out_width))
+			slice_ctx->yuvscaler_param.scaler_info.scaler_out_width =
+				slc_input->calc_dyn_ov.path_scaler[id]->dst.w;
+			slice_ctx->yuvscaler_param.scaler_info.scaler_out_height =
+				slc_input->calc_dyn_ov.path_scaler[id]->dst.h;
+			if ((slice_ctx->yuvscaler_param.scaler_info.scaler_in_height ==
+				slice_ctx->yuvscaler_param.scaler_info.scaler_out_height)
+				&& (slice_ctx->yuvscaler_param.scaler_info.scaler_in_width ==
+				slice_ctx->yuvscaler_param.scaler_info.scaler_out_width))
 				slice_ctx->yuvscaler_param.scaler_info.scaler_en = 0;
 			else
 				slice_ctx->yuvscaler_param.scaler_info.scaler_en = 1;
 
-			slice_ctx->yuvscaler_param.src_size_x = slc_input->calc_dyn_ov.path_scaler[id]->src.w;
-			slice_ctx->yuvscaler_param.src_size_y = slc_input->calc_dyn_ov.path_scaler[id]->src.h;
+			slice_ctx->yuvscaler_param.src_size_x =
+				slc_input->calc_dyn_ov.path_scaler[id]->src.w;
+			slice_ctx->yuvscaler_param.src_size_y =
+				slc_input->calc_dyn_ov.path_scaler[id]->src.h;
 
 			if ((CAM_YUYV_1FRAME == yuvFormat)
 					|| (CAM_UYVY_1FRAME == yuvFormat)
@@ -1801,15 +1851,18 @@ static int isp_init_param_for_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx
 
 			slice_ctx->yuvscaler_param.output_pixfmt = YUV420;
 			if (slice_ctx->yuvscaler_param.output_pixfmt == YUV422) {
-				slice_ctx->yuvscaler_param.output_align_hor = config_output_align_hor;
+				slice_ctx->yuvscaler_param.output_align_hor =
+					config_output_align_hor;
 				slice_ctx->yuvscaler_param.output_align_ver = 2;
-			}
-			else if(slice_ctx->yuvscaler_param.output_pixfmt == YUV420) {
-				slice_ctx->yuvscaler_param.output_align_hor = config_output_align_hor;
+			} else if (slice_ctx->yuvscaler_param.output_pixfmt == YUV420) {
+				slice_ctx->yuvscaler_param.output_align_hor =
+					config_output_align_hor;
 				slice_ctx->yuvscaler_param.output_align_ver = 4;
 				if (FBC_enable) {
-					slice_ctx->yuvscaler_param.output_align_hor = 2;/* FBC_PADDING_W_YUV420_scaler */
-					slice_ctx->yuvscaler_param.output_align_ver = FBC_PADDING_H_YUV420_scaler;
+					/* FBC_PADDING_W_YUV420_scaler */
+					slice_ctx->yuvscaler_param.output_align_hor = 2;
+					slice_ctx->yuvscaler_param.output_align_ver =
+						FBC_PADDING_H_YUV420_scaler;
 				}
 			}
 
@@ -1820,35 +1873,56 @@ static int isp_init_param_for_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx
 				slice_ctx->yuvscaler_param.input_pixfmt = YUV422;
 				slice_ctx->yuvscaler_param.scaler_info.input_pixfmt = YUV422;
 			}
-			slice_ctx->yuvscaler_param.scaler_info.output_pixfmt = slice_ctx->yuvscaler_param.output_pixfmt;
+			slice_ctx->yuvscaler_param.scaler_info.output_pixfmt =
+				slice_ctx->yuvscaler_param.output_pixfmt;
 			pr_debug("path %d, scaler frame:  : bypass %d, input_pixfmt %d, output_pixfmt %d, output_align_hor %d, output_align_ver %d\n",
-				id, slice_ctx->yuvscaler_param.bypass, slice_ctx->yuvscaler_param.input_pixfmt, slice_ctx->yuvscaler_param.output_pixfmt,
-				slice_ctx->yuvscaler_param.output_align_hor, slice_ctx->yuvscaler_param.output_align_ver);
+				id, slice_ctx->yuvscaler_param.bypass,
+				slice_ctx->yuvscaler_param.input_pixfmt,
+				slice_ctx->yuvscaler_param.output_pixfmt,
+				slice_ctx->yuvscaler_param.output_align_hor,
+				slice_ctx->yuvscaler_param.output_align_ver);
 			pr_debug("path %d, scaler frame:  : src_size_x %d, src_size_y %d, dst_start_x %d, dst_start_y %d, dst_size_x %d, dst_size_y %d\n",
-				id, slice_ctx->yuvscaler_param.src_size_x, slice_ctx->yuvscaler_param.src_size_y,
-				slice_ctx->yuvscaler_param.dst_start_x, slice_ctx->yuvscaler_param.dst_start_y,
-				slice_ctx->yuvscaler_param.dst_size_x, slice_ctx->yuvscaler_param.dst_size_y);
+				id, slice_ctx->yuvscaler_param.src_size_x,
+				slice_ctx->yuvscaler_param.src_size_y,
+				slice_ctx->yuvscaler_param.dst_start_x,
+				slice_ctx->yuvscaler_param.dst_start_y,
+				slice_ctx->yuvscaler_param.dst_size_x,
+				slice_ctx->yuvscaler_param.dst_size_y);
 			pr_debug("path %d, scaler frame:  : trim0_info: en %d, start_x %d, start_y %d, size_x %d, size_y %d\n",
 				id, slice_ctx->yuvscaler_param.trim0_info.trim_en,
-				slice_ctx->yuvscaler_param.trim0_info.trim_start_x, slice_ctx->yuvscaler_param.trim0_info.trim_start_y,
-				slice_ctx->yuvscaler_param.trim0_info.trim_size_x, slice_ctx->yuvscaler_param.trim0_info.trim_size_y);
+				slice_ctx->yuvscaler_param.trim0_info.trim_start_x,
+				slice_ctx->yuvscaler_param.trim0_info.trim_start_y,
+				slice_ctx->yuvscaler_param.trim0_info.trim_size_x,
+				slice_ctx->yuvscaler_param.trim0_info.trim_size_y);
 			pr_debug("path %d, scaler frame:  : deci_info: x_en %d, y_en %d, deci_x %d, deci_y %d, Phase_X %d, Phase_Y %d, cut_first_y %d, option %d\n",
-				id, slice_ctx->yuvscaler_param.deci_info.deci_x_en, slice_ctx->yuvscaler_param.deci_info.deci_y_en,
-				slice_ctx->yuvscaler_param.deci_info.deci_x, slice_ctx->yuvscaler_param.deci_info.deci_y,
-				slice_ctx->yuvscaler_param.deci_info.deciPhase_X, slice_ctx->yuvscaler_param.deci_info.deciPhase_Y,
-				slice_ctx->yuvscaler_param.deci_info.deci_cut_first_y, slice_ctx->yuvscaler_param.deci_info.deci_option);
+				id, slice_ctx->yuvscaler_param.deci_info.deci_x_en,
+				slice_ctx->yuvscaler_param.deci_info.deci_y_en,
+				slice_ctx->yuvscaler_param.deci_info.deci_x,
+				slice_ctx->yuvscaler_param.deci_info.deci_y,
+				slice_ctx->yuvscaler_param.deci_info.deciPhase_X,
+				slice_ctx->yuvscaler_param.deci_info.deciPhase_Y,
+				slice_ctx->yuvscaler_param.deci_info.deci_cut_first_y,
+				slice_ctx->yuvscaler_param.deci_info.deci_option);
 			pr_debug("path %d, scaler frame:  : scaler_info: en %d, input_pixfmt %d, output_pixfmt %d, in_width %d, in_height %d, out_width %d, out_height %d\n",
 				id, slice_ctx->yuvscaler_param.scaler_info.scaler_en,
-				slice_ctx->yuvscaler_param.scaler_info.input_pixfmt, slice_ctx->yuvscaler_param.scaler_info.output_pixfmt,
-				slice_ctx->yuvscaler_param.scaler_info.scaler_in_width, slice_ctx->yuvscaler_param.scaler_info.scaler_in_height,
-				slice_ctx->yuvscaler_param.scaler_info.scaler_out_width, slice_ctx->yuvscaler_param.scaler_info.scaler_out_height);
+				slice_ctx->yuvscaler_param.scaler_info.input_pixfmt,
+				slice_ctx->yuvscaler_param.scaler_info.output_pixfmt,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_in_width,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_in_height,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_out_width,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_out_height);
 			pr_debug("path %d, scaler frame:  : scaler_factor_info: in_hor %d, out_hor %d, in_ver %d, out_ver %d\n",
-				id, slice_ctx->yuvscaler_param.scaler_info.scaler_factor_in_hor, slice_ctx->yuvscaler_param.scaler_info.scaler_factor_out_hor,
-				slice_ctx->yuvscaler_param.scaler_info.scaler_factor_in_ver, slice_ctx->yuvscaler_param.scaler_info.scaler_factor_out_ver);
+				id, slice_ctx->yuvscaler_param.scaler_info.scaler_factor_in_hor,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_factor_out_hor,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_factor_in_ver,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_factor_out_ver);
 			pr_debug("path %d, scaler frame:  : scaler_init_phase: hor %d, ver %d; scaler_tap_info: y_hor_tap %d, y_ver_tap %d, uv_hor_tap %d, uv_ver_tap %d\n",
-				id, slice_ctx->yuvscaler_param.scaler_info.scaler_init_phase_hor, slice_ctx->yuvscaler_param.scaler_info.scaler_init_phase_ver,
-				slice_ctx->yuvscaler_param.scaler_info.scaler_y_hor_tap, slice_ctx->yuvscaler_param.scaler_info.scaler_y_ver_tap,
-				slice_ctx->yuvscaler_param.scaler_info.scaler_uv_hor_tap, slice_ctx->yuvscaler_param.scaler_info.scaler_uv_ver_tap);
+				id, slice_ctx->yuvscaler_param.scaler_info.scaler_init_phase_hor,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_init_phase_ver,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_y_hor_tap,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_y_ver_tap,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_uv_hor_tap,
+				slice_ctx->yuvscaler_param.scaler_info.scaler_uv_ver_tap);
 
 			yuv_scaler_init_frame_info(&slice_ctx->yuvscaler_param, slc_cfg_input, id);
 
@@ -1865,6 +1939,9 @@ static int isp_init_param_for_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx
 					struct slice_drv_region_info *wndInputOrg;
 					struct slice_drv_region_info *wndOutputOrg;
 					struct slice_drv_scaler_phase_info *phaseInfo;
+					struct scaler_info_t *scaler_info;
+					struct scaler_info_t *scaler_info_p;
+					struct scaler_phase_info_t *init_phase_info;
 					struct scaler_slice_t input_slice_info  = {0};
 					struct scaler_slice_t output_slice_info = {0};
 
@@ -1912,8 +1989,13 @@ static int isp_init_param_for_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx
 					output_slice_info.start_row = wndOutputOrg->sy;
 					output_slice_info.end_row = wndOutputOrg->ey;
 
-					yuv_scaler_init_slice_info_v3(&slice_ctx->yuvscaler_param, &slice_ctx->yuvscaler_slice_param,
+					yuv_scaler_init_slice_info_v3(&slice_ctx->yuvscaler_param,
+						&slice_ctx->yuvscaler_slice_param,
 						&scaler_slice, &input_slice_info, &output_slice_info);
+
+					scaler_info = &slice_ctx->yuvscaler_slice_param.scaler_info;
+					init_phase_info = &scaler_info->init_phase_info;
+					scaler_info_p = &slice_ctx->yuvscaler_param.scaler_info;
 
 					slice_param[id][slice_id].trim0_size_x = slice_ctx->yuvscaler_slice_param.trim0_info.trim_size_x;
 					slice_param[id][slice_id].trim0_size_y = slice_ctx->yuvscaler_slice_param.trim0_info.trim_size_y;
@@ -1923,41 +2005,71 @@ static int isp_init_param_for_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx
 					slice_param[id][slice_id].trim1_size_y = slice_ctx->yuvscaler_slice_param.trim1_info.trim_size_y;
 					slice_param[id][slice_id].trim1_start_x = slice_ctx->yuvscaler_slice_param.trim1_info.trim_start_x;
 					slice_param[id][slice_id].trim1_start_y = slice_ctx->yuvscaler_slice_param.trim1_info.trim_start_y;
-					slice_param[id][slice_id].scaler_ip_int = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_int[0][0];
-					slice_param[id][slice_id].scaler_ip_rmd = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_rmd[0][0];
-					slice_param[id][slice_id].scaler_cip_int = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_int[0][1];
-					slice_param[id][slice_id].scaler_cip_rmd = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_rmd[0][1];
-					slice_param[id][slice_id].scaler_ip_int_ver = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_int[1][0];
-					slice_param[id][slice_id].scaler_ip_rmd_ver = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_rmd[1][0];
-					slice_param[id][slice_id].scaler_cip_int_ver = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_int[1][1];
-					slice_param[id][slice_id].scaler_cip_rmd_ver = slice_ctx->yuvscaler_slice_param.scaler_info.init_phase_info.scaler_init_phase_rmd[1][1];
-					slice_param[id][slice_id].scaler_factor_in = slice_ctx->yuvscaler_param.scaler_info.scaler_factor_in_hor;
-					slice_param[id][slice_id].scaler_factor_out = slice_ctx->yuvscaler_param.scaler_info.scaler_factor_out_hor;
-					slice_param[id][slice_id].scaler_factor_in_ver = slice_ctx->yuvscaler_param.scaler_info.scaler_factor_in_ver;
-					slice_param[id][slice_id].scaler_factor_out_ver = slice_ctx->yuvscaler_param.scaler_info.scaler_factor_out_ver;
+					slice_param[id][slice_id].scaler_ip_int =
+						init_phase_info->scaler_init_phase_int[0][0];
+					slice_param[id][slice_id].scaler_ip_rmd =
+						init_phase_info->scaler_init_phase_rmd[0][0];
+					slice_param[id][slice_id].scaler_cip_int =
+						init_phase_info->scaler_init_phase_int[0][1];
+					slice_param[id][slice_id].scaler_cip_rmd =
+						init_phase_info->scaler_init_phase_rmd[0][1];
+					slice_param[id][slice_id].scaler_ip_int_ver =
+						init_phase_info->scaler_init_phase_int[1][0];
+					slice_param[id][slice_id].scaler_ip_rmd_ver =
+						init_phase_info->scaler_init_phase_rmd[1][0];
+					slice_param[id][slice_id].scaler_cip_int_ver =
+						init_phase_info->scaler_init_phase_int[1][1];
+					slice_param[id][slice_id].scaler_cip_rmd_ver =
+						init_phase_info->scaler_init_phase_rmd[1][1];
+					slice_param[id][slice_id].scaler_factor_in =
+						scaler_info_p->scaler_factor_in_hor;
+					slice_param[id][slice_id].scaler_factor_out =
+						scaler_info_p->scaler_factor_out_hor;
+					slice_param[id][slice_id].scaler_factor_in_ver =
+						scaler_info_p->scaler_factor_in_ver;
+					slice_param[id][slice_id].scaler_factor_out_ver =
+						scaler_info_p->scaler_factor_out_ver;
 					slice_param[id][slice_id].src_size_x = slice_ctx->yuvscaler_slice_param.src_size_x;
 					slice_param[id][slice_id].src_size_y = slice_ctx->yuvscaler_slice_param.src_size_y;
 					slice_param[id][slice_id].dst_size_x = slice_ctx->yuvscaler_slice_param.dst_size_x;
 					slice_param[id][slice_id].dst_size_y = slice_ctx->yuvscaler_slice_param.dst_size_y;
 
 					pr_debug("path %d, slice_id %d, trim0_start_x %d, trim0_start_y %d, trim0_size_x %d, trim0_size_y %d\n",
-						id, slice_id, slice_param[id][slice_id].trim0_start_x, slice_param[id][slice_id].trim0_start_y,
-						slice_param[id][slice_id].trim0_size_x, slice_param[id][slice_id].trim0_size_y);
+						id, slice_id,
+						slice_param[id][slice_id].trim0_start_x,
+						slice_param[id][slice_id].trim0_start_y,
+						slice_param[id][slice_id].trim0_size_x,
+						slice_param[id][slice_id].trim0_size_y);
 					pr_debug("path %d, slice_id %d, trim1_start_x %d, trim1_start_y %d, trim1_size_x %d, trim1_size_y %d\n",
-						id, slice_id, slice_param[id][slice_id].trim1_start_x, slice_param[id][slice_id].trim1_start_y,
-						slice_param[id][slice_id].trim1_size_x, slice_param[id][slice_id].trim1_size_y);
+						id, slice_id,
+						slice_param[id][slice_id].trim1_start_x,
+						slice_param[id][slice_id].trim1_start_y,
+						slice_param[id][slice_id].trim1_size_x,
+						slice_param[id][slice_id].trim1_size_y);
 					pr_debug("path %d, slice_id %d, scaler_ip_int %d, scaler_ip_rmd %d, scaler_cip_int %d, scaler_cip_rmd %d\n",
-						id, slice_id, slice_param[id][slice_id].scaler_ip_int, slice_param[id][slice_id].scaler_ip_rmd,
-						slice_param[id][slice_id].scaler_cip_int, slice_param[id][slice_id].scaler_cip_rmd);
+						id, slice_id,
+						slice_param[id][slice_id].scaler_ip_int,
+						slice_param[id][slice_id].scaler_ip_rmd,
+						slice_param[id][slice_id].scaler_cip_int,
+						slice_param[id][slice_id].scaler_cip_rmd);
 					pr_debug("path %d, slice_id %d, scaler_ip_int_ver %d, scaler_ip_rmd_ver %d, scaler_cip_int_ver %d, scaler_cip_rmd_ver %d\n",
-						id, slice_id,  slice_param[id][slice_id].scaler_ip_int_ver, slice_param[id][slice_id].scaler_ip_rmd_ver,
-						slice_param[id][slice_id].scaler_cip_int_ver, slice_param[id][slice_id].scaler_cip_rmd_ver);
+						id, slice_id,
+						slice_param[id][slice_id].scaler_ip_int_ver,
+						slice_param[id][slice_id].scaler_ip_rmd_ver,
+						slice_param[id][slice_id].scaler_cip_int_ver,
+						slice_param[id][slice_id].scaler_cip_rmd_ver);
 					pr_debug("path %d, slice_id %d, scaler_factor_in %d, scaler_factor_in_ver %d, scaler_factor_out %d, scaler_factor_out_ver %d\n",
-						id, slice_id, slice_param[id][slice_id].scaler_factor_in, slice_param[id][slice_id].scaler_factor_in_ver,
-						slice_param[id][slice_id].scaler_factor_out, slice_param[id][slice_id].scaler_factor_out_ver);
+						id, slice_id,
+						slice_param[id][slice_id].scaler_factor_in,
+						slice_param[id][slice_id].scaler_factor_in_ver,
+						slice_param[id][slice_id].scaler_factor_out,
+						slice_param[id][slice_id].scaler_factor_out_ver);
 					pr_debug("path %d, slice_id %d, src_size_x %d, src_size_y %d, dst_size_x %d, dst_size_y %d\n",
-						id, slice_id, slice_param[id][slice_id].src_size_x, slice_param[id][slice_id].src_size_y,
-						slice_param[id][slice_id].dst_size_x, slice_param[id][slice_id].dst_size_y);
+						id, slice_id,
+						slice_param[id][slice_id].src_size_x,
+						slice_param[id][slice_id].src_size_y,
+						slice_param[id][slice_id].dst_size_x,
+						slice_param[id][slice_id].dst_size_y);
 
 					if(0 == slc_input->calc_dyn_ov.path_scaler[id]->scaler.scaler_bypass) {
 						if (0 == slice_ctx->yuvscaler_slice_param.trim1_info.trim_size_x)
@@ -2049,25 +2161,34 @@ static int isp_init_param_for_overlap_v1(
 
 	/* bayer */
 	overlapParam->nlm_bypass = slice_input->isp_k_param->nlm_info_base.bypass;
-	overlapParam->imbalance_bypass = slice_input->isp_k_param->imbalance_info_base2.nlm_imblance_bypass;
-	overlapParam->raw_gtm_stat_bypass = slice_input->isp_k_param->gtm_rgb_info.bypass_info.gtm_hist_stat_bypass;
-	overlapParam->raw_gtm_map_bypass = slice_input->isp_k_param->gtm_rgb_info.bypass_info.gtm_map_bypass;
+	overlapParam->imbalance_bypass =
+		slice_input->isp_k_param->imbalance_info_base2.nlm_imblance_bypass;
+	overlapParam->raw_gtm_stat_bypass =
+		slice_input->isp_k_param->gtm_rgb_info.bypass_info.gtm_hist_stat_bypass;
+	overlapParam->raw_gtm_map_bypass =
+		slice_input->isp_k_param->gtm_rgb_info.bypass_info.gtm_map_bypass;
 	overlapParam->cfa_bypass = slice_input->isp_k_param->cfa_info.bypass;
 
 	/* rgb */
 	overlapParam->ltmsta_rgb_bypass = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.bypass;
-	if (0 == slice_input->isp_k_param->ltm_rgb_info.ltm_stat.bypass) {
+	if (slice_input->isp_k_param->ltm_rgb_info.ltm_stat.bypass == 0) {
 		uint32_t frame_width = slc_ctx->img_width;
 		uint32_t frame_height = slc_ctx->img_height;
 		struct ltm_rgb_stat_param_t *param_stat = &ltm_param;
 
 		param_stat->strength = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.strength;
-		param_stat->region_est_en = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.region_est_en;
-		param_stat->text_point_thres = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.text_point_thres;
-		param_stat->text_proportion = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.ltm_text.textture_proporion;
-		param_stat->tile_num_auto = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num_auto;
-		param_stat->tile_num_col = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_x;
-		param_stat->tile_num_row = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_y;
+		param_stat->region_est_en =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.region_est_en;
+		param_stat->text_point_thres =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.text_point_thres;
+		param_stat->text_proportion =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.ltm_text.textture_proporion;
+		param_stat->tile_num_auto =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num_auto;
+		param_stat->tile_num_col =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_x;
+		param_stat->tile_num_row =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_y;
 
 		ltm_rgb_stat_param_init(frame_width, frame_height, param_stat);
 		overlapParam->ltmsta_rgb_binning_en = param_stat->binning_en;
@@ -2363,18 +2484,26 @@ int isp_init_param_for_overlap_v2(
 	slice_overlap->post_cnr_bypass = slice_input->isp_k_param->post_cnr_h_info.bypass;
 	slice_overlap->cnr_bypass = slice_input->isp_k_param->cnr_info.bypass;
 
-	if (0 == slice_overlap->ltm_sat.bypass) {
+	if (slice_overlap->ltm_sat.bypass == 0) {
 		uint32_t frame_width = slc_ctx->img_width;
 		uint32_t frame_height = slc_ctx->img_height;
 
-		slice_overlap->ltm_sat.strength = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.strength;
-		slice_overlap->ltm_sat.region_est_en = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.region_est_en;
-		slice_overlap->ltm_sat.text_point_thres = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.text_point_thres;
-		slice_overlap->ltm_sat.text_proportion = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.ltm_text.textture_proporion;
-		slice_overlap->ltm_sat.tile_num_auto = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num_auto;
-		slice_overlap->ltm_sat.tile_num_col = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_x;
-		slice_overlap->ltm_sat.tile_num_row = slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_y;
-		ISP_OVERLAP_DEBUG("tile_num_col %d, tile_num_row %d", slice_overlap->ltm_sat.tile_num_col, slice_overlap->ltm_sat.tile_num_row);
+		slice_overlap->ltm_sat.strength =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.strength;
+		slice_overlap->ltm_sat.region_est_en =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.region_est_en;
+		slice_overlap->ltm_sat.text_point_thres =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.text_point_thres;
+		slice_overlap->ltm_sat.text_proportion =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.ltm_text.textture_proporion;
+		slice_overlap->ltm_sat.tile_num_auto =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num_auto;
+		slice_overlap->ltm_sat.tile_num_col =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_x;
+		slice_overlap->ltm_sat.tile_num_row =
+			slice_input->isp_k_param->ltm_rgb_info.ltm_stat.tile_num.tile_num_y;
+		ISP_OVERLAP_DEBUG("tile_num_col %d, tile_num_row %d",
+			slice_overlap->ltm_sat.tile_num_col, slice_overlap->ltm_sat.tile_num_row);
 
 		ltm_rgb_stat_param_init(frame_width, frame_height, &slice_overlap->ltm_sat);
 	}
@@ -2622,7 +2751,7 @@ int alg_isp_init_yuvscaler_slice(void *slc_cfg_input, void *slc_ctx, struct isp_
 	}
 
 	slc_input = (struct slice_cfg_input *)slc_cfg_input;
-	dyn_ov_version = slc_input->calc_dyn_ov.verison;
+	dyn_ov_version = slc_input->calc_dyn_ov.version;
 
 	switch (dyn_ov_version) {
 		case ALG_ISP_OVERLAP_VER_1:
@@ -2656,7 +2785,7 @@ int alg_isp_get_dynamic_overlap(void *cfg_slice_in, void*slc_ctx)
 	slice_input = (struct slice_cfg_input *)cfg_slice_in;
 	slice_ctx = (struct isp_slice_context *)slc_ctx;
 
-	dyn_ov_version = slice_input->calc_dyn_ov.verison;
+	dyn_ov_version = slice_input->calc_dyn_ov.version;
 	switch (dyn_ov_version) {
 		case ALG_ISP_OVERLAP_VER_1:
 			ret = isp_init_param_for_overlap_v1(slice_input, slice_ctx);

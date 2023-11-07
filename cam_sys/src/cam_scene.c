@@ -290,7 +290,7 @@ static void camscene_onlineyuv_2_user_2_offlineyuv_2_nr_get(struct cam_pipeline_
 		cur_node->outport[PORT_VID_OUT].link.port_id = PORT_USER_IN;
 		break;
 	default:
-		pr_err("fail to get invalid pipeline_type %s\n", type);
+		pr_err("fail to get invalid pipeline_type %u\n", type);
 		break;
 	}
 
@@ -1974,7 +1974,7 @@ int cam_scene_static_linkages_get(struct cam_scene *param, void *hw_info)
 	struct cam_pipeline_topology *cur_pipeline = NULL;
 
 	if (!param || !hw_info) {
-		pr_err("fail to get invalid param ptr %px %px\n", param, hw_info);
+		pr_err("fail to get invalid param ptr %p %p\n", param, hw_info);
 		return -EFAULT;
 	}
 
@@ -2022,7 +2022,8 @@ int cam_scene_reserved_buf_cfg(void *param, void *priv_data)
 	pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM] = module->res_frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM];
 	pframe->common.buf.iova[CAM_BUF_IOMMUDEV_ISP] = module->res_frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP];
 	*frame = pframe;
-	pr_debug("cam %d get reserved buf frame %p buf_info %p\n", module->idx, *frame, (*frame)->common.buf);
+	pr_debug("cam %d get reserved buf frame %p buf_info %p\n",
+		module->idx, *frame, &(*frame)->common.buf);
 	return ret;
 }
 
@@ -2399,7 +2400,8 @@ int cam_scene_ispoffline_desc_get(void *module_ptr, void *channel_ptr,
 	isp_node_description->slowmotion_count = channel->ch_uinfo.high_fps_skip_num;
 	isp_node_description->ch_id = channel->ch_id;
 	isp_node_description->sn_size = module->cam_uinfo.sn_size;
-	isp_node_description->ultra_cap_en = (module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1) ? CAM_ENABLE : CAM_DISABLE;
+	isp_node_description->ultra_cap_en = (module->cam_uinfo.dcam_slice_mode &&
+		!module->cam_uinfo.is_4in1) ? CAM_ENABLE : CAM_DISABLE;
 	isp_node_description->share_buffer = (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.need_share_buf &&
 		!module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1);
 	if (channel->ch_uinfo.is_high_fps)
@@ -2504,13 +2506,15 @@ int cam_scene_isp_yuv_scaler_desc_get(void *module_ptr,
 	return ret;
 }
 
-int cam_scene_camcopy_desc_get(void *module_ptr, struct cam_copy_node_desc *cam_copy_desc, uint32_t pipeline_type)
+int cam_scene_camcopy_desc_get(void *module_ptr,
+	struct cam_copy_node_desc *cam_copy_desc, uint32_t pipeline_type)
 {
 	int ret = 0;
 	struct camera_module *module = NULL;
 
 	if (!cam_copy_desc || !module_ptr) {
-		pr_err("fail to pipeline:%d valid inptr %p, %p\n", pipeline_type, cam_copy_desc, module_ptr);
+		pr_err("fail to pipeline:%d valid inptr %p, %p\n",
+			pipeline_type, cam_copy_desc, module_ptr);
 		return -EINVAL;
 	}
 	module = (struct camera_module *)module_ptr;

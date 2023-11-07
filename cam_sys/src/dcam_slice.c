@@ -23,7 +23,10 @@
 
 #define ISP_SLICE_OVERLAP_W_MAX         64
 
-int dcam_slice_num_valid_cal(struct dcam_offline_node *node, uint32_t slice_wmax, struct cam_frame *pframe)
+int dcam_slice_num_valid_cal(
+	struct dcam_offline_node *node,
+	uint32_t slice_wmax,
+	struct cam_frame *pframe)
 {
 	struct dcam_hw_context *hw_ctx = NULL;
 	struct dcam_offline_slice_info *slice = NULL;
@@ -47,23 +50,28 @@ int dcam_slice_num_valid_cal(struct dcam_offline_node *node, uint32_t slice_wmax
 		h_slice_num = pframe->common.height / DCAM_SW_SLICE_HEIGHT_MAX + 1;
 		for (i = 0; i < h_slice_num; i++) {
 			for (j = 0; j < slice->w_slice_num; j++) {
-				l_val = MAX(start_x , slice_wmax * j);
-				r_val = MIN(end_x , slice_wmax * (1 + j));
+				l_val = MAX(start_x, slice_wmax * j);
+				r_val = MIN(end_x, slice_wmax * (1 + j));
 				/*
 				 * Contains crop area start_x point slice is enable
-				 * crop area end_x point slice is enable
-				 * enable slice between start_x and end_x points of the crop area
-				*/
+				 * crop area end_x point slice is
+				 * enable slice between start_x and end_x
+				 * points of the crop area
+				 */
 				if (l_val < r_val) {
 					atomic_inc(&slice->slice_valid_cnt);
-					slice->slice_valid_num[j + slice->w_slice_num * i] = CAM_ENABLE;
-					pr_debug("cur slice id %d cur slice status %d\n", j + slice->w_slice_num * i, slice->slice_valid_num[j + slice->w_slice_num * i]);
+					slice->slice_valid_num[j + slice->w_slice_num * i] =
+						CAM_ENABLE;
+					pr_debug("cur slice id %d cur slice status %d\n",
+						j + slice->w_slice_num * i,
+						slice->slice_valid_num[j + slice->w_slice_num * i]);
 				}
 			}
 		}
 	}
 	slice->slice_valid_num_static = atomic_read(&slice->slice_valid_cnt);
-	pr_debug("valid num %d h_slice_num %d w_slice_num %d\n", atomic_read(&slice->slice_valid_cnt), h_slice_num, slice->w_slice_num);
+	pr_debug("valid num %d h_slice_num %d w_slice_num %d\n",
+		atomic_read(&slice->slice_valid_cnt), h_slice_num, slice->w_slice_num);
 
 	return ret;
 }

@@ -124,8 +124,10 @@ int isp_k_cfg_hist2(struct isp_io_param *param,
 int isp_k_cpy_hist2(struct dcam_isp_k_block *param_block, struct dcam_isp_k_block *isp_k_param)
 {
 	int ret = 0;
+
 	if (isp_k_param->hist2_info.isupdate == 1) {
-		memcpy(&param_block->hist2_info, &isp_k_param->hist2_info, sizeof(struct isp_dev_hist2_info));
+		memcpy(&param_block->hist2_info, &isp_k_param->hist2_info,
+			sizeof(struct isp_dev_hist2_info));
 		isp_k_param->hist2_info.isupdate = 0;
 		param_block->hist2_info.isupdate = 1;
 	}
