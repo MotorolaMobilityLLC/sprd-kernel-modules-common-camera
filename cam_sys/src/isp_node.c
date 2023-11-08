@@ -238,10 +238,11 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 			port_cfg.result_queue_ops = CAM_QUEUE_FRONT;
 			CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 				if (atomic_read(&port->user_cnt) > 0 && atomic_read(&port->is_work) > 0) {
-					if (port->type == PORT_TRANSFER_IN) {
-						result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, inode->buf_manager_handle);
-					}
-					port->port_cfg_cb_func(&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
+					if (port->type == PORT_TRANSFER_IN)
+						result_queue_cnt = port->port_cfg_cb_func(&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
+					else
+						port->port_cfg_cb_func(&port_cfg, ISP_PORT_IRQ_FAST_STOP, port);
+
 				}
 			}
 			for (i = 0; i < result_queue_cnt; i++) {
