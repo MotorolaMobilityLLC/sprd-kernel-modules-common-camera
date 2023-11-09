@@ -218,7 +218,7 @@ int cam_buf_mdbg_check(void)
 	val[7] = atomic_read(&g_mem_dbg->mem_vzalloc_cnt);
 	val[8] = atomic_read(&g_mem_dbg->ion_alloc_size);
 
-	pr_info("mdbg info: k_alloc_cnt: %d, k_map_cnt: %d, u_ion_cnt: %d, frm_cnt: %d, isp_map_cnt: %d, "
+	pr_info("tkymdbg info: k_alloc_cnt: %d, k_map_cnt: %d, u_ion_cnt: %d, frm_cnt: %d, isp_map_cnt: %d, "
 			"dcam_map_cnt: %d, kzalloc_cnt: %d, vzalloc_cnt: %d, k_alloc_size: %d, Bytes\n",
 			val[0], val[1], val[2], val[3], val[4], val[5], val[6], val[7], val[8]);
 	return 0;
@@ -558,9 +558,14 @@ int cam_buf_iommu_map(struct camera_buf *buf_info, enum cam_buf_iommudev_type ty
 
 		buf_info->iova[type] = iommu_data.iova_addr;
 		buf_info->iova[type] += buf_info->offset[0];
-		pr_debug("buf_info %p, mfd %d, dmap %px, addr_k %px, iova: 0x%08x, off 0x%lx, size 0x%x\n",
-			buf_info, buf_info->mfd, (void *)buf_info->dmabuf_p, (void *)buf_info->addr_k,
-			(uint32_t)buf_info->iova[type], (uint32_t)buf_info->offset[0], (uint32_t)buf_info->size);
+//		pr_debug("buf_info %p, mfd %d, dmap %px, addr_k %px, iova: 0x%08x, off 0x%lx, size 0x%x\n",
+//			buf_info, buf_info->mfd, (void *)buf_info->dmabuf_p, (void *)buf_info->addr_k,
+//			(uint32_t)buf_info->iova[type], (uint32_t)buf_info->offset[0], (uint32_t)buf_info->size);
+
+        if (type == CAM_BUF_IOMMUDEV_ISP)
+            pr_info("buf_info %p, mfd %d, dmap %px, addr_k %px, iova: 0x%08x, off 0x%lx, size 0x%x\n",
+                    buf_info, buf_info->mfd, (void *)buf_info->dmabuf_p, (void *)buf_info->addr_k,
+                    (uint32_t)buf_info->iova[type], (uint32_t)buf_info->offset[0], (uint32_t)buf_info->size);
 
 		if (g_mem_dbg)
 			atomic_inc(&g_mem_dbg->iommu_map_cnt[type]);
@@ -637,7 +642,9 @@ int cam_buf_iommu_unmap(struct camera_buf *buf_info, enum cam_buf_iommudev_type 
 		unmap_data.ch_type = SPRD_IOMMU_FM_CH_RW;
 		unmap_data.table = NULL;
 		unmap_data.buf = NULL;
-		pr_debug("upmap buf addr: %lx\n", unmap_data.iova_addr);
+		//pr_debug("upmap buf addr: %lx\n", unmap_data.iova_addr);
+         if (type == CAM_BUF_IOMMUDEV_ISP)
+            pr_info("upmap buf addr: %lx, size 0x%x\n", unmap_data.iova_addr, unmap_data.iova_size);
 		ret = sprd_iommu_unmap(dev_info->dev, &unmap_data);
 		if (ret) {
 			pr_err("fail to free iommu\n");
