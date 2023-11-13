@@ -47,6 +47,7 @@ struct cam_zoom_desc {
 	struct img_size sn_rect_size;
 	uint32_t zoom_ratio_width;
 	uint32_t total_crop_width;
+	struct img_trim ori_user_crop;
 	struct img_size dcam_src_size;
 	struct img_trim dcam_crop[CAM_NODE_TYPE_MAX][ZOOM_PORT_DCAM_MAX];
 	struct img_size dcam_dst[CAM_NODE_TYPE_MAX][ZOOM_PORT_DCAM_MAX];

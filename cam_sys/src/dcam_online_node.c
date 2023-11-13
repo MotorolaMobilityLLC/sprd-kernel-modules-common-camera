@@ -101,10 +101,10 @@ static int dcamonline_rect_get(struct dcam_online_node *node, void *param)
 		return -EINVAL;
 	}
 
-	p->trim_valid_rect.x = port->in_trim.start_x;
-	p->trim_valid_rect.y = port->in_trim.start_y;
-	p->trim_valid_rect.w = port->in_trim.size_x;
-	p->trim_valid_rect.h = port->in_trim.size_y;
+	p->trim_valid_rect.x = port->ori_user_trim.start_x;
+	p->trim_valid_rect.y = port->ori_user_trim.start_y;
+	p->trim_valid_rect.w = port->ori_user_trim.size_x;
+	p->trim_valid_rect.h = port->ori_user_trim.size_y;
 
 	pm = &node->blk_pm;
 	aem_win = &(pm->aem.win_info);

@@ -225,7 +225,7 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 		dcam_port->out_size = zoom_base->dst;
 		dcam_port->zoom_ratio_w = zoom_base->ratio_width;
 		dcam_port->total_zoom_crop_w = zoom_base->total_crop_width;
-
+		dcam_port->ori_user_trim = zoom_base->ori_user_crop;
 		invalid = 0;
 		invalid |= ((dcam_port->in_size.w == 0) || (dcam_port->in_size.h == 0));
 		invalid |= ((dcam_port->in_trim.start_x +
@@ -526,7 +526,7 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 				dcam_hwctx_pyr_dec_cfg(dcam_port, frame, hw_ctx, idx);
 			dcam_hwctx_update_path_size(dcam_port, frame, hw_ctx, idx);
 			hw_ctx->next_roi = dcam_port->in_trim;
-			hw_ctx->zoom_ratio = ZOOM_RATIO_DEFAULT * dcam_port->zoom_ratio_w / dcam_port->in_trim.size_x;
+			hw_ctx->zoom_ratio = ZOOM_RATIO_DEFAULT * dcam_port->zoom_ratio_w / dcam_port->ori_user_trim.size_x;
 			hw_ctx->total_zoom = ZOOM_RATIO_DEFAULT * dcam_port->in_size.w / dcam_port->total_zoom_crop_w;
 			pr_debug("total_zoom %d, zoom_ratio %d\n", hw_ctx->total_zoom, hw_ctx->zoom_ratio);
 		}
