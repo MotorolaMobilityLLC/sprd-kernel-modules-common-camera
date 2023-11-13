@@ -84,6 +84,7 @@ struct isp_port_cfg {
 	struct completion *faststop_done;
 	struct img_size src_size;
 	struct img_trim src_crop;
+	uint32_t ltm_hist_bypass;
 };
 
 struct isp_port_desc {
