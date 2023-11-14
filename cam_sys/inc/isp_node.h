@@ -178,7 +178,6 @@ struct isp_node {
 	void *rec_handle;
 	struct cam_frame *postproc_buf;
 	uint32_t nr3_blend_cnt;
-	enum cam_en_status ltm_hist_enable;
 };
 
 int isp_node_prepare_blk_param(struct isp_node *inode, uint32_t target_fid, struct blk_param_info *out);

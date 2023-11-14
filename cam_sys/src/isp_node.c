@@ -23,27 +23,6 @@
 #endif
 #define pr_fmt(fmt) "ISP_OFFLINE_NODE: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
-static int ispnode_ltm_hist_done(struct isp_node *inode)
-{
-	struct cam_frame *pframe = NULL;
-	int ret = 0;
-
-	pframe = cam_buf_manager_buf_dequeue(&inode->ltmhist_resultpool, NULL, inode->buf_manager_handle);
-	if (!pframe) {
-		pr_warn("warning: no frame in node[%d] ltmhist_result_queue\n", inode->node_id);
-		ret = -EFAULT;
-		return ret;
-	}
-	if (unlikely(pframe->common.is_reserved)) {
-		cam_queue_empty_frame_put(pframe);
-	} else {
-		if (inode->ultra_cap_en)
-			pframe->common.ltm_info.channel_id = CAM_CH_CAP;
-		inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
-	}
-	return 0;
-}
-
 static uint32_t ispnode_slice_needed(struct isp_node *node)
 {
 	struct isp_port *port = NULL;
@@ -224,10 +203,6 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 			}
 			break;
 		}
-
-		if (inode->ltm_hist_enable)
-			ispnode_ltm_hist_done(inode);
-
 		if (inode->uinfo.enable_slowmotion == 0) {
 			inode->dev->isp_ops->unbind(inode);
 			complete(&inode->frm_done);
@@ -242,6 +217,21 @@ static int ispnode_postproc_irq(void *handle, uint32_t hw_idx, enum isp_postproc
 		complete(&inode->frm_done);
 		for (i = 0; i < inode->uinfo.slowmotion_count - 1; i++)
 			ispnode_postproc_frame_return(inode);
+		break;
+	case POSTPROC_RGB_LTM_HISTS_DONE:
+		pframe = cam_buf_manager_buf_dequeue(&inode->ltmhist_resultpool, NULL, inode->buf_manager_handle);
+		if (!pframe) {
+			pr_warn("warning: no frame in node[%d] ltmhist_result_queue\n", inode->node_id);
+			ret = -EFAULT;
+			goto exit;
+		}
+		if (unlikely(pframe->common.is_reserved)) {
+			cam_queue_empty_frame_put(pframe);
+		} else {
+			if (inode->ultra_cap_en)
+				pframe->common.ltm_info.channel_id = CAM_CH_CAP;
+			inode->data_cb_func(CAM_CB_ISP_STATIS_DONE, pframe, inode->data_cb_handle);
+		}
 		break;
 	case POSTPROC_RGB_GTM_HISTS_DONE:
 		ispnode_rgb_gtm_hist_done_process(inode, hw_idx, dev);
@@ -569,7 +559,6 @@ static int ispnode_ltm_frame_process(struct isp_node *inode, struct isp_port_cfg
 		inode->pipe_src.mode_ltm = MODE_LTM_OFF;
 		pr_err("fail to rgb LTM cfg frame, CAM_DISABLE\n");
 	}
-	port_cfg->ltm_hist_bypass = rgb_ltm->hists.bypass;
 
 	return ret;
 }
@@ -982,8 +971,6 @@ static int ispnode_start_proc(void *node)
 		ret = -EFAULT;
 		goto exit;
 	}
-
-	inode->ltm_hist_enable = !port_cfg.ltm_hist_bypass;
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (port->type == PORT_TRANSFER_IN && atomic_read(&port->user_cnt) > 0) {
 			result_queue_cnt = cam_buf_manager_pool_cnt(&port->fetch_result_pool, inode->buf_manager_handle);
