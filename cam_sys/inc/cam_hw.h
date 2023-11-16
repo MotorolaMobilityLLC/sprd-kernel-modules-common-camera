@@ -427,6 +427,7 @@ struct isp_store_info {
 struct isp_hw_path_store {
 	uint32_t ctx_id;
 	uint32_t used;
+	enum cam_en_status buf_sec;
 	enum isp_sub_path_id spath_id;
 	enum sprd_cam_sec_mode sec_mode;
 	struct isp_store_info store;
@@ -996,6 +997,7 @@ struct isp_hw_slice_nr_info {
 struct isp_hw_slices_fmcu_cmds {
 	int hw_ctx_id;
 	uint32_t wmode;
+	enum isp_fetch_path_select fetch_path_sel;
 	struct isp_fmcu_ctx_desc *fmcu;
 };
 
