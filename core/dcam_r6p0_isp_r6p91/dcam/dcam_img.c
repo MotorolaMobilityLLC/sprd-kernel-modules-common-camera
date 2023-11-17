@@ -3371,7 +3371,7 @@ static long sprd_img_k_ioctl(struct file *file, unsigned int cmd,
 		mutex_lock(&dev->dcam_mutex);
 		ret = copy_from_user(&parm, (void __user *)arg,
 				sizeof(struct sprd_img_parm));
-		if (ret) {
+		if (ret || (parm.channel_id >= DCAM_PATH_NUM)) {
 			pr_err("sprd_img_k_ioctl: fail to get user info.\n");
 			mutex_unlock(&dev->dcam_mutex);
 			goto exit;
@@ -3387,7 +3387,7 @@ static long sprd_img_k_ioctl(struct file *file, unsigned int cmd,
 		mutex_lock(&dev->dcam_mutex);
 		ret = copy_from_user(&parm, (void __user *)arg,
 				sizeof(struct sprd_img_parm));
-		if (ret) {
+		if (ret || (parm.channel_id >= DCAM_PATH_NUM)) {
 			pr_err("sprd_img_k_ioctl: fail to get user info.\n");
 			mutex_unlock(&dev->dcam_mutex);
 			goto exit;
@@ -3402,7 +3402,7 @@ static long sprd_img_k_ioctl(struct file *file, unsigned int cmd,
 	case SPRD_IMG_IO_PATH_PAUSE:
 		ret = copy_from_user(&parm, (void __user *)arg,
 					sizeof(struct sprd_img_parm));
-		if (ret) {
+		if (ret || (parm.channel_id >= DCAM_PATH_NUM)) {
 			pr_err("sprd_img_k_ioctl: fail to get user info.\n");
 			goto exit;
 		}
@@ -3412,7 +3412,7 @@ static long sprd_img_k_ioctl(struct file *file, unsigned int cmd,
 	case SPRD_IMG_IO_PATH_RESUME:
 		ret = copy_from_user(&channel_id, (void __user *)arg,
 				sizeof(uint32_t));
-		if (ret) {
+		if (ret || (channel_id >= DCAM_PATH_NUM)) {
 			pr_err("sprd_img_k_ioctl: fail to get user info.\n");
 			goto exit;
 		}
@@ -3618,7 +3618,7 @@ static long sprd_img_k_ioctl(struct file *file, unsigned int cmd,
 		mutex_lock(&dev->dcam_mutex);
 		ret = copy_from_user(&parm, (void __user *)arg,
 				sizeof(struct sprd_img_parm));
-		if (ret) {
+		if (ret || (parm.channel_id >= DCAM_PATH_NUM)) {
 			pr_err("failed to get user info.\n");
 			mutex_unlock(&dev->dcam_mutex);
 			goto exit;

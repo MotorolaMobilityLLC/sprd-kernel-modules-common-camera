@@ -1150,6 +1150,10 @@ static int camioctl_fmt_check(struct camera_module *module,
 	}
 
 	channel_id = (enum cam_ch_id)img_format.channel_id;
+	if (channel_id >= CAM_CH_MAX) {
+		pr_err("fail to get valid channel id\n");
+		return -EFAULT;
+	}
 	channel = &module->channel[channel_id];
 
 	if (atomic_read(&module->state) == CAM_CFG_CH) {
@@ -1277,7 +1281,7 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 	}
 
 	if ((channel_id >= CAM_CH_MAX) || (buffer_count == 0) ||
-		(module->channel[channel_id].enable == 0)) {
+		(module->channel[channel_id].enable == 0) || (buffer_count > IMG_PATH_BUFFER_COUNT)) {
 		pr_err("fail to get valid channel id %d. buf cnt %d\n",
 			channel_id, buffer_count);
 		return -EFAULT;
@@ -3312,7 +3316,8 @@ static int camioctl_4in1_raw_addr_set(struct camera_module *module,
 		channel_id, module->channel[channel_id].enable);
 	if ((channel_id >= CAM_CH_MAX) ||
 		(buffer_count == 0) ||
-		(module->channel[channel_id].enable == 0)) {
+		(module->channel[channel_id].enable == 0) ||
+		(buffer_count > IMG_PATH_BUFFER_COUNT)) {
 		pr_err("fail to get valid channel id %d. buf cnt %d\n",
 			channel_id, buffer_count);
 		return -EFAULT;
