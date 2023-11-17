@@ -90,6 +90,7 @@ enum cam_en_status {
 struct cam_global_ctrl {
 	uint32_t dcam_zoom_mode;
 	uint32_t preview_full_size;
+	uint32_t dcam_rds_limit;
 	uint32_t isp_wmode;
 	uint32_t isp_linebuf_len;
 };
@@ -190,11 +191,13 @@ enum cam_zoom_type {
 	ZOOM_BINNING2,
 	ZOOM_BINNING4,
 	ZOOM_SCALER,
+	ZOOM_RDS,
 	ZOOM_TYPEMAX,
 	ZOOM_DEBUG_DEFAULT = 10,
 	ZOOM_DEBUG_BINNING2,
 	ZOOM_DEBUG_BINNING4,
 	ZOOM_DEBUG_SCALER,
+	ZOOM_DEBUG_RDS,
 	ZOOM_DEBUG_TYPEMAX,
 };
 

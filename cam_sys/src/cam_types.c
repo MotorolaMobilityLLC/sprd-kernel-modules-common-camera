@@ -218,17 +218,18 @@ int dcampath_bin_scaler_get(struct img_size crop, struct img_size dst,
 	int ret = 0;
 
 	if ((crop.w == dst.w) &&
-		(crop.h == dst.h))
-		*scaler_sel = DCAM_SCALER_BYPASS;
-	else if ((dst.w * 2 == crop.w) &&
+		(crop.h == dst.h)) {
+		*scaler_sel = PORT_SCALER_BYPASS;
+		pr_debug("bypass used. src %d %d, dst %d %d\n", crop.w, crop.h, dst.w, dst.h);
+	} else if ((dst.w * 2 == crop.w) &&
 		(dst.h * 2 == crop.h)) {
 		pr_debug("1/2 binning used. src %d %d, dst %d %d\n", crop.w, crop.h, dst.w, dst.h);
-		*scaler_sel = DCAM_SCALER_BINNING;
+		*scaler_sel = PORT_SCALER_BINNING;
 		*bin_ratio = 0;
 	} else if ((dst.w * 4 == crop.w) &&
 		(dst.h * 4 == crop.h)) {
 		pr_debug("1/4 binning used. src %d %d, dst %d %d\n", crop.w, crop.h, dst.w, dst.h);
-		*scaler_sel = DCAM_SCALER_BINNING;
+		*scaler_sel = PORT_SCALER_BINNING;
 		*bin_ratio = 1;
 	} else {
 		*scaler_sel = 0;

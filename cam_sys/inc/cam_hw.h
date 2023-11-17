@@ -585,6 +585,17 @@ struct cam_cfg_block {
 	uint32_t block_type;
 };
 
+struct dcam_rds_slice_ctrl {
+	uint32_t rds_input_h_global;
+	uint32_t rds_input_w_global;
+	uint32_t rds_output_h_global;
+	uint32_t rds_output_w_global;
+	uint32_t rds_init_phase_int1;
+	uint32_t rds_init_phase_int0;
+	uint32_t rds_init_phase_rdm1;
+	uint32_t rds_init_phase_rdm0;
+};
+
 struct dcam_hw_gtm_hist {
 	uint32_t idx;
 	uint32_t *value;
@@ -655,6 +666,12 @@ struct dcam_hw_path_size {
 	struct img_deci_info deci;
 	struct dcam_compress_info compress_info;
 	struct yuv_scaler_info *scaler_info;
+	uint32_t rds_coeff_size;
+	void *rds_coeff_buf;
+	uint32_t rds_init_phase_int1;
+	uint32_t rds_init_phase_int0;
+	uint32_t rds_init_phase_rdm1;
+	uint32_t rds_init_phase_rdm0;
 };
 
 struct dcam_hw_path_src_sel {

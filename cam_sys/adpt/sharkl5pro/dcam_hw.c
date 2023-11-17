@@ -930,6 +930,34 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 			DCAM_REG_MWR(idx, DCAM_CAM_BIN_CFG, BIT_1, 0 << 1);
 		}
 
+		if (sizearg->scaler_sel == PORT_SCALER_RAW_DOWNSISER) {
+			uint32_t cnt = 0;
+			uint32_t *ptr = (uint32_t *)sizearg->rds_coeff_buf;
+			unsigned long addr = RDS_COEF_TABLE_START;
+
+			for (cnt = 0; cnt < sizearg->rds_coeff_size;
+				cnt += 4, addr += 4)
+				DCAM_REG_WR(idx, addr, *ptr++);
+
+			reg_val = ((sizearg->out_size.h & 0x1fff) << 16) |
+						(sizearg->out_size.w & 0x1fff);
+			pr_debug("output = 0x%x\n", reg_val);
+			DCAM_REG_WR(idx, DCAM_RDS_DES_SIZE, reg_val);
+			DCAM_REG_WR(idx, DCAM_RDS_SLICE_CTRL1, reg_val);
+
+			reg_val = ((sizearg->in_trim.size_y & 0x1fff) << 16) |
+						(sizearg->in_trim.size_x & 0x1fff);
+			pr_debug("input = 0x%x\n", reg_val);
+			DCAM_REG_WR(idx, DCAM_RDS_SLICE_CTRL0, reg_val);
+
+			reg_val = (sizearg->rds_init_phase_int1 << 16) | sizearg->rds_init_phase_int0;
+			pr_debug("phase_init = 0x%x\n", reg_val);
+			DCAM_REG_WR(idx, DCAM_RDS_SLICE_CTRL2, reg_val);
+			reg_val = (sizearg->rds_init_phase_rdm1 << 16) | sizearg->rds_init_phase_rdm0;
+			pr_debug("rdm0_init = 0x%x\n", reg_val);
+			DCAM_REG_WR(idx, DCAM_RDS_SLICE_CTRL3, reg_val);
+		}
+
 		/* 3dnr reset when zoom */
 		if (sizearg->size_x == 0 || sizearg->size_y == 0)
 			break;

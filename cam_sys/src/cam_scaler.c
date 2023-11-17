@@ -1038,3 +1038,296 @@ int cam_scaler_coeff_calc(struct yuv_scaler_info *scaler,
 	return 0;
 }
 
+/******************************************/
+/**** DCAM Raw DownSizer definition starts *****/
+
+#define TOTAL_PHASE          (2 * 4)
+#define FILTER_TAP_H         8
+#define FILTER_TAP_V         4
+#define FILTER_TAP_MAX       12
+#define FILTER_WINDOW        (1)
+
+#define WEIGHT_BITWIDTH      (10)
+#define WEIGHT_SUM           (1 << WEIGHT_BITWIDTH)
+#define fabs(x)              ((x) >= 0 ? (x) : -(x))
+
+#define CLIP(x, maxv, minv) \
+		do { \
+			if (x > maxv) \
+				x = maxv; \
+			else if (x < minv) \
+				x = minv; \
+		} while (0)
+
+#define coeff_v(coeff, i, j)   (*(coeff + FILTER_TAP_V * i + j) & 0x7FF)
+#define coeff_h(coeff, i, j)   (*(coeff + FILTER_TAP_H * i + j) & 0x7FF)
+
+static int64_t camscaler_rds_div64(
+		int64_t dividend, int64_t divisor)
+{
+	signed char sign = 1;
+	int64_t dividend_tmp = dividend;
+	int64_t divisor_tmp = divisor;
+	int64_t ret = 0;
+
+	if (divisor == 0)
+		return 0;
+
+	if ((dividend >> 63) & 0x1) {
+		sign *= -1;
+		dividend_tmp = dividend * (-1);
+	}
+
+	if ((divisor >> 63) & 0x1) {
+		sign *= -1;
+		divisor_tmp = divisor * (-1);
+	}
+
+	ret = div64_s64(dividend_tmp, divisor_tmp);
+	ret *= sign;
+
+	return ret;
+}
+
+static int camscaler_rds_sinc_weight_calc(
+		int index, int phase, uint16_t src_size, uint16_t dst_size)
+{
+	int weight = 0;
+	int n = 4;
+	/* c = c * 2^24 */
+	int64_t c0 = (int64_t)9059697;
+	int64_t c1 = (int64_t)7717519;
+	int64_t dividend = 0, divisor = 0;
+	int64_t angle1 = 0, angle2 = 0;
+	int64_t value1 = 0, value2 = 0;
+	int64_t tmp = 0;
+
+	if (FILTER_WINDOW * fabs(index) * dst_size == 0)
+		weight = (int)div64_s64((int64_t)dst_size * (1 << 24),
+					(int64_t)src_size);
+	else if (fabs(index) * dst_size * FILTER_WINDOW
+			<=
+			n * phase * src_size) {
+		/* (y1 <= n) */
+		dividend = (int64_t)(FILTER_WINDOW * fabs(index) *
+		dst_size + n * phase * src_size) *
+		(int64_t)(ARC_32_COEF);
+
+		divisor = (int64_t)(n * phase) * src_size;
+		angle1 = camscaler_rds_div64(dividend, divisor);
+
+		dividend = (int64_t)(FILTER_WINDOW * fabs(index) *
+				dst_size) * (int64_t)ARC_32_COEF;
+
+		divisor = (int64_t)(phase) * src_size;
+		angle2 = camscaler_rds_div64(dividend, divisor);
+
+		value1 = camscaler_cam_cos_32((int)angle1);
+		value2 = camscaler_cam_sin_32((int)angle2);
+
+		tmp = c0 - ((c1 * value1) >> 30);
+		tmp = (tmp * value2) >> 30;
+
+		dividend = tmp * (int64_t)phase;
+		divisor = (int64_t)PI_32 * (int64_t)FILTER_WINDOW *
+				fabs((int64_t)index);
+		divisor = divisor >> 10;
+		dividend = dividend << 22;
+
+		weight = (int)(camscaler_rds_div64(dividend, divisor));
+	} else {
+		weight = 0;
+	}
+
+	return weight;
+}
+static void camscaler_rds_weight_normalize(
+		int16_t *norm_weights, int *tmp_weights, int kk)
+{
+	/* fix_point version normalize_weight function */
+	int weight_max = (1 << WEIGHT_BITWIDTH) - 1;
+	/* int weight_min = -1 * (1<<WEIGHT_BITWIDTH); */
+	int64_t tmp_sum = 0;
+	int temp_value = 0;
+	int64_t tmp_weight64 = 0;
+	int i = 0;
+	int sum = 0;
+	int diff = 0;
+
+	for (i = 0; i < kk; ++i)
+		tmp_sum += tmp_weights[i];
+
+	for (i = 0; i < kk; ++i) {
+		tmp_weight64 = ((int64_t)tmp_weights[i] * WEIGHT_SUM);
+		temp_value = (int)div64_s64(tmp_weight64, tmp_sum);
+		norm_weights[i] = (int16_t)(temp_value);
+		sum += norm_weights[i];
+	}
+
+	if (norm_weights[kk >> 1] >= weight_max) {
+		diff = norm_weights[kk >> 1] - weight_max;
+		norm_weights[kk >> 1] = weight_max;
+		norm_weights[(kk >> 1) - 1] += diff;
+	}
+
+	if (norm_weights[(kk >> 1) - 1] >= weight_max) {
+		diff = norm_weights[(kk >> 1) - 1] - weight_max;
+		norm_weights[(kk >> 1) - 1] = weight_max;
+		norm_weights[kk >> 1] += diff;
+	}
+
+	if (sum != WEIGHT_SUM) {
+		diff = WEIGHT_SUM - sum;
+		if (diff > 0)
+			norm_weights[kk >> 1] = norm_weights[kk >> 1] + diff;
+		else
+			norm_weights[0] = norm_weights[0] + diff;
+	}
+}
+
+static void camscaler_rds_weight_calc(
+		uint16_t src_size, uint16_t dst_size,
+		u_int8_t hor_or_ver, int16_t *filter_weight,
+		u_int8_t *filter_phase, u_int8_t *filter_tap)
+{
+	int N = TOTAL_PHASE;
+	int kw = 0, tap = 0;
+	int i = 0, index = 0, phase = 0, idx_lb = 0, idx_ub = 0;
+	int weight_phase[FILTER_TAP_MAX] = {0};
+	int (*weight_func)(int, int, uint16_t, uint16_t) = NULL;
+
+	if (hor_or_ver) {
+		kw = 4;
+		tap = FILTER_TAP_H;
+		weight_func = camscaler_rds_sinc_weight_calc;
+	} else {
+		kw = 2;
+		tap = FILTER_TAP_V;
+		weight_func = camscaler_rds_sinc_weight_calc;
+	}
+
+	idx_ub =
+		(kw *
+		TOTAL_PHASE * src_size + 2 * dst_size - 1) /
+		(2 * dst_size);
+
+	idx_lb = -idx_ub;
+
+	for (phase = 0; phase < N; phase++) {
+		int offset = -tap / 2 + 1;
+
+		for (i = 0; i < tap; i++) {
+			index = N * (i + offset) - phase;
+			//CLIP(index, idx_ub, idx_lb);
+			weight_phase[i] =
+				weight_func(index, N, src_size, dst_size);
+		}
+
+		camscaler_rds_weight_normalize(
+			filter_weight, weight_phase, tap);
+		filter_weight += tap;
+	}
+
+	*filter_phase = N;
+	*filter_tap = tap;
+}
+
+int cam_scaler_dcam_rds_coeff_gen(
+		uint16_t src_width, uint16_t src_height,
+		uint16_t dst_width, uint16_t dst_height,
+		uint32_t *coeff_buf)
+{
+	int16_t hor_weight_table[TOTAL_PHASE * FILTER_TAP_H];
+	int16_t ver_weight_table[TOTAL_PHASE * FILTER_TAP_V];
+	int i = 0;
+	uint8_t hor_N = 0, hor_tap = 0;
+	uint8_t ver_N = 0, ver_tap = 0;
+
+	if (!coeff_buf)
+		return -1;
+
+	camscaler_rds_weight_calc(src_width, dst_width, 1,
+		hor_weight_table, &hor_N, &hor_tap);
+
+	camscaler_rds_weight_calc(src_height, dst_height, 0,
+		ver_weight_table, &ver_N, &ver_tap);
+
+	for (i = 0; i < (TOTAL_PHASE); i++) {
+		*coeff_buf++ = ((uint32_t)
+			coeff_v(ver_weight_table, i, 0) << 16)
+			+ coeff_v(ver_weight_table, i, 1);
+
+		*coeff_buf++ = ((uint32_t)
+			coeff_v(ver_weight_table, i, 2) << 16)
+			+ coeff_v(ver_weight_table, i, 3);
+	}
+
+	for (i = 0; i < (TOTAL_PHASE); i++) {
+		*coeff_buf++ = ((uint32_t)
+			coeff_h(hor_weight_table, i, 0) << 16)
+			+ coeff_h(hor_weight_table, i, 1);
+
+		*coeff_buf++ = ((uint32_t)
+			coeff_h(hor_weight_table, i, 2) << 16)
+			+ coeff_h(hor_weight_table, i, 3);
+
+		*coeff_buf++ = ((uint32_t)
+			coeff_h(hor_weight_table, i, 4) << 16)
+			+ coeff_h(hor_weight_table, i, 5);
+
+		*coeff_buf++ = ((uint32_t)
+			coeff_h(hor_weight_table, i, 6) << 16)
+			+ coeff_h(hor_weight_table, i, 7);
+	}
+	return 0;
+}
+
+int cam_scaler_rds_phase_info_calc(struct dcam_rds_slice_ctrl *gphase)
+{
+	int32_t rtn = 0;
+	uint16_t adj_hor = 1, adj_ver = 1;
+	uint16_t raw_input_hor = 0;
+	uint16_t raw_output_hor = 0;
+	uint16_t raw_input_ver = 0;
+	uint16_t raw_output_ver = 0;
+	uint16_t slice_id = 0, slice_end1 = 0;
+	int32_t glb_phase_w = 0, glb_phase_h = 0;
+	int sphase_w = 0, spixel_w = 0, sphase_h = 0, spixel_h = 0;
+	uint8_t raw_tap_hor = 8;
+	uint8_t raw_tap_ver = 4;
+	int raw_tap = raw_tap_hor * 2;
+	int col_tap = raw_tap_ver * 2;
+	uint16_t output_slice_start_x = 0, output_slice_start_y = 0;
+
+	raw_input_hor = (uint16_t)(gphase->rds_input_w_global * adj_hor);
+	raw_output_hor = (uint16_t)(gphase->rds_output_w_global * adj_hor);
+	raw_input_ver = (uint16_t)(gphase->rds_input_h_global * adj_ver);
+	raw_output_ver = (uint16_t)(gphase->rds_output_h_global * adj_ver);
+
+	glb_phase_w = (raw_input_hor - raw_output_hor) >> 1;
+	glb_phase_h = (raw_input_ver - raw_output_ver) >> 1;
+
+	if (slice_id)
+		output_slice_start_x = (slice_end1 * raw_output_hor - 1 - glb_phase_w) / raw_input_hor + 1;
+
+	sphase_w = glb_phase_w + output_slice_start_x * gphase->rds_input_w_global;
+
+	spixel_w = sphase_w / gphase->rds_output_w_global - raw_tap  + 1;
+
+	spixel_w = spixel_w < 0 ? 0 : spixel_w;
+
+	sphase_w -= spixel_w * gphase->rds_output_w_global;
+
+	gphase->rds_init_phase_int0 = (int16_t)(sphase_w / gphase->rds_output_w_global);
+	gphase->rds_init_phase_rdm0 = (uint16_t)(sphase_w - gphase->rds_output_w_global * gphase->rds_init_phase_int0);
+
+	sphase_h = glb_phase_h + output_slice_start_y * gphase->rds_input_h_global;
+	spixel_h = sphase_h / gphase->rds_output_h_global - col_tap  + 1;
+	spixel_h = spixel_h < 0 ? 0 : spixel_h;
+	sphase_h -= spixel_h * gphase->rds_output_h_global;
+	gphase->rds_init_phase_int1 = (int16_t)(sphase_h / gphase->rds_output_h_global);
+	gphase->rds_init_phase_rdm1 = (uint16_t)(sphase_h - gphase->rds_output_h_global * gphase->rds_init_phase_int1);
+
+	return rtn;
+}
+

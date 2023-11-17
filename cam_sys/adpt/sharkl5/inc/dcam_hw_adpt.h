@@ -38,7 +38,7 @@
 #define DCAM_SCALER_DECI_MAX_WIDTH              0xFFFFFFFF
 #define DCAM_RDS_UP_MAX                         1
 #define DCAM_RDS_DOWN_MAX                       4
-#define DCAM_RDS_MAX_IN_WIDTH                   5664
+#define DCAM_RDS_MAX_IN_WIDTH                   4672
 #define DCAM_RDS_MAX_OUT_WIDTH                  2048
 #define DCAM_FRAME_TIMESTAMP_COUNT              0x40
 #define DCAM_OVERLAP                            0

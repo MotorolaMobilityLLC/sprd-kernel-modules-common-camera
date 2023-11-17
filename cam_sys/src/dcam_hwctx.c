@@ -391,6 +391,14 @@ void dcam_hwctx_update_path_size(struct dcam_online_port *dcam_port,
 	path_size.compress_info = frame->common.fbc_info;
 	path_size.deci = dcam_port->deci;
 	path_size.scaler_info = &dcam_port->scaler_info;
+	if (dcam_port->port_id == PORT_BIN_OUT) {
+		path_size.rds_coeff_size = dcam_port->rds_coeff_size;
+		path_size.rds_coeff_buf = dcam_port->rds_coeff_buf;
+		path_size.rds_init_phase_int0 = dcam_port->gphase.rds_init_phase_int0;
+		path_size.rds_init_phase_int1 = dcam_port->gphase.rds_init_phase_int1;
+		path_size.rds_init_phase_rdm0 = dcam_port->gphase.rds_init_phase_rdm0;
+		path_size.rds_init_phase_rdm1 = dcam_port->gphase.rds_init_phase_rdm1;
+	}
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_PATH_SIZE_UPDATE, &path_size);
 }
 

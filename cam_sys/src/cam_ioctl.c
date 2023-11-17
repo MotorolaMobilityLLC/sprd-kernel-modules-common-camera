@@ -1540,6 +1540,8 @@ static int camioctl_stream_on(struct camera_module *module, unsigned long arg)
 		CAM_QUEUE_INIT(&ch->nonzsl_pre.zoom_param_q, CAM_ZOOM_COEFF_Q_LEN, NULL);
 		camcore_buffer_channel_config(module, ch);
 		cam_zoom_channel_size_config(module, ch);
+		if (i == CAM_CH_PRE && module->zoom_solution == ZOOM_RDS)
+			CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->dcam_port_id, CAM_PIPELINE_CFG_PRE_OUT_MODE, &i);
 	}
 
 	if (module->cam_uinfo.opt_buffer_num)

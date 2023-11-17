@@ -1030,6 +1030,20 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 			DCAM_REG_MWR(idx, DCAM_BIN_CROP_START, BIT_31, 0 << 31);
 		}
 
+		if (sizearg->scaler_sel == PORT_SCALER_RAW_DOWNSISER) {
+			uint32_t cnt = 0;
+			uint32_t *ptr = (uint32_t *)sizearg->rds_coeff_buf;
+			unsigned long addr = RDS_COEF_TABLE_START;
+
+			for (cnt = 0; cnt < sizearg->rds_coeff_size;
+				cnt += 4, addr += 4)
+				DCAM_REG_WR(idx, addr, *ptr++);
+
+			reg_val = ((sizearg->out_size.h & 0xfff) << 16) |
+						(sizearg->out_size.w & 0x1fff);
+			DCAM_REG_WR(idx, DCAM_RDS_DES_SIZE, reg_val);
+		}
+
 		/* 3dnr reset when zoom */
 		if (sizearg->size_x == 0 || sizearg->size_y == 0)
 			break;

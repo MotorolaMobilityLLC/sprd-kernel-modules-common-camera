@@ -289,7 +289,21 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 			case CAM_RAW_14:
 			case CAM_RAW_8:
 			case CAM_FULL_RGB14:
-				dcampath_bin_scaler_get(crop_size, dst_size, &dcam_port->scaler_sel, &dcam_port->bin_ratio);
+				if (dcam_port->is_rds_out && (crop_size.w != dst_size.w || crop_size.h != dst_size.h)) {
+					pr_debug("rds used. in %d %d, out %d %d\n", crop_size.w, crop_size.h, dst_size.w, dst_size.h);
+					dcam_port->scaler_sel = PORT_SCALER_RAW_DOWNSISER;
+					dcam_port->gphase.rds_input_h_global = dcam_port->in_trim.size_y;
+					dcam_port->gphase.rds_input_w_global = dcam_port->in_trim.size_x;
+					dcam_port->gphase.rds_output_w_global = dcam_port->out_size.w;
+					dcam_port->gphase.rds_output_h_global = dcam_port->out_size.h;
+					cam_scaler_rds_phase_info_calc(&dcam_port->gphase);
+					cam_scaler_dcam_rds_coeff_gen((uint16_t)crop_size.w,
+						(uint16_t)crop_size.h,
+						(uint16_t)dst_size.w,
+						(uint16_t)dst_size.h,
+						(uint32_t *)dcam_port->rds_coeff_buf);
+				} else
+					dcampath_bin_scaler_get(crop_size, dst_size, &dcam_port->scaler_sel, &dcam_port->bin_ratio);
 				break;
 
 			default:
@@ -1161,6 +1175,9 @@ int dcam_online_port_param_cfg(void *handle, enum cam_port_cfg_cmd cmd, void *pa
 	case PORT_CFG_FLASH_SKIP_FID:
 		dcam_port->flash_skip_fid = *(uint32_t *)param;
 		break;
+	case PORT_CFG_PRE_OUT_MODE:
+		dcam_port->is_rds_out = CAM_ENABLE;
+		break;
 	default:
 		pr_err("fail to support port type %d\n", cmd);
 		ret = -EFAULT;
@@ -1353,6 +1370,17 @@ void *dcam_online_port_get(uint32_t port_id, struct dcam_online_port_desc *param
 	}
 	port->result_pool.private_pool_id = ret;
 
+	port->is_rds_out = CAM_DISABLE;
+	if (port->port_id == PORT_BIN_OUT) {
+		port->rds_coeff_size = RDS_COEF_TABLE_SIZE;
+		port->rds_coeff_buf = cam_buf_kernel_sys_vzalloc(port->rds_coeff_size);
+		if (port->rds_coeff_buf == NULL) {
+			port->rds_coeff_size = 0;
+			pr_err("fail to alloc rds coeff buffer.\n");
+			return NULL;
+		}
+	}
+
 	if (port->port_id == PORT_FULL_OUT)
 		port->share_full_path = param->share_full_path;
 	else
@@ -1413,6 +1441,11 @@ void dcam_online_port_put(struct dcam_online_port *port)
 			} while(1);
 		}
 
+		if (port->port_id == PORT_BIN_OUT && port->rds_coeff_buf) {
+			cam_buf_kernel_sys_vfree(port->rds_coeff_buf);
+			port->rds_coeff_buf = NULL;
+			port->rds_coeff_size = 0;
+		}
 		port->data_cb_func = NULL;
 		port->port_cfg_cb_func = NULL;
 		port->zoom_cb_func = NULL;

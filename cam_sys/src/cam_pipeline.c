@@ -262,6 +262,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	case CAM_PIPELINE_CFG_PRE_FRAME_STATUS:
 		node_cmd = CAM_NODE_CFG_PRE_FRAME_STATUS;
 		break;
+	case CAM_PIPELINE_CFG_PRE_OUT_MODE:
+		node_cmd = CAM_NODE_CFG_PRE_OUT_MODE;
+		break;
 	case CAM_PIPELINE_CFG_BLK_PARAM:
 		node_cmd = CAM_NODE_CFG_BLK_PARAM;
 		break;
