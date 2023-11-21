@@ -575,6 +575,13 @@ struct sprd_vir_ch_info {
 	struct sprd_img_size dst_size;
 };
 
+struct sprd_crop_info {
+	uint32_t channel_id;
+	uint32_t clear_flag;
+	struct sprd_img_rect crop;
+	struct sprd_img_rect total_rect;
+};
+
 struct sprd_img_parm {
 	uint32_t                  channel_id;
 	uint32_t                  frame_base_id;
@@ -1021,7 +1028,7 @@ struct sprd_cfg_param_status {
 #define SPRD_IMG_IO_SET_SENSOR_SIZE      _IOW(SPRD_IMG_IO_MAGIC, 2, struct sprd_img_size)
 #define SPRD_IMG_IO_SET_SENSOR_TRIM      _IOW(SPRD_IMG_IO_MAGIC, 3, struct sprd_img_rect)
 #define SPRD_IMG_IO_SET_FRM_ID_BASE      _IOW(SPRD_IMG_IO_MAGIC, 4, struct sprd_img_parm)
-#define SPRD_IMG_IO_SET_CROP             _IOW(SPRD_IMG_IO_MAGIC, 5, struct sprd_img_parm)
+#define SPRD_IMG_IO_SET_CROP             _IOW(SPRD_IMG_IO_MAGIC, 5, struct sprd_crop_info)
 #define SPRD_IMG_IO_SET_FLASH            _IOW(SPRD_IMG_IO_MAGIC, 6, struct sprd_img_set_flash)
 #define SPRD_IMG_IO_SET_OUTPUT_SIZE      _IOW(SPRD_IMG_IO_MAGIC, 7, struct sprd_img_parm)
 #define SPRD_IMG_IO_SET_ZOOM_MODE        _IOW(SPRD_IMG_IO_MAGIC, 8, uint32_t)

@@ -1012,10 +1012,10 @@ static int camioctl_crop_set(struct camera_module *module,
 	uint32_t channel_id = 0;
 	struct channel_context *ch = NULL, *ch_vid = NULL;
 	struct sprd_img_rect crop = {0};
+	struct sprd_crop_info crop_info = {0};
 	struct sprd_img_rect total_crop = {0};
 	struct cam_frame *first_param = NULL;
 	struct cam_frame *zoom_param = NULL;
-	struct sprd_img_parm __user *uparam = NULL;
 	struct cam_hw_info *hw = NULL;
 
 	if ((atomic_read(&module->state) != CAM_CFG_CH) &&
@@ -1024,15 +1024,14 @@ static int camioctl_crop_set(struct camera_module *module,
 		return 0;
 	}
 
-	uparam = (struct sprd_img_parm __user *)arg;
-
-	ret = get_user(channel_id, &uparam->channel_id);
-	if (ret || (channel_id >= CAM_CH_MAX)) {
+	ret = copy_from_user(&crop_info, (void __user *)arg, sizeof(struct sprd_crop_info));
+	if (ret || (crop_info.channel_id >= CAM_CH_MAX)) {
 		pr_err("fail to set crop, ret %d, ch %d\n", ret, channel_id);
 		ret = -EINVAL;
 		goto exit;
 	}
 
+	channel_id = crop_info.channel_id;
 	ch = &module->channel[channel_id];
 	ch_vid = &module->channel[CAM_CH_VID];
 	if (!ch->enable) {
@@ -1041,21 +1040,12 @@ static int camioctl_crop_set(struct camera_module *module,
 		goto exit;
 	}
 
-	ret = copy_from_user(&crop, (void __user *)&uparam->crop_rect, sizeof(struct sprd_img_rect));
-	if (unlikely(ret)) {
-		pr_err("fail to copy crop from user, ret %d\n", ret);
-		goto exit;
-	}
+	crop = crop_info.crop;
+	total_crop = crop_info.total_rect;
 
-	ret = copy_from_user(&total_crop, (void __user *)&uparam->total_rect, sizeof(struct sprd_img_rect));
-	if (unlikely(ret)) {
-		pr_err("fail to copy total_crop from user, ret %d\n", ret);
-		goto exit;
-	}
-
-	pr_info("cam%d 4in1[%d],set ch%d crop %d %d %d %d.\n",
+	pr_info("cam%d 4in1[%d],set ch%d crop %d %d %d %d. clear %d\n",
 		module->idx, module->cam_uinfo.is_4in1, channel_id,
-		crop.x, crop.y, crop.w, crop.h);
+		crop.x, crop.y, crop.w, crop.h, crop_info.clear_flag);
 	pr_debug("cam%d total,set ch%d crop %d %d %d %d.\n",
 		module->idx, channel_id,
 		total_crop.x, total_crop.y, total_crop.w, total_crop.h);
@@ -1084,6 +1074,24 @@ static int camioctl_crop_set(struct camera_module *module,
 			ch->latest_user_crop.h = module->cam_uinfo.sn_rect.h;
 		} else
 			ch->latest_user_crop = crop;
+		if (crop_info.clear_flag) {
+			struct cam_frame *frm = NULL;
+			unsigned long flag;
+
+			do {
+				frm = CAM_QUEUE_DEQUEUE(&ch->zoom_user_crop_q, struct cam_frame, list);
+				if (frm)
+					cam_queue_empty_frame_put(frm);
+			} while (frm);
+
+			do {
+				spin_lock_irqsave(&ch->lastest_zoom_lock, flag);
+				frm = CAM_QUEUE_DEQUEUE(&ch->zoom_param_q, struct cam_frame, list);
+				spin_unlock_irqrestore(&ch->lastest_zoom_lock, flag);
+				if (frm)
+					cam_queue_empty_frame_put(frm);
+			} while (frm);
+		}
 		if (CAM_QUEUE_ENQUEUE(&ch->zoom_user_crop_q, &zoom_param->list)) {
 			if (ch->zoom_user_crop_q.max == 0) {
 				pr_warn("warning: zoom user q not init, ch id:%d,state:%d, max:%d\n",
