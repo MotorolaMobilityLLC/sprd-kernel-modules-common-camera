@@ -495,6 +495,18 @@ static int ispltm_map_config_gen(struct isp_ltm_ctx_desc *ctx,
 		tm.tile_height = ((ratio_h * ts.tile_height) >> 9) << 1;
 	}
 
+       /*down search for proper tile size to ensure crop >= 0*/
+	while(frame_width_map < (tm.tile_width * mnum.tile_num_x)) {
+		if (ISP_LTM_TILE_W_ALIGNMENT == 4)
+			tm.tile_width -= 4;
+		else
+			tm.tile_width -= 2;
+	}
+
+	while(frame_height_map < (tm.tile_height * mnum.tile_num_y)) {
+		tm.tile_height -= 2;
+	}
+
 	crop_cols_curr = frame_width_map - tm.tile_width * mnum.tile_num_x;
 	crop_rows_curr = frame_height_map - tm.tile_height * mnum.tile_num_y;
 	crop_up_curr = crop_rows_curr >> 1;
@@ -790,6 +802,18 @@ int isp_ltm_map_slice_config_gen(struct isp_ltm_ctx_desc *ctx,
 		}
 		tm.tile_width = ((ratio_w * ts.tile_width) >> 9) << 1;
 		tm.tile_height = ((ratio_h * ts.tile_height) >> 9) << 1;
+	}
+
+	/*down search for proper tile size to ensure crop >= 0*/
+	while(frame_width_map < (tm.tile_width * mnum.tile_num_x)) {
+		if (ISP_LTM_TILE_W_ALIGNMENT == 4)
+			tm.tile_width -= 4;
+		else
+			tm.tile_width -= 2;
+	}
+
+	while(frame_height_map < (tm.tile_height * mnum.tile_num_y)) {
+		tm.tile_height -= 2;
 	}
 
 	crop_cols_curr = frame_width_map - tm.tile_width * mnum.tile_num_x;

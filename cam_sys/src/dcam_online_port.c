@@ -1115,6 +1115,7 @@ int dcam_online_port_buffer_cfg(void *handle, void *param)
 	pframe->common.is_reserved = 0;
 	pframe->common.not_use_isp_reserved_buf = 0;
 	pframe->common.priv_data = dcam_online_port;
+	CAM_QUEUE_FRAME_FLAG_RESET(&pframe->common);
 
 	if (dcam_online_port->share_full_path)
 		pool_id.tag_id = CAM_BUF_POOL_SHARE_FULL_PATH;

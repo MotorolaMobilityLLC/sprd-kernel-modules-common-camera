@@ -449,6 +449,9 @@ static int camcore_dual_same_frame_get(struct camera_module *module, struct cam_
 		}
 	}
 
+	if (!slave_module)
+		return -EFAULT;
+
 	if (atomic_read(&slave_module->state) != CAM_RUNNING) {
 		pr_info("slave sensor no running , current state: %d\n", atomic_read(&slave_module->state));
 		return ret;
@@ -487,6 +490,8 @@ static int camcore_dual_slave_frame_set(void *param, void *priv_data)
 	pframe = (struct cam_frame *)param;
 	module = (struct camera_module *)priv_data;
 	grp = module->grp;
+	if (!grp)
+		return -EFAULT;
 
 	spin_lock_irqsave(&grp->dual_deal_lock, flag);
 	if (module->master_flag == 0 && atomic_read(&module->dual_select_frame_done) == 1 &&
@@ -517,6 +522,8 @@ static struct cam_frame *camcore_dual_frame_deal(void *param, void *priv_data, i
 	module = (struct camera_module *)priv_data;
 	channel = &module->channel[pframe->common.channel_id];
 	grp = module->grp;
+	if (!grp)
+		return NULL;
 
 	spin_lock_irqsave(&grp->dual_deal_lock, flag);
 	if (module->master_flag == 0) {
