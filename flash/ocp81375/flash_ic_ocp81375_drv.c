@@ -327,7 +327,7 @@ static int ocp81375_open_torch_bk(void *drvd, uint8_t idx)
 // add search&clear all flag. ping.luan@transsion.com, 2021-6-24 add end
 	if (drv_data->i2c_info) {
 		if (drv_data->flash_cfg.flash_idx == LED1_BK ||
-			sdrv_data->flash_cfg.flash_idx == LED1_BK_LED2_FRONT) {
+			drv_data->flash_cfg.flash_idx == LED1_BK_LED2_FRONT) {
 /*add by bingfeng.li for sprd platform support 360flash systemUI flash device node. add start*/
 			data = ocp81375_reg_value[FLASH_IC_REG_ENABLE];
 			flash_ocp81375_driver_reg_write(
