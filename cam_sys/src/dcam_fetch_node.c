@@ -166,6 +166,7 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 	struct dcam_irq_proc *irq_proc = NULL;
 	struct cam_frame *frame = NULL;
 	struct dcam_online_port *dcam_port = NULL;
+	struct dcam_online_port *dcam_full_port = NULL;
 	uint32_t mv_ready = 0;
 	struct camera_buf_get_desc buf_desc = {0};
 	struct dcam_offline_slice_info *slice_info = NULL;
@@ -181,7 +182,7 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 		for (i = DCAM_PATH_FULL; i <= DCAM_PATH_BIN; i++)
 			path_done[i] = atomic_read(&node->hw_ctx->path_done[i]);
 		if ((node->offline_pre_en && path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN])
-				|| (!node->offline_pre_en)) {
+			|| (!node->offline_pre_en && hw_ctx->virtualsensor_dec_int_done == 0)) {
 			slice_info->slice_count--;
 			complete(&node->slice_done);
 		}
@@ -282,7 +283,9 @@ return_fetch_buf:
 				dcamfetch_frame_dispatch(irq_proc, online_node);
 			}
 bin_return_fetch_buf:
-			if (!node->virtualsensor_cap_en) {
+			dcam_full_port = dcam_online_node_port_get(online_node, PORT_FULL_OUT);
+			if (dcam_full_port == NULL || (dcam_full_port && (atomic_read(&dcam_full_port->is_work) < 1
+				|| dcam_full_port->port_state == DCAM_PORT_PAUSE || atomic_read(&dcam_full_port->is_shutoff) > 0))) {
 				frame = CAM_QUEUE_DEQUEUE(&node->proc_queue, struct cam_frame, list);
 				if (frame) {
 					cam_buf_manager_buf_status_cfg(&frame->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
@@ -336,7 +339,7 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 		dcam_online_node_irq_proc(param, online_node);
 		break;
 	case PREV_START_OF_FRAME:
-		if (slice_info->slice_count == 1) {
+		if (slice_info->slice_count <= 1) {
 			dcam_online_node_irq_proc(param, online_node);
 			hw_ctx->fid++;
 		}
@@ -849,7 +852,6 @@ void *dcam_fetch_node_get(uint32_t node_id, struct dcam_fetch_node_desc *param)
 		}
 	} else {
 		node = *param->node_dev;
-		node->virtualsensor_cap_en = param->virtualsensor_cap_en;
 		pr_info("dcam fetch node has been alloc %p\n", node);
 		goto exit;
 	}

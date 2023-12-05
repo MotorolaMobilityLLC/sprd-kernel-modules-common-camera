@@ -1891,8 +1891,6 @@ static int camcore_pipeline_init(struct camera_module *module,
 			dcam_fetch_desc->online_node_desc = dcam_online_desc;
 			dcam_fetch_desc->virtualsensor = module->cam_uinfo.virtualsensor;
 			dcam_fetch_desc->fetch_fmt = channel->ch_uinfo.sensor_raw_fmt;
-			if (dcam_fetch_desc->virtualsensor && channel->ch_id == CAM_CH_CAP)
-				dcam_fetch_desc->virtualsensor_cap_en = 1;
 		}
 	}
 
