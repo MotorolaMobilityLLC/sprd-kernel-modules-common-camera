@@ -372,7 +372,6 @@ enum block_bypass {
 	_E_RAND, /* yuv random */
 	_E_PPI,
 	_E_AWBC,
-	_E_NR3,
 	_E_NLM,
 	_E_VST,
 	_E_IVST,
