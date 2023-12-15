@@ -1676,6 +1676,52 @@ static int isphw_ltm_slice_set(void *handle, void *arg)
 	return 0;
 }
 
+static int isphw_ltm_slice(void *handle, void *arg)
+{
+	struct slice_ltm_map_info *map = NULL;
+	struct isp_hw_ltm_slice *ltm_slice = NULL;
+	struct slice_ltm_hist_info *hist = NULL;
+	uint32_t cmd = 0;
+
+	ltm_slice = (struct isp_hw_ltm_slice *)arg;
+	map = ltm_slice->map;
+	hist = ltm_slice->hist;
+
+	if (!map->bypass) {
+		cmd = ((map->tile_num_y & 0x7) << 28) |
+			((map->tile_num_x & 0x7) << 24) |
+			((map->tile_height & 0x7FF) << 12) |
+			(map->tile_width & 0x7FF);
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_MAP_RGB_BASE + ISP_LTM_MAP_PARAM1, cmd);
+		cmd = ((map->tile_right_flag & 0x1) << 31) |
+			((map->tile_start_y & 0xFFF) << 16) |
+			((map->tile_left_flag & 0x1) << 15) |
+			(map->tile_start_x & 0xFFF);
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_MAP_RGB_BASE + ISP_LTM_MAP_PARAM3, cmd);
+
+		cmd = map->mem_addr;
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_MAP_RGB_BASE + ISP_LTM_MAP_PARAM4, cmd);
+	}
+	if (!hist->bypass) {
+		cmd = ((hist->roi_starty & 0x1FFF) << 16) | (hist->roi_startx & 0x1FFF);
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_HIST_RGB_BASE + ISP_LTM_ROI_START, cmd);
+
+		cmd = ((hist->tile_num_y_minus1 & 0x7) << 28) |
+			((hist->tile_height & 0x1FF) << 16) |
+			((hist->tile_num_x_minus1 & 0x7) << 12) |
+			(hist->tile_width & 0x1FF);
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_HIST_RGB_BASE + ISP_LTM_TILE_RANGE, cmd);
+
+		cmd = hist->mem_addr;
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_HIST_RGB_BASE + ISP_LTM_ADDR, cmd);
+
+		hist->ddr_wr_num = (hist->tile_num_x_minus1 + 1) * 16;
+		cmd = (((hist->ddr_wr_num * 2) & 0x1FF) << 16) | (hist->ddr_pitch & 0xFFFF);
+		ISP_REG_WR(ltm_slice->idx, ISP_LTM_HIST_RGB_BASE + ISP_LTM_PITCH, cmd);
+	}
+	return 0;
+}
+
 int isphw_gtm_slice_set(void *handle)
 {
 	uint32_t addr = 0, cmd = 0, val = 0;
@@ -3230,6 +3276,7 @@ static struct hw_io_ctrl_fun isp_ioctl_fun_tab[] = {
 	{ISP_HW_CFG_SLICE_SCALER,            isphw_slice_scaler},
 	{ISP_HW_CFG_SLICE_STORE,             isphw_slice_store},
 	{ISP_HW_CFG_LTM_SLICE_SET,           isphw_ltm_slice_set},
+	{ISP_HW_CFG_LTM_SLICE,               isphw_ltm_slice},
 	{ISP_HW_CFG_SLW_FMCU_CMDS,           isphw_slw_fmcu_cmds},
 	{ISP_HW_CFG_FMCU_CFG,                isphw_fmcu_cfg},
 	{ISP_HW_CFG_SLICE_FETCH,             isphw_slice_fetch},

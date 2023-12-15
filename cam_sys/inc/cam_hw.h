@@ -233,6 +233,7 @@ enum isp_hw_cfg_cmd {
 	ISP_HW_CFG_FBD_SLICE_SET,
 	ISP_HW_CFG_FBD_ADDR_SET,
 	ISP_HW_CFG_LTM_SLICE_SET,
+	ISP_HW_CFG_LTM_SLICE,
 	ISP_HW_CFG_NR3_FBC_SLICE_SET,
 	ISP_HW_CFG_NR3_FBD_SLICE_SET,
 	ISP_HW_CFG_SLW_FMCU_CMDS,
@@ -926,6 +927,7 @@ struct isp_hw_nr3_fbc_slice {
 };
 
 struct isp_hw_ltm_slice {
+	uint32_t idx;
 	struct isp_fmcu_ctx_desc *fmcu_handle;
 	struct slice_ltm_map_info *map;
 	struct slice_ltm_hist_info *hist;

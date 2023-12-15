@@ -2634,7 +2634,6 @@ static int ispslice_ltm_info_cfg(struct isp_ltm_ctx_desc *ltm_ctx,
 			continue;
 		slc_ltm_map = &cur_slc->slice_ltm_map;
 		slice_ltm_hist = &cur_slc->slice_ltm_hist;
-
 		slice_info[0] = cur_slc->slice_pos.start_col;
 		slice_info[1] = cur_slc->slice_pos.start_row;
 		slice_info[2] = cur_slc->slice_pos.end_col;
@@ -3506,6 +3505,7 @@ int isp_slice_update(void *slice_ctx, void *hw_info, uint32_t cfg_id, uint32_t s
 	struct isp_hw_slice_fetch fetch;
 	struct isp_hw_slice_nr_info info;
 	struct isp_hw_slice_hist2 hist2_cfg;
+	struct isp_hw_ltm_slice ltm;
 
 	if (!slice_ctx || !hw_info) {
 		pr_err("fail to get input ptr, null.\n");
@@ -3536,6 +3536,12 @@ int isp_slice_update(void *slice_ctx, void *hw_info, uint32_t cfg_id, uint32_t s
 		hist2_cfg.slice_hist2 = &cur_slc->slice_hist2;
 		hist2_cfg.idx = cfg_id;
 		hw->isp_ioctl(hw, ISP_HW_CFG_SLICE_HIST2_SET, &hist2_cfg);
+	}
+	if (slc_ctx->ltm_rgb_eb) {
+		ltm.idx = cfg_id;
+		ltm.map = &cur_slc->slice_ltm_map;
+		ltm.hist = &cur_slc->slice_ltm_hist;
+		hw->isp_ioctl(hw, ISP_HW_CFG_LTM_SLICE, &ltm);
 	}
 	for (j = 0; j < ISP_SPATH_NUM; j++) {
 		slc_store = &cur_slc->slice_store[j];
