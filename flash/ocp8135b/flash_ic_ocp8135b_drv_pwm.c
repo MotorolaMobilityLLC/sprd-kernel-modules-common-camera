@@ -49,6 +49,7 @@
 
 #define FLASH_IC_DRIVER_NAME       "sprd_ocp8135b"
 #define MAX_INDEX                  9
+#define MAX_HIGHT_INDEX       7
 
 static int gpio_enf;
 static struct pinctrl *p = NULL;
@@ -329,10 +330,11 @@ static int sprd_flash_ic_cfg_value_highlight(void *drvd, uint8_t idx,
 	struct flash_driver_data *drv_data = (struct flash_driver_data *)drvd;
 
 	if (SPRD_FLASH_LED0 & idx){
-		if(element->index > MAX_INDEX)
-			element->index = MAX_INDEX;
+		pr_info("cfg_value  highlight11 :pwm , element:%d",element->index);
+		if(element->index > MAX_HIGHT_INDEX)
+			element->index = MAX_HIGHT_INDEX;
 		drv_data->torch_led_index = (int) (10 * (element->index + 1));
-		pr_info("cfg_value  highlight :pwm , element:%d,highlight_led_index:%d",element->index,drv_data->torch_led_index);
+		pr_info("cfg_value  highlight22 :pwm , element:%d,highlight_led_index:%d",element->index,drv_data->torch_led_index);
 	}
 
 	return 0;
