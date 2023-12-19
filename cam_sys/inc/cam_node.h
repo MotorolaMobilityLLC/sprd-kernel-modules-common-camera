@@ -27,7 +27,7 @@
 #include "pyr_dec_node.h"
 #include "cam_replace_node.h"
 
-#define CAM_NODE_PORT_IN_NUM       4
+#define CAM_NODE_PORT_IN_NUM       PORT_DCAM_OUT_MAX
 #define CAM_NODE_PORT_OUT_NUM      PORT_DCAM_OUT_MAX
 
 #define CAM_NODE_SHUTOFF_PARAM_INIT(node_shutoff)  ({ \
