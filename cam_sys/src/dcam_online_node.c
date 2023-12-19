@@ -1426,6 +1426,7 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 		pm->is_high_fps = 1;
 	else
 		pm->is_high_fps = 0;
+	pm->latest_skip_num = 0xffffffff;
 	if (atomic_read(&node->pm_cnt) <= 0) {
 		pr_err("fail to user_cnt hw context%d\n", node->hw_ctx_id);
 		dcamonline_ctx_unbind(node);

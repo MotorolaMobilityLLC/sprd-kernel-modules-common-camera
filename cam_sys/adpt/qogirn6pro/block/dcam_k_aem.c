@@ -63,12 +63,16 @@ int dcam_k_aem_block(struct dcam_isp_k_block *param)
 
 	if (param->is_high_fps)
 		param->aem.skip_num = hw_ctx->slowmotion_count - 1;
-	val = (param->aem.skip_num & 0xFF) << 4;
-	DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL0, 0xFF0, val);
-	/* It is better to set aem_skip_num_clr when new skip_num is set. */
-	DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL1, BIT_0, 1);
-	dcam_online_port_skip_num_set(param->dev, idx, DCAM_PATH_AEM, param->aem.skip_num);
-	pr_debug("aem_skip_param:%d, is high fps:%d\n", param->aem.skip_num, param->is_high_fps);
+	if (param->aem.skip_num != param->latest_skip_num) {
+		val = (param->aem.skip_num & 0xFF) << 4;
+		DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL0, 0xFF0, val);
+		/* It is better to set aem_skip_num_clr when new skip_num is set. */
+		DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL1, BIT_0, 1);
+		dcam_online_port_skip_num_set(param->dev, idx, DCAM_PATH_AEM, param->aem.skip_num);
+		param->latest_skip_num = param->aem.skip_num;
+	}
+	pr_debug("aem_skip_param:%d latest %d, is high fps:%d\n",
+		param->aem.skip_num, param->latest_skip_num, param->is_high_fps);
 
 	val = ((p_thr->aem_r_thr.low_thr & 0x3FF) << 16) | (p_thr->aem_r_thr.high_thr & 0x3FF);
 	DCAM_REG_WR(idx, DCAM_AEM_RED_THR, val);

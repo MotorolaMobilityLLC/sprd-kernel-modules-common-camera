@@ -54,6 +54,7 @@ struct dcam_isp_k_block {
 	uint32_t idx;/* dcam dev idx */
 	void *dev;/* dcam_pipe_dev dev */
 	uint32_t cfg_id;/*isp cfg idx*/
+	uint32_t latest_skip_num;
 	enum camera_slice_mode dcam_slice_mode;
 	uint32_t raw_fetch_count;
 	enum cam_en_status offline;
