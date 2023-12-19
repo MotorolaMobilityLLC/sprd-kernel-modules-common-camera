@@ -1909,6 +1909,11 @@ static int camcore_pipeline_init(struct camera_module *module,
 
 		rawpath_id =
 			camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+		if (rawpath_id >= DCAM_PATH_ID_MAX) {
+			pr_err("fail to get rawpath id\n");
+			ret = -ENOMEM;
+			goto fail;
+		}
 		isp_node_description->ch_id = CAM_CH_PRE;
 		dcam_online_desc->port_desc[PORT_BIN_OUT].raw_src = PROCESS_RAW_SRC_SEL;
 		dcam_online_desc->port_desc[PORT_BIN_OUT].endian = ENDIAN_LITTLE;

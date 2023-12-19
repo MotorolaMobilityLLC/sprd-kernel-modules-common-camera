@@ -401,6 +401,8 @@ static int ispscaler_node_slice_ctx_init(
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (port->type == PORT_TRANSFER_OUT && atomic_read(&port->user_cnt) >= 1) {
 			hw_path_id = isp_scaler_port_id_switch(port->port_id);
+			if (hw_path_id >= ISP_SPATH_NUM)
+				continue;
 			slc_cfg_in.frame_out_size[hw_path_id] =
 				&pipe_info->store[hw_path_id].store.size;
 			slc_cfg_in.frame_store[hw_path_id] = &pipe_info->store[hw_path_id].store;

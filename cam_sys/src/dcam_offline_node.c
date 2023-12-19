@@ -999,6 +999,9 @@ static int dcamoffline_pmbuf_init(struct dcam_offline_node *node)
 			if (ret)
 				goto alloc_fail;
 			pa = &param_frm->common.blkparam_info.param_block->lsc;
+			pa->weight_tab_x = NULL;
+			pa->weight_tab_y = NULL;
+			pa->weight_tab = NULL;
 			mutex_init(&param_frm->common.blkparam_info.param_block->lsc.lsc_lock);
 			mutex_init(&param_frm->common.blkparam_info.param_block->param_lock);
 			ret = cam_buf_manager_buf_status_cfg(
