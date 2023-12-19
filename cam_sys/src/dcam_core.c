@@ -431,6 +431,10 @@ void dcam_core_offline_irq_proc(struct dcam_hw_context *dcam_hw_ctx,
 				continue;
 			}
 			path_id = dcamoffline_portid_convert_to_pathid(irq_desc.dcam_port_id);
+			if (path_id >= DCAM_PATH_MAX) {
+				irq_status &= ~BIT(i);
+				continue;
+			}
 			atomic_inc(&dcam_hw_ctx->path_done[path_id]);
 			if (dcam_hw_ctx->dcam_irq_cb_func)
 				dcam_hw_ctx->dcam_irq_cb_func(&irq_desc, dcam_hw_ctx->dcam_irq_cb_handle);
