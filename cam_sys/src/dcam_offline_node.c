@@ -350,7 +350,7 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 		if (frame) {
 			cam_buf_manager_buf_status_cfg(
 				&frame->common.buf,
-				CAM_BUF_STATUS_PUT_IOVA,
+				CAM_BUF_STATUS_MOVE_TO_ALLOC,
 				CAM_BUF_IOMMUDEV_DCAM);
 			if (node->data_cb_func)
 				node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF,
