@@ -2774,6 +2774,11 @@ static int camioctl_dcam_raw_fmt_set(struct camera_module *module, unsigned long
 	}
 
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+	if (rawpath_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get rawpath id\n");
+		return -ENOMEM;
+	}
+
 	for (i = 0; i < CAM_FORMAT_MAX; i++) {
 		if (hw->ip_dcam[0]->dcampath_abt[rawpath_id]->format[i] == CAM_FORMAT_MAX)
 			break;

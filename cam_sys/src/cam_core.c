@@ -1500,6 +1500,11 @@ static int camcore_pyrdec_desc_get(struct camera_module *module, struct channel_
 	hw = module->grp->hw_info;
 	format = module->cam_uinfo.sensor_if.img_fmt;
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+	if (rawpath_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get rawpath id\n");
+		return -ENOMEM;
+	}
+
 	pyr_dec_desc->hw = hw;
 	pyr_dec_desc->layer_num = PYR_DEC_LAYER_NUM;
 	pyr_dec_desc->node_idx = module->idx;
@@ -2990,6 +2995,10 @@ rewait:
 		break;
 	case SPRD_IMG_GET_DCAM_RAW_CAP:
 		rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+		if (rawpath_id >= DCAM_PATH_ID_MAX) {
+			pr_err("fail to get rawpath id\n");
+			return -ENOMEM;
+		}
 		for (i = 0; i < DCAM_RAW_MAX; i++)
 			read_op.parm.reserved[i] = hw->ip_dcam[0]->dcampath_abt[rawpath_id]->format[i];
 		break;

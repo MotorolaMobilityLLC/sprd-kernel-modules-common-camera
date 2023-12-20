@@ -2120,6 +2120,11 @@ int cam_scene_dcamonline_desc_get(void *module_ptr, void *channel_ptr, uint32_t 
 	channel = (struct channel_context *)channel_ptr;
 	hw = module->grp->hw_info;
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+	if (rawpath_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get rawpath id\n");
+		return -ENOMEM;
+	}
+
 	dcam_online_desc->blk_pm = &channel->blk_pm;
 	dcam_online_desc->buf_manager_handle = module->grp->global_buf_manager;
 	dcam_online_desc->resbuf_get_cb = cam_scene_reserved_buf_cfg;
@@ -2229,6 +2234,10 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 	channel = (struct channel_context *)channel_ptr;
 	hw = module->grp->hw_info;
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+	if (rawpath_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get rawpath id\n");
+		return -ENOMEM;
+	}
 
 	for (csi_controller_idx = 0; csi_controller_idx < CSI_ID_MAX; csi_controller_idx++) {
 		if (csi_controller_idx != module->csi_controller_idx) {
@@ -2305,6 +2314,10 @@ int cam_scene_dcamoffline_bpcraw_desc_get(void *module_ptr,
 	channel = (struct channel_context *)channel_ptr;
 	hw = module->grp->hw_info;
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+	if (rawpath_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get rawpath id\n");
+		return -ENOMEM;
+	}
 
 	dcam_offline_desc->dev = module->dcam_dev_handle;
 	dcam_offline_desc->buf_manager_handle = module->grp->global_buf_manager;
@@ -2362,6 +2375,11 @@ int cam_scene_ispoffline_desc_get(void *module_ptr, void *channel_ptr,
 	channel = (struct channel_context *)channel_ptr;
 	hw = module->grp->hw_info;
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+	if (rawpath_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get rawpath id\n");
+		return -ENOMEM;
+	}
+
 	format = module->cam_uinfo.sensor_if.img_fmt;
 	isp_node_description->buf_manager_handle = module->grp->global_buf_manager;
 	isp_node_description->resbuf_get_cb = cam_scene_reserved_buf_cfg;
