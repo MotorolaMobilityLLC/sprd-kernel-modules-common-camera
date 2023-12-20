@@ -1014,6 +1014,10 @@ static int camzoom_channel_size_normal_calc(struct camera_module *module)
 		} else {
 			isp_trim->size_x = ((ch_vid->ch_uinfo.src_crop.w >> shift) + 1) & ~1;
 			isp_trim->size_y = ((ch_vid->ch_uinfo.src_crop.h >> shift) + 1) & ~1;
+			if (isp_scaler_crop_need && swap_size > trim_pv_size && shift) {
+				isp_trim->size_x = (ch_vid->ch_uinfo.src_crop.w  + 1) & ~1;
+				isp_trim->size_y = (ch_vid->ch_uinfo.src_crop.h + 1) & ~1;
+			}
 		}
 		isp_trim->size_x = min(isp_trim->size_x, dcam_out.w);
 		isp_trim->size_y = min(isp_trim->size_y, dcam_out.h);
