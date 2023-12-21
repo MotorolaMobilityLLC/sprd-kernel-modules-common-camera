@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -40,10 +41,10 @@ MODULE_DEVICE_TABLE(of, mmsys_dvfs_of_match);
 static struct platform_driver mmsys_dvfs_driver = {
 	.probe = mmsys_dvfs_probe,
 	.remove = mmsys_dvfs_remove,
-	.driver =
-		{
-			.name = "mmsys-dvfs", .of_match_table = mmsys_dvfs_of_match,
-		},
+	.driver = {
+			.name = "mmsys-dvfs",
+			.of_match_table = mmsys_dvfs_of_match,
+	},
 };
 
 static struct devfreq_dev_profile mmsys_dvfs_profile = {
@@ -56,7 +57,6 @@ static struct devfreq_dev_profile mmsys_dvfs_profile = {
 static int mmsys_dvfs_target(struct device *dev, unsigned long *freq,
 			u32 flags)
 {
-	pr_info("%s:\n", __func__);
 	/* TODO for sw dvfs  & sys dvfs */
 	return MM_DVFS_SUCCESS;
 }
@@ -81,19 +81,17 @@ static int mmsys_dvfs_notify_callback(struct notifier_block *nb,
 {
 	struct mmsys_dvfs *mmsys = container_of(nb, struct mmsys_dvfs, pw_nb);
 
-	pr_info("mmsys_dvfs_notify_callback%lu \n", type);
+	pr_info("%s: %lu\n", __func__, type);
 	switch (type) {
 
 	case MMSYS_POWER_ON:
-		if (mmsys->dvfs_ops != NULL && mmsys->dvfs_ops->power_on_nb != NULL) {
+		if (mmsys->dvfs_ops != NULL && mmsys->dvfs_ops->power_on_nb != NULL)
 			mmsys->dvfs_ops->power_on_nb(mmsys->devfreq);
-		}
 		break;
 
 	case MMSYS_POWER_OFF:
-		if (mmsys->dvfs_ops != NULL && mmsys->dvfs_ops->power_off_nb != NULL) {
+		if (mmsys->dvfs_ops != NULL && mmsys->dvfs_ops->power_off_nb != NULL)
 			mmsys->dvfs_ops->power_off_nb(mmsys->devfreq);
-		}
 		break;
 
 	default:
@@ -106,10 +104,12 @@ static int mmsys_dvfs_notify_callback(struct notifier_block *nb,
 static int mmsys_hw_dvfs_enable(u32 on)
 {
 	if (on)
-		regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap, REG_TOP_DVFS_APB_SUBSYS_SW_DVFS_EN_CFG,
+		regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap,
+			REG_TOP_DVFS_APB_SUBSYS_SW_DVFS_EN_CFG,
 			BIT_MM_SYS_SW_DVFS_EN, BIT_MM_SYS_SW_DVFS_EN);
 	else
-		regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap, REG_TOP_DVFS_APB_SUBSYS_SW_DVFS_EN_CFG,
+		regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap,
+			REG_TOP_DVFS_APB_SUBSYS_SW_DVFS_EN_CFG,
 			BIT_MM_SYS_SW_DVFS_EN, 0);
 
 	return MM_DVFS_SUCCESS;
@@ -137,7 +137,8 @@ u32 soc_ver_id_check(void)
 	return ver_id;
 }
 
-static int mmsys_dvfs_probe(struct platform_device *pdev) {
+static int mmsys_dvfs_probe(struct platform_device *pdev)
+{
 	struct device *dev = &pdev->dev;
 	struct device_node *np = pdev->dev.of_node;
 	struct device_node *top_node = NULL;
@@ -189,7 +190,7 @@ static int mmsys_dvfs_probe(struct platform_device *pdev) {
 #else
 	top_node = of_parse_phandle(np, "sprd,syscon-topapb", 0);
 #endif
-	if (!top_node){
+	if (!top_node) {
 		pr_err("Failed to find top node\n");
 		ret = -EINVAL;
 		goto err;
@@ -221,7 +222,7 @@ static int mmsys_dvfs_probe(struct platform_device *pdev) {
 	}
 	g_mmreg_map.mm_ahb_regbase = (unsigned long)reg_base;
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
+#if (KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE)
 		ret = dev_pm_opp_of_add_table(dev);
 		if (ret) {
 			dev_err(dev, "mmsys_dvfs: Invalid operating-points in device tree.\n");
@@ -263,13 +264,12 @@ static int mmsys_dvfs_power(struct notifier_block *self, unsigned long event,
 			void *ptr)
 {
 	int ret = MM_DVFS_SUCCESS;
-	pr_err("%s:on=%ld begin", __func__, event);
+
+	pr_info("%s:on=%ld begin", __func__, event);
 	if (event == _E_PW_ON)
 		mmsys_notify_call_chain(MMSYS_POWER_ON);
 	else
 		mmsys_notify_call_chain(MMSYS_POWER_OFF);
-
-	pr_err("%s: end", __func__);
 
 	return ret;
 }
@@ -280,7 +280,7 @@ static struct notifier_block dvfs_power_notifier = {
 
 static int mmsys_dvfs_remove(struct platform_device *pdev)
 {
-	pr_err("%s:", __func__);
+	pr_info("%s: success", __func__);
 	return MM_DVFS_SUCCESS;
 }
 
@@ -379,10 +379,11 @@ void __exit mmsys_dvfs_exit(void)
 
 #ifndef KO_DEFINE
 
-int __init mmsys_module_init(void) {
+int __init mmsys_module_init(void)
+{
 	int ret = MM_DVFS_SUCCESS;
 
-	pr_info("enter mmsys_moudule_init \n");
+	pr_info("enter mmsys_moudule_init\n");
 
 	ret = mmsys_dvfs_init();
 	ret = cpp_dvfs_init();
@@ -391,7 +392,7 @@ int __init mmsys_module_init(void) {
 	ret = dcam0_1_axi_dvfs_init();
 	ret = mm_mtx_dvfs_init();
 
-#if defined(DVFS_VERSION_N6L) || defined (DVFS_VERSION_N6P)
+#if defined(DVFS_VERSION_N6L) || defined(DVFS_VERSION_N6P)
 	ret = dcam2_3_dvfs_init();
 	ret = dcam2_3_axi_dvfs_init();
 	ret = dcam_mtx_dvfs_init();
@@ -412,13 +413,14 @@ int __init mmsys_module_init(void) {
 	ret = jpg_dvfs_init();
 #endif
 
-	pr_info("end mmsys_moudule_init \n");
+	pr_info("end mmsys_moudule_init\n");
 
 	return ret;
 }
 
-void __exit mmsys_module_exit(void) {
-	pr_info("enter mmsys_moudule_exit \n");
+void __exit mmsys_module_exit(void)
+{
+	pr_info("enter mmsys_moudule_exit\n");
 
 	mmsys_dvfs_exit();
 	cpp_dvfs_exit();
@@ -439,22 +441,22 @@ void __exit mmsys_module_exit(void) {
 	vdma_dvfs_exit();
 	vdsp_mtx_dvfs_exit();
 #endif
-	
+
 #if defined(DVFS_VERSION_N6P) || defined(DVFS_VERSION_R1P0)
 	fd_dvfs_exit();
 #endif
-	
+
 #if defined(DVFS_VERSION_N6L) || defined(DVFS_VERSION_N6P) || defined(DVFS_VERSION_R1P0)
 	jpg_dvfs_exit();
 #endif
 
-	pr_info("end mmsys_moudule_exit \n");
+	pr_info("end mmsys_moudule_exit\n");
 }
 
 module_init(mmsys_module_init);
 module_exit(mmsys_module_exit);
 
-MODULE_LICENSE("GPL v2");
+MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("Sprd mmsys devfreq driver");
 MODULE_AUTHOR("Multimedia_Camera@UNISOC");
 

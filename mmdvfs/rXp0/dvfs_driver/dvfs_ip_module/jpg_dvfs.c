@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -22,6 +23,7 @@ static int ip_dfs_en(struct devfreq *devfreq, unsigned int dvfs_eb)
 {
 #if defined(DVFS_VERSION_N6L) || defined(DVFS_VERSION_R1P0)
 	u32 dfs_en_reg;
+
 	mutex_lock(&mmsys_glob_reg_lock);
 	dfs_en_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DFS_EN_CTRL);
 	if (dvfs_eb)
@@ -39,7 +41,7 @@ static int ip_dfs_en(struct devfreq *devfreq, unsigned int dvfs_eb)
 static int ip_auto_tune_en(struct devfreq *devfreq, unsigned long dvfs_eb)
 {
 	pr_info("dvfs ops: %s\n", __func__);
-	/* jpg has no this funcation */
+
 	return MM_DVFS_SUCCESS;
 }
 
@@ -96,7 +98,7 @@ static void get_ip_index_from_table(struct ip_dvfs_map_cfg *dvfs_cfg,
 #ifdef DVFS_VERSION_N6P
 static void set_change_flag(unsigned long work_freq)
 {
-	u32 i =0, clk_reg = 0, ip_clk_sel = 0;
+	u32 i = 0, clk_reg = 0, ip_clk_sel = 0;
 	unsigned long current_ip_clk = 0;
 
 	clk_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_JPG_DVFS_CGM_CFG_DBG);
@@ -117,7 +119,8 @@ static void set_change_flag(unsigned long work_freq)
 
 static void updata_clk_vote_table(unsigned int *mm_mtx_index, unsigned long work_freq)
 {
-	u32 i =0, arb_clk = 0;
+	u32 i = 0, arb_clk = 0;
+
 	clk_vote_table[JPG_CLK].clk_value = work_freq;
 	arb_clk = clk_vote_table[0].clk_value;
 	for (i = 1; i < 5; i++) {
@@ -140,6 +143,7 @@ static void set_ip_dvfs_work_index(struct devfreq *devfreq,
 			unsigned int index)
 {
 	u32 index_cfg_reg = 0;
+
 	index_cfg_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_JPG_DVFS_INDEX_CFG);
 	index_cfg_reg = (index_cfg_reg & (~0x7)) | index;
 	DVFS_REG_WR(REG_MM_DVFS_AHB_JPG_DVFS_INDEX_CFG, index_cfg_reg);
@@ -149,7 +153,7 @@ static void set_ip_dvfs_work_index(struct devfreq *devfreq,
 static int set_work_freq(struct devfreq *devfreq, unsigned long work_freq)
 {
 #ifdef DVFS_VERSION_N6P
-	u32 index = 0,mm_mtx_index = 0;
+	u32 index = 0, mm_mtx_index = 0;
 
 	get_ip_index_from_table(jpg_dvfs_config_table, work_freq, &index);
 
@@ -159,9 +163,9 @@ static int set_work_freq(struct devfreq *devfreq, unsigned long work_freq)
 
 	if (clk_vote_table[JPG_CLK].ip_change_flag) {
 		set_mtx_data_work_freq(mm_mtx_index);
-		set_ip_dvfs_work_index(devfreq,index);
+		set_ip_dvfs_work_index(devfreq, index);
 	} else {
-		set_ip_dvfs_work_index(devfreq,index);
+		set_ip_dvfs_work_index(devfreq, index);
 		set_mtx_data_work_freq(mm_mtx_index);
 	}
 #endif
@@ -191,6 +195,7 @@ static int get_ip_status(struct devfreq *devfreq,
 	u32 volt_reg;
 	u32 clk_reg;
 	u32 i;
+
 	volt_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DVFS_JPG_VOLTAGE);
 	clk_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_JPG_DVFS_CGM_CFG_DBG);
 
@@ -271,18 +276,6 @@ static void set_ip_freq_upd_hdsk_en(unsigned int on)
 
 static void set_ip_dvfs_swtrig_en(unsigned int en)
 {
-/*	u32 dfs_swtrig_en;
-
-	mutex_lock(&mmsys_glob_reg_lock);
-
-	dfs_swtrig_en = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DFS_SW_TRIG_CFG);
-	if (en)
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_DFS_SW_TRIG_CFG,
-			dfs_swtrig_en | BIT_JPG_DFS_SW_TRIG);
-	else
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_DFS_SW_TRIG_CFG,
-			dfs_swtrig_en & (~BIT_JPG_DFS_SW_TRIG));
-	mutex_unlock(&mmsys_glob_reg_lock); */
 	pr_debug("dvfs ops: %s\n", __func__);
 }
 
@@ -327,6 +320,7 @@ static void jpg_dvfs_map_cfg(void)
 static int ip_dvfs_init(struct devfreq *devfreq)
 {
 	struct module_dvfs *jpg;
+
 	jpg = dev_get_drvdata(devfreq->dev.parent);
 
 	if (!jpg) {
@@ -334,7 +328,7 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 		return -EINVAL;
 	}
 	jpg_dvfs_map_cfg();
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 	devfreq->max_freq = jpg_dvfs_config_table[7].clk_freq;
 	devfreq->min_freq = jpg_dvfs_config_table[0].clk_freq;
 #endif
@@ -349,7 +343,7 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 	jpg->dvfs_enable = TRUE;
 	jpg->freq = jpg_dvfs_config_table[JPEG_WORK_INDEX_DEF].clk_freq;
 	pr_info("jpg dvfs init param: HDSK_EN %d WORK_INDEX_DEF %d IDLE_INDEX_DEF %d\n",
-		JPEG_FREQ_UPD_HDSK_EN, JPEG_WORK_INDEX_DEF,JPEG_IDLE_INDEX_DEF);
+		JPEG_FREQ_UPD_HDSK_EN, JPEG_WORK_INDEX_DEF, JPEG_IDLE_INDEX_DEF);
 
 	return MM_DVFS_SUCCESS;
 }
@@ -385,9 +379,10 @@ static void power_on_nb(struct devfreq *devfreq)
 static void power_off_nb(struct devfreq *devfreq)
 {
 	struct module_dvfs *jpg;
+
 	jpg = dev_get_drvdata(devfreq->dev.parent);
 	if (jpg != NULL) {
-		pr_info("jpg_dvfs power off \n");
+		pr_info("jpg_dvfs power off\n");
 		jpg->dvfs_enable = 0;
 	}
 }

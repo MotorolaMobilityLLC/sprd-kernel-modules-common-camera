@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -221,7 +222,7 @@
 #define REG_MM_DVFS_AHB_MM_DVFS_FD_VOLTAGE                 0x0058UL
 #define REG_MM_DVFS_AHB_MM_DVFS_DEPTH_VOLTAGE              0x0058UL
 #define REG_MM_DVFS_AHB_MM_DVFS_CPP_VOLTAGE                0x0058UL
-#define REG_MM_DVFS_AHB_MM_DVFS_ISP_VOLTAGE                0x0058UL 
+#define REG_MM_DVFS_AHB_MM_DVFS_ISP_VOLTAGE                0x0058UL
 
 /*REG_MM_DVFS_AHB_MM_DVFS_HOLD_CTRL, 0x30014000 */
 #define BIT_MM_DVFS_HOLD                (BIT(0))

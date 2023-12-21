@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -27,6 +28,7 @@ static int ip_auto_tune_en(struct devfreq *devfreq, unsigned long dvfs_eb)
 {
 #ifdef DVFS_VERSION_N6L
 	u32 dfs_en_reg;
+
 	mutex_lock(&mmsys_glob_reg_lock);
 	dfs_en_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_AUTO_TUNE_EN_CTRL);
 	if (dvfs_eb)
@@ -142,6 +144,7 @@ static int get_ip_status(struct devfreq *devfreq,
 	u32 volt_reg;
 	u32 clk_reg;
 	u32 i;
+
 	volt_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DVFS_VOLTAGE_DBG0);
 	clk_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DCAM_MTX_DVFS_CGM_CFG_DBG);
 
@@ -224,6 +227,7 @@ static void set_ip_dvfs_work_index(struct devfreq *devfreq,
 			unsigned int index)
 {
 	u32 index_cfg_reg = 0;
+
 	index_cfg_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_DCAM_MTX_DVFS_INDEX_CFG);
 	index_cfg_reg = (index_cfg_reg & (~0x7)) | index;
 	DVFS_REG_WR(REG_MM_DVFS_AHB_DCAM_MTX_DVFS_INDEX_CFG, index_cfg_reg);
@@ -270,6 +274,7 @@ static void dcam_mtx_dvfs_map_cfg(void)
 static int ip_dvfs_init(struct devfreq *devfreq)
 {
 	struct module_dvfs *dcam_mtx;
+
 	dcam_mtx = dev_get_drvdata(devfreq->dev.parent);
 	if (!dcam_mtx) {
 		pr_info("undefined dcamaxi_dvfs\n");
@@ -277,7 +282,7 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 	}
 
 	dcam_mtx_dvfs_map_cfg();
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 	devfreq->max_freq = dcam_mtx_dvfs_config_table[7].clk_freq;
 	devfreq->min_freq = dcam_mtx_dvfs_config_table[0].clk_freq;
 #endif
@@ -329,6 +334,7 @@ static void power_on_nb(struct devfreq *devfreq)
 static void power_off_nb(struct devfreq *devfreq)
 {
 	struct module_dvfs *dcam_mtx_dvfs;
+
 	dcam_mtx_dvfs = dev_get_drvdata(devfreq->dev.parent);
 	if (dcam_mtx_dvfs != NULL) {
 		pr_info("dcam_mtx_dvfs dvfs power off\n");

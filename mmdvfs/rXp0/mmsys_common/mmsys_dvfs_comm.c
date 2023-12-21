@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -27,7 +28,7 @@ struct mmreg_map g_mmreg_map;
 #undef pr_fmt
 #endif
 #define pr_fmt(fmt) "mmsys-dvfs: comm %d %s : "\
-        fmt, __LINE__, __func__
+		fmt, __LINE__, __func__
 
 int mmsys_adjust_target_freq(mmsys_module md_type, unsigned long volt,
 			unsigned long freq, unsigned int enable_sysgov)
@@ -45,14 +46,15 @@ int mmsys_set_fix_dvfs_value(unsigned long fix_volt)
 	fix_on = ((fix_volt >> 31) & 0x1);
 	fix_reg = (fix_volt & 0x7) << 1;
 /*
-    if (fix_on)
-        regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap, REG_TOP_DVFS_APB_DCDC_MM_FIX_VOLTAGE_CTRL,
-                         BIT_DCDC_MM_FIX_VOLTAGE_EN, (fix_reg | BIT_DCDC_MM_FIX_VOLTAGE_EN));
-    else
-        regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap, REG_TOP_DVFS_APB_DCDC_MM_FIX_VOLTAGE_CTRL,
-                        BIT_DCDC_MM_FIX_VOLTAGE_EN, fix_reg & (~BIT_DCDC_MM_FIX_VOLTAGE_EN));
-
-*/
+ *	if (fix_on)
+ *		regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap,
+ *			REG_TOP_DVFS_APB_DCDC_MM_FIX_VOLTAGE_CTRL,
+ *			BIT_DCDC_MM_FIX_VOLTAGE_EN, (fix_reg | BIT_DCDC_MM_FIX_VOLTAGE_EN));
+ *	else
+ *		regmap_update_bits(g_mmreg_map.mmdvfs_top_regmap,
+ *			REG_TOP_DVFS_APB_DCDC_MM_FIX_VOLTAGE_CTRL,
+ *			BIT_DCDC_MM_FIX_VOLTAGE_EN, fix_reg & (~BIT_DCDC_MM_FIX_VOLTAGE_EN));
+ */
 	pr_info("dvfs ops: %s\n", __func__);
 	return MM_DVFS_SUCCESS;
 }
@@ -61,27 +63,31 @@ int top_mm_dvfs_current_volt(struct devfreq *devfreq)
 {
 	unsigned int volt_reg = 0;
 /*
-	msleep(1);
-	regmap_read(g_mmreg_map.mmdvfs_top_regmap, REG_TOP_DVFS_APB_DCDC_MM_DVFS_STATE_DBG0, &volt_reg);
-	volt_reg = (volt_reg >> 20) & 0x7;
-	pr_info("dvfs_debug : %s volt_reg=%d \n", __func__, volt_reg); */
+ *	msleep(1);
+ *	regmap_read(g_mmreg_map.mmdvfs_top_regmap,
+ *		REG_TOP_DVFS_APB_DCDC_MM_DVFS_STATE_DBG0, &volt_reg);
+ *	volt_reg = (volt_reg >> 20) & 0x7;
+ *	pr_info("dvfs_debug : %s volt_reg=%d\n", __func__, volt_reg);
+ */
 	return volt_reg;
 }
 
 int mm_dvfs_read_current_volt(struct devfreq *devfreq)
 {
-/*	unsigned int volt_reg;
-
-	msleep(1);
-	volt_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DVFS_VOLTAGE_DBG);
-
-	pr_info("dvfs_debug : %s volt_reg=%d \n", __func__, volt_reg);
-	return (unsigned int)((volt_reg >> SHFT_BITS_MM_CURRENT_VOLTAGE) &
-		MASK_BITS_MM_CURRENT_VOLTAGE);*/
+/*
+ *	unsigned int volt_reg;
+ *
+ *	msleep(1);
+ *	volt_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DVFS_VOLTAGE_DBG);
+ *
+ *	pr_info("dvfs_debug : %s volt_reg=%d\n", __func__, volt_reg);
+ *	return (unsigned int)((volt_reg >> SHFT_BITS_MM_CURRENT_VOLTAGE) &
+ *		MASK_BITS_MM_CURRENT_VOLTAGE);
+ */
 	return 1;
 }
 
-/* *
+/*
  * register_ip_dvfs_ops() - Add ip ops
  * @dvfs_ops:     the dvfs_ops to be added
  */
@@ -94,8 +100,6 @@ int register_ip_dvfs_ops(struct ip_dvfs_ops *dvfs_ops)
 		pr_err("%s: Invalid parameters.\n", __func__);
 		return -EINVAL;
 	}
-
-	pr_err("  Enter  %s:  \n", __func__);
 
 	g = get_ip_dvfs_ops(dvfs_ops->name);
 
@@ -110,8 +114,6 @@ int register_ip_dvfs_ops(struct ip_dvfs_ops *dvfs_ops)
 	mutex_unlock(&ip_dvfsops_list_lock);
 
 err_out:
-	pr_err("  Exit %s:  \n", __func__);
-
 	return err;
 }
 
@@ -129,8 +131,6 @@ int unregister_ip_dvfs_ops(struct ip_dvfs_ops *dvfs_ops)
 		return -EINVAL;
 	}
 
-	pr_info("Enter   %s:  \n", __func__);
-
 	g = get_ip_dvfs_ops(dvfs_ops->name);
 	if (IS_ERR(g)) {
 		pr_err("%s: governor %s not registered\n", __func__, dvfs_ops->name);
@@ -143,8 +143,6 @@ int unregister_ip_dvfs_ops(struct ip_dvfs_ops *dvfs_ops)
 	mutex_unlock(&ip_dvfsops_list_lock);
 
 err_out:
-	pr_info("Exit  %s:  \n", __func__);
-
 	return err;
 }
 
@@ -225,13 +223,11 @@ int mmsys_notify_call_chain(mmsys_notifier_type notifier_type)
 	switch (notifier_type) {
 	case MMSYS_POWER_ON:
 
-#if 1
 		if (atomic_inc_return(&pw_opened) > 1) {
 			pr_err("dvfs:  pw opened already.");
 			atomic_dec(&pw_opened);
 			return -EMFILE;
 		}
-#endif
 
 		pr_info("%s:  pw opened count %d\n", __func__, atomic_read(&pw_opened));
 
@@ -239,50 +235,17 @@ int mmsys_notify_call_chain(mmsys_notifier_type notifier_type)
 		break;
 
 	case MMSYS_POWER_OFF:
-		if (atomic_dec_return(&pw_opened) != 0) {
-			pr_err("%s:  err: pw opened count= %d\n", __func__, atomic_read(&pw_opened));
-		}
+		if (atomic_dec_return(&pw_opened) != 0)
+			pr_err("%s: err: pw opened count = %d\n",
+				__func__, atomic_read(&pw_opened));
 		ret = blocking_notifier_call_chain(&mmsys_notifier_list, notifier_type, NULL);
 		break;
 	default:
 		return -EINVAL;
 	}
 
-    pr_info("%s: notifier_type :%d exit\n", __func__, notifier_type);
+	pr_info("%s: notifier_type :%d exit\n", __func__, notifier_type);
 
-    return MM_DVFS_SUCCESS;
+	return MM_DVFS_SUCCESS;
 }
 
-/*int mmsys_dvfs_power (int on, void *pDat)
-{
-    int ret = 0;
-        if(on==MMSYS_POWER_ON)
-        mmsys_notify_call_chain(MMSYS_POWER_ON);
-        else
-        mmsys_notify_call_chain(MMSYS_POWER_OFF);
-
-    return ret;
-
-}*/
-
-#if 0
- int mmsys_dvfs_pw_on(void)
-{
-	int ret = 0;
-	ret = sprd_cam_pw_on();
-	mmsys_notify_call_chain(MMSYS_POWER_ON);
-
-	return ret;
-}
- EXPORT_SYMBOL(mmsys_dvfs_pw_on);
-
-
- int mmsys_dvfs_pw_off(void)
-{
-	int ret = 0;
-	ret = sprd_cam_pw_off();
-	mmsys_notify_call_chain(MMSYS_POWER_OFF);
-	return ret;
-}
- EXPORT_SYMBOL(mmsys_dvfs_pw_off);
-#endif

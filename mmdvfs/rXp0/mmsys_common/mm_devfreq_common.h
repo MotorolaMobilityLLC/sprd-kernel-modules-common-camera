@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -96,51 +97,51 @@ int dvfs_notify_callback(struct notifier_block *nb,
 		unsigned long type, void *data);
 
 
-ssize_t get_dvfs_enable_show(struct device *dev,
+ssize_t set_hw_dvfs_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
-ssize_t set_dvfs_enable_store(struct device *dev,
+ssize_t set_hw_dvfs_en_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_auto_tune_en_show(struct device *dev,
+ssize_t set_auto_tune_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_auto_tune_en_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_work_freq_show(struct device *dev,
+ssize_t set_work_freq_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_work_freq_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_idle_freq_show(struct device *dev,
-                                  struct device_attribute *attr, char *buf);
+ssize_t set_idle_freq_show(struct device *dev,
+		struct device_attribute *attr, char *buf);
 
 ssize_t set_idle_freq_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
 
-ssize_t get_work_index_show(struct device *dev,
+ssize_t set_work_index_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_work_index_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_idle_index_show(struct device *dev,
+ssize_t set_idle_index_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_idle_index_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_fix_dvfs_show(struct device *dev,
+ssize_t set_fix_dvfs_value_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
-ssize_t set_fix_dvfs_store(struct device *dev,
+ssize_t set_fix_dvfs_value_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_dvfs_coffe_show(struct device *dev,
-                                   struct device_attribute *attr, char *buf);
+ssize_t set_dvfs_coffe_show(struct device *dev,
+		struct device_attribute *attr, char *buf);
 
 ssize_t set_dvfs_coffe_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
@@ -149,15 +150,15 @@ ssize_t get_ip_status_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t get_ip_status_store(struct device *dev,
-		struct device_attribute *attr, const char *buf, size_t count) ;
+		struct device_attribute *attr, const char *buf, size_t count);
 
 ssize_t get_dvfs_table_info_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
-ssize_t set_dvfs_table_info_store(struct device *dev,
+ssize_t get_dvfs_table_info_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_gfree_wait_delay_show(struct device *dev,
+ssize_t set_gfree_wait_delay_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_gfree_wait_delay_store(struct device *dev,
@@ -166,25 +167,25 @@ ssize_t set_gfree_wait_delay_store(struct device *dev,
 ssize_t set_freq_upd_hdsk_en_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_freq_upd_hdsk_en_show(struct device *dev,
+ssize_t set_freq_upd_hdsk_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_freq_upd_delay_en_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_freq_upd_delay_en_show(struct device *dev,
+ssize_t set_freq_upd_delay_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_freq_upd_en_byp_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_freq_upd_en_byp_show(struct device *dev,
+ssize_t set_freq_upd_en_byp_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 ssize_t set_sw_trig_en_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count);
 
-ssize_t get_sw_trig_en_show(struct device *dev,
+ssize_t set_sw_trig_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf);
 
 

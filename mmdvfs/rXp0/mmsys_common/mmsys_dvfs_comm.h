@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -46,7 +47,7 @@
 #define NORMAL_CHIP 0
 #define LOWV_CHIP 1
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE)
 #define DEVFREQ_NAME_LEN 16
 #endif
 

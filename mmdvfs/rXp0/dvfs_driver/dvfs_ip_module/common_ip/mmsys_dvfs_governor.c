@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -17,10 +18,10 @@
 #undef pr_fmt
 #endif
 #define pr_fmt(fmt) "mmsys-dvfs: mmsys_gover %d %s : "\
-        fmt, __LINE__, __func__
+		fmt, __LINE__, __func__
 
 
-ssize_t get_mmsys_power_show(struct device *dev, struct device_attribute *attr, char *buf)
+ssize_t mmsys_power_ctrl_show(struct device *dev, struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct mmsys_dvfs *mmsys;
@@ -37,7 +38,7 @@ ssize_t get_mmsys_power_show(struct device *dev, struct device_attribute *attr, 
 	return err;
 }
 
-ssize_t set_mmsys_power_store(struct device *dev, struct device_attribute *attr,
+ssize_t mmsys_power_ctrl_store(struct device *dev, struct device_attribute *attr,
 		const char *buf, size_t count)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -48,8 +49,8 @@ ssize_t set_mmsys_power_store(struct device *dev, struct device_attribute *attr,
 	pr_info("%s: enter mmsys_power_store\n", __func__);
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
-	if (!mm_power_flag) {
-		pr_info("dvfs not enable.\n");
+	if (!mmsys->dvfs_enable) {
+		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
@@ -77,14 +78,20 @@ ssize_t set_mmsys_power_store(struct device *dev, struct device_attribute *attr,
 	return count;
 }
 
-ssize_t get_sys_status_show(struct device *dev, struct device_attribute *attr,
+ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *attr,
 			char *buf)
 {
 	ssize_t len = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct mmsys_dvfs *mmsys;
 	struct ip_dvfs_status ip_status;
+
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
+
+	if (!mmsys->dvfs_enable) {
+		pr_info("dvfs power off\n");
+		return -EINVAL;
+	}
 
 	mutex_lock(&devfreq->lock);
 
@@ -92,9 +99,9 @@ ssize_t get_sys_status_show(struct device *dev, struct device_attribute *attr,
 		mmsys->dvfs_ops->get_ip_status != NULL &&
 		(mmsys->dvfs_ops->get_ip_status(devfreq, &ip_status) > 0)) {
 #if defined(DVFS_VERSION_N6L)
-		len = sprintf(buf, "ip "
-			"volt(V):\nmm_mtx_vote\tisp_vote\tcpp_vote\tjpg_vote\tdcam_mtx_vote"
-			"\tdcam01_vote\tdcam01axi_vote\tdcam23_vote\t"
+		len = sprintf(buf, "ip volt(V):\nmm_mtx_vote\tisp_vote\t"
+			"cpp_vote\tjpg_vote\tdcam_mtx_vote\tdcam01_vote\t"
+			"dcam01axi_vote\tdcam23_vote\t"
 			"dcam23axi_vote\tmm_vote\n");
 
 		len += sprintf(buf + len,
@@ -118,10 +125,10 @@ ssize_t get_sys_status_show(struct device *dev, struct device_attribute *attr,
 			ip_status.dcam0_1_axi_clk, ip_status.dcam2_3_clk,
 			ip_status.dcam2_3_axi_clk);
 #elif defined(DVFS_VERSION_R1P0)
-		len = sprintf(buf, "ip "
-			"volt(V):\nmtx_vote\tisp_vote\tfd_"
-			"vote\t\tcpp_vote\tjpg_vote\tdcam_vote\taxi_"
-			"vote\tmm_vote\t\ttop\n");
+		len = sprintf(buf, "ip volt(V):\n"
+			"mtx_vote\tisp_vote\tfd_vote\t\t"
+			"cpp_vote\tjpg_vote\tdcam_vote\taxi_vote\t"
+			"mm_vote\t\ttop\n");
 
 		len += sprintf(buf + len,
 			"%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\n",
@@ -140,21 +147,14 @@ ssize_t get_sys_status_show(struct device *dev, struct device_attribute *attr,
 			ip_status.dcam0_1_clk, ip_status.dcam0_1_axi_clk);
 #endif
 	} else {
-		len = sprintf(buf, "Error:Get ip status at wrong time.\nCamera is "
-		"power off or ip ops null\n\n");
+		len = sprintf(buf, "Error:Get ip status at wrong time.\n"
+		"Camera is power off or ip ops null\n\n");
 	}
 
 	mutex_unlock(&devfreq->lock);
 
 	return len;
 }
-
-ssize_t set_sys_status_store(struct device *dev, struct device_attribute *attr,
-		const char *buf, size_t count)
-{
-	return MM_DVFS_SUCCESS;
-}
-
 
 ssize_t set_sys_dvfs_hold_en_store(struct device *dev,
 		struct device_attribute *attr,
@@ -167,8 +167,8 @@ ssize_t set_sys_dvfs_hold_en_store(struct device *dev,
 
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
-	if (!mm_power_flag) {
-		pr_info("dvfs not enable.\n");
+	if (!mmsys->dvfs_enable) {
+		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
@@ -183,10 +183,10 @@ ssize_t set_sys_dvfs_hold_en_store(struct device *dev,
 
 	if (mmsys->dvfs_ops != NULL &&
 		mmsys->dvfs_ops->mmsys_dvfs_hold_en != NULL) {
-
-		mmsys->dvfs_ops->mmsys_dvfs_hold_en(devfreq, mmsys->mmsys_dvfs_para.sys_dvfs_hold_en);
+		mmsys->dvfs_ops->mmsys_dvfs_hold_en(devfreq,
+		mmsys->mmsys_dvfs_para.sys_dvfs_hold_en);
 	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+		pr_err("%s: ip  ops null\n", __func__);
 
 	mutex_unlock(&devfreq->lock);
 
@@ -194,7 +194,7 @@ ssize_t set_sys_dvfs_hold_en_store(struct device *dev,
 }
 
 
-ssize_t get_sys_dvfs_hold_en_show(struct device *dev,
+ssize_t set_sys_dvfs_hold_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -244,7 +244,7 @@ ssize_t set_sys_sw_dvfs_en_store(struct device *dev,
 	return count;
 }
 
-ssize_t get_sys_sw_dvfs_en_show(struct device *dev,
+ssize_t set_sys_sw_dvfs_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -262,7 +262,7 @@ ssize_t get_sys_sw_dvfs_en_show(struct device *dev,
 	return err;
 }
 
-ssize_t set_sys_dvfs_clk_gate_ctrl_store(struct device *dev,
+ssize_t set_sys_dvfs_clk_gate_store(struct device *dev,
 		struct device_attribute *attr,
 		const char *buf, size_t count)
 {
@@ -273,8 +273,8 @@ ssize_t set_sys_dvfs_clk_gate_ctrl_store(struct device *dev,
 
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
-	if (!mm_power_flag) {
-		pr_info("dvfs not enable.\n");
+	if (!mmsys->dvfs_enable) {
+		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
@@ -300,7 +300,7 @@ ssize_t set_sys_dvfs_clk_gate_ctrl_store(struct device *dev,
 	return count;
 }
 
-ssize_t get_sys_dvfs_clk_gate_ctrl_show(struct device *dev,
+ssize_t set_sys_dvfs_clk_gate_show(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
@@ -320,7 +320,7 @@ ssize_t get_sys_dvfs_clk_gate_ctrl_show(struct device *dev,
 	return err;
 }
 
-ssize_t set_sys_dvfs_wait_window_store(struct device *dev,
+ssize_t sys_dvfs_wait_window_store(struct device *dev,
 		struct device_attribute *attr,
 		const char *buf, size_t count)
 {
@@ -331,8 +331,8 @@ ssize_t set_sys_dvfs_wait_window_store(struct device *dev,
 
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
-	if (!mm_power_flag) {
-		pr_info("dvfs not enable.\n");
+	if (!mmsys->dvfs_enable) {
+		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
@@ -358,7 +358,7 @@ ssize_t set_sys_dvfs_wait_window_store(struct device *dev,
 	return count;
 }
 
-ssize_t get_sys_dvfs_wait_window_show(struct device *dev,
+ssize_t sys_dvfs_wait_window_show(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
@@ -388,8 +388,8 @@ ssize_t set_sys_dvfs_min_volt_store(struct device *dev,
 
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
-	if (!mm_power_flag) {
-		pr_info("dvfs not enable.\n");
+	if (!mmsys->dvfs_enable) {
+		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
@@ -415,7 +415,7 @@ ssize_t set_sys_dvfs_min_volt_store(struct device *dev,
 	return count;
 }
 
-ssize_t get_sys_dvfs_min_volt_show(struct device *dev,
+ssize_t set_sys_dvfs_min_volt_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -434,29 +434,20 @@ ssize_t get_sys_dvfs_min_volt_show(struct device *dev,
 }
 
 /*sys for gov_entries*/
-static DEVICE_ATTR(mmsys_power_ctrl, 0644, get_mmsys_power_show,
-		set_mmsys_power_store);
-static DEVICE_ATTR(get_sys_info, 0644, get_sys_status_show,
-		set_sys_status_store);
-static DEVICE_ATTR(set_sys_sw_dvfs_en, 0644, get_sys_sw_dvfs_en_show,
-		set_sys_sw_dvfs_en_store);
-static DEVICE_ATTR(set_sys_dvfs_hold_en, 0644, get_sys_dvfs_hold_en_show,
-		set_sys_dvfs_hold_en_store);
-static DEVICE_ATTR(set_sys_dvfs_clk_gate, 0644, get_sys_dvfs_clk_gate_ctrl_show,
-		set_sys_dvfs_clk_gate_ctrl_store);
-static DEVICE_ATTR(sys_dvfs_wait_window, 0644, get_sys_dvfs_wait_window_show,
-		set_sys_dvfs_wait_window_store);
-static DEVICE_ATTR(set_sys_dvfs_min_volt, 0644, get_sys_dvfs_min_volt_show,
-		set_sys_dvfs_min_volt_store);
-static DEVICE_ATTR(get_ip_status, 0644, get_sys_status_show, NULL);
+static DEVICE_ATTR_RW(mmsys_power_ctrl);
+static DEVICE_ATTR_RW(set_sys_sw_dvfs_en);
+static DEVICE_ATTR_RW(set_sys_dvfs_hold_en);
+static DEVICE_ATTR_RW(set_sys_dvfs_clk_gate);
+static DEVICE_ATTR_RW(sys_dvfs_wait_window);
+static DEVICE_ATTR_RW(set_sys_dvfs_min_volt);
+static DEVICE_ATTR_RO(get_cam_sys_status);
 
 
 static struct attribute *dev_entries[] = {
 
 	&dev_attr_mmsys_power_ctrl.attr,
-	&dev_attr_get_sys_info.attr,
 	&dev_attr_set_sys_sw_dvfs_en.attr,
-	&dev_attr_get_ip_status.attr,
+	&dev_attr_get_cam_sys_status.attr,
 	NULL,
 };
 
@@ -480,9 +471,9 @@ static struct attribute_group coeff_attr_group = {
 static void userspace_exit(struct devfreq *devfreq)
 {
 	/*
-	* Remove the sysfs entry, unless this is being called after
-	* device_del(), which should have done this already via kobject_del().
-	*/
+	 * Remove the sysfs entry, unless this is being called after
+	 * device_del(), which should have done this already via kobject_del().
+	 */
 	if (devfreq->dev.kobj.sd) {
 		sysfs_remove_group(&devfreq->dev.kobj, &dev_attr_group);
 		sysfs_remove_group(&devfreq->dev.kobj, &coeff_attr_group);
@@ -512,7 +503,7 @@ static int mmsys_dvfs_gov_get_target(struct devfreq *devfreq,
 	if (!mmsys->mmsys_dvfs_para.sys_sw_dvfs_en) {
 		unsigned long adjusted_freq = *freq;
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 		if (devfreq->max_freq && adjusted_freq > devfreq->max_freq)
 			adjusted_freq = devfreq->max_freq;
 

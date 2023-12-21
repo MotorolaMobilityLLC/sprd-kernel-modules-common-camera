@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -41,7 +42,6 @@ static int ip_dfs_en(struct devfreq *devfreq, unsigned int dvfs_eb)
 static int ip_auto_tune_en(struct devfreq *devfreq, unsigned long dvfs_eb)
 {
 	pr_debug("dvfs ops: %s\n", __func__);
-	/* cpp has no this funcation */
 	return MM_DVFS_SUCCESS;
 }
 
@@ -131,6 +131,7 @@ static int get_ip_status(struct devfreq *devfreq,
 	u32 volt_reg;
 	u32 clk_reg;
 	u32 i;
+
 	volt_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DVFS_CPP_VOLTAGE);
 	clk_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_CPP_DVFS_CGM_CFG_DBG);
 
@@ -165,9 +166,11 @@ static void set_ip_freq_upd_en_byp(unsigned int on)
 	reg_temp = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_FREQ_UPDATE_BYPASS);
 
 	if (on)
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPDATE_BYPASS, reg_temp | BIT_REG_CPP_FREQ_UPD_EN_BYP);
+		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPDATE_BYPASS,
+			reg_temp | BIT_REG_CPP_FREQ_UPD_EN_BYP);
 	else
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPDATE_BYPASS, reg_temp & (~BIT_REG_CPP_FREQ_UPD_EN_BYP));
+		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPDATE_BYPASS,
+			reg_temp & (~BIT_REG_CPP_FREQ_UPD_EN_BYP));
 	mutex_unlock(&mmsys_glob_reg_lock);
 	pr_debug("dvfs ops: %s\n", __func__);
 }
@@ -179,9 +182,11 @@ static void set_ip_freq_upd_delay_en(unsigned int on)
 	mutex_lock(&mmsys_glob_reg_lock);
 	reg_temp = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0);
 	if (on)
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0, reg_temp | BIT_CPP_FREQ_UPD_DELAY_EN);
+		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0,
+			reg_temp | BIT_CPP_FREQ_UPD_DELAY_EN);
 	else
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0, reg_temp & (~(BIT_CPP_FREQ_UPD_DELAY_EN)));
+		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0,
+			reg_temp & (~(BIT_CPP_FREQ_UPD_DELAY_EN)));
 	mutex_unlock(&mmsys_glob_reg_lock);
 
 	pr_debug("dvfs ops: %s\n", __func__);
@@ -195,9 +200,11 @@ static void set_ip_freq_upd_hdsk_en(unsigned int on)
 	reg_temp = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0);
 
 	if (on)
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0, reg_temp | BIT_CPP_FREQ_UPD_HDSK_EN);
+		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0,
+			reg_temp | BIT_CPP_FREQ_UPD_HDSK_EN);
 	else
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0, reg_temp & (~(BIT_CPP_FREQ_UPD_HDSK_EN)));
+		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_FREQ_UPD_TYPE_CFG0,
+			reg_temp & (~(BIT_CPP_FREQ_UPD_HDSK_EN)));
 	mutex_unlock(&mmsys_glob_reg_lock);
 
 	pr_debug("dvfs ops: %s\n", __func__);
@@ -205,19 +212,6 @@ static void set_ip_freq_upd_hdsk_en(unsigned int on)
 
 static void set_ip_dvfs_swtrig_en(unsigned int en)
 {
-	/*  u32 dfs_swtrig_en;
-
-	mutex_lock(&mmsys_glob_reg_lock);
-
-	dfs_swtrig_en = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DFS_SW_TRIG_CFG);
-	if (en)
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_DFS_SW_TRIG_CFG,
-			dfs_swtrig_en | BIT_CPP_DFS_SW_TRIG);
-	else
-		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_DFS_SW_TRIG_CFG,
-			dfs_swtrig_en & (~BIT_CPP_DFS_SW_TRIG));
-	mutex_unlock(&mmsys_glob_reg_lock);  */
-
 	pr_debug("dvfs ops: %s\n", __func__);
 }
 
@@ -226,6 +220,7 @@ static void set_ip_dvfs_work_index(struct devfreq *devfreq,
 			unsigned int index)
 {
 	u32 index_cfg_reg = 0;
+
 	index_cfg_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_CPP_DVFS_INDEX_CFG);
 	index_cfg_reg = (index_cfg_reg & (~0x7)) | index;
 	DVFS_REG_WR(REG_MM_DVFS_AHB_CPP_DVFS_INDEX_CFG, index_cfg_reg);
@@ -275,13 +270,14 @@ static void set_ip_dvfs_idle_index(struct devfreq *devfreq,
 static int ip_dvfs_init(struct devfreq *devfreq)
 {
 	struct module_dvfs *cpp;
+
 	cpp = dev_get_drvdata(devfreq->dev.parent);
 	if (!cpp) {
 		pr_info("undefined cpp_dvfs\n");
 		return -EINVAL;
 	}
 	cpp_dvfs_map_cfg();
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 	devfreq->max_freq = cpp_dvfs_config_table[7].clk_freq;
 	devfreq->min_freq = cpp_dvfs_config_table[0].clk_freq;
 #endif
@@ -295,7 +291,7 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 	ip_dfs_en(devfreq, CPP_DFS_EN);
 	cpp->dvfs_enable = TRUE;
 	cpp->freq = cpp_dvfs_config_table[CPP_WORK_INDEX_DEF].clk_freq;
-	pr_info("cpp dvfs init param: HDSK_EN %d WORK_INDEX_DEF %d IDLE_INDEX_DEF %d \n",
+	pr_info("cpp dvfs init param: HDSK_EN %d WORK_INDEX_DEF %d IDLE_INDEX_DEF %d",
 		CPP_FREQ_UPD_HDSK_EN, CPP_WORK_INDEX_DEF, CPP_IDLE_INDEX_DEF);
 	return MM_DVFS_SUCCESS;
 }
@@ -330,6 +326,7 @@ static void power_on_nb(struct devfreq *devfreq)
 static void power_off_nb(struct devfreq *devfreq)
 {
 	struct module_dvfs *cpp;
+
 	cpp = dev_get_drvdata(devfreq->dev.parent);
 	if (cpp != NULL) {
 		pr_info("cpp dvfs power_off\n");

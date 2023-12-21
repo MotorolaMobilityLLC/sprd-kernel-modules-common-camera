@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -59,7 +60,7 @@ static int vdsp_dvfs_gov_get_target(struct devfreq *devfreq,
 		else
 			adjusted_freq = module->module_dvfs_para.u_idle_freq;
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 		if (devfreq->max_freq && adjusted_freq > devfreq->max_freq)
 			adjusted_freq = devfreq->max_freq;
 
@@ -135,40 +136,24 @@ static int dvfs_remove(struct platform_device *pdev)
 }
 
 /*sys for gov_entries*/
-static DEVICE_ATTR(set_hw_dvfs_en, 0644, get_dvfs_enable_show,
-		   set_dvfs_enable_store);
-static DEVICE_ATTR(set_auto_tune_en, 0644, get_auto_tune_en_show,
-		   set_auto_tune_en_store);
-static DEVICE_ATTR(set_dvfs_coffe, 0644, get_dvfs_coffe_show,
-		   set_dvfs_coffe_store);
-static DEVICE_ATTR(get_ip_status, 0644, get_ip_status_show,
-		   get_ip_status_store);
-static DEVICE_ATTR(set_work_freq, 0644, get_work_freq_show,
-		   set_work_freq_store);
-static DEVICE_ATTR(set_idle_freq, 0644, get_idle_freq_show,
-		   set_idle_freq_store);
-static DEVICE_ATTR(set_work_index, 0644, get_work_index_show,
-		   set_work_index_store);
-static DEVICE_ATTR(set_idle_index, 0644, get_idle_index_show,
-		   set_idle_index_store);
-static DEVICE_ATTR(set_fix_dvfs_value, 0644, get_fix_dvfs_show,
-		   set_fix_dvfs_store);
-static DEVICE_ATTR(get_dvfs_table_info, 0644, get_dvfs_table_info_show,
-		   set_dvfs_table_info_store);
+static DEVICE_ATTR_RW(set_hw_dvfs_en);
+static DEVICE_ATTR_RW(set_auto_tune_en);
+static DEVICE_ATTR_RW(set_dvfs_coffe);
+static DEVICE_ATTR_RW(get_ip_status);
+static DEVICE_ATTR_RW(set_work_freq);
+static DEVICE_ATTR_RW(set_idle_freq);
+static DEVICE_ATTR_RW(set_work_index);
+static DEVICE_ATTR_RW(set_idle_index);
+static DEVICE_ATTR_RW(set_fix_dvfs_value);
+static DEVICE_ATTR_RW(get_dvfs_table_info);
+
 /*sys for coeff_entries*/
-static DEVICE_ATTR(set_gfree_wait_delay, 0644, get_gfree_wait_delay_show,
-		   set_gfree_wait_delay_store);
-static DEVICE_ATTR(set_freq_upd_hdsk_en, 0644, get_freq_upd_hdsk_en_show,
-		   set_freq_upd_hdsk_en_store);
-static DEVICE_ATTR(set_freq_upd_delay_en, 0644, get_freq_upd_delay_en_show,
-		   set_freq_upd_delay_en_store);
-static DEVICE_ATTR(set_freq_upd_en_byp, 0644, get_freq_upd_en_byp_show,
-		   set_freq_upd_en_byp_store);
-static DEVICE_ATTR(set_sw_trig_en, 0644, get_sw_trig_en_show,
-		   set_sw_trig_en_store);
-static DEVICE_ATTR(set_idle_def_index, 0644, get_idle_index_show,
-		   set_idle_index_store);
-static DEVICE_ATTR(set_work_def_index, 0644, get_work_index_show, NULL);
+static DEVICE_ATTR_RW(set_gfree_wait_delay);
+static DEVICE_ATTR_RW(set_freq_upd_hdsk_en);
+static DEVICE_ATTR_RW(set_freq_upd_delay_en);
+static DEVICE_ATTR_RW(set_freq_upd_en_byp);
+static DEVICE_ATTR_RW(set_sw_trig_en);
+
 
 static struct attribute *dev_entries[] = {
 	&dev_attr_set_hw_dvfs_en.attr,
@@ -190,8 +175,6 @@ static struct attribute *coeff_entries[] = {
 	&dev_attr_set_freq_upd_delay_en.attr,
 	&dev_attr_set_freq_upd_en_byp.attr,
 	&dev_attr_set_sw_trig_en.attr,
-	&dev_attr_set_work_def_index.attr,
-	&dev_attr_set_idle_def_index.attr,
 	&dev_attr_set_auto_tune_en.attr,
 	NULL,
 };
@@ -302,3 +285,4 @@ void vdsp_dvfs_exit(void)
 		pr_err("%s: failed to remove ops: %d\n", __func__, ret);
 
 }
+

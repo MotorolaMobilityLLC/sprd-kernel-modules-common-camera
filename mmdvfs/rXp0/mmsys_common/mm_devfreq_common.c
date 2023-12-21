@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -17,7 +18,7 @@
 #undef pr_fmt
 #endif
 #define pr_fmt(fmt) "mmsys-dvfs: common %d %s : "\
-        fmt, __LINE__, __func__
+		fmt, __LINE__, __func__
 
 int dvfs_target(struct device *dev, unsigned long *freq, u32 flags)
 {
@@ -25,6 +26,7 @@ int dvfs_target(struct device *dev, unsigned long *freq, u32 flags)
 	struct dev_pm_opp *opp;
 	unsigned long target_freq = *freq, target_volt = 0;
 	int err = 0;
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
@@ -81,6 +83,7 @@ int dvfs_get_dev_status(struct device *dev,
 int dvfs_get_cur_freq(struct device *dev, unsigned long *freq)
 {
 	struct module_dvfs *module = dev_get_drvdata(dev);
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
@@ -115,7 +118,7 @@ int dvfs_notify_callback(struct notifier_block *nb,
 }
 
 
-ssize_t get_dvfs_enable_show(struct device *dev,
+ssize_t set_hw_dvfs_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -138,7 +141,7 @@ ssize_t get_dvfs_enable_show(struct device *dev,
 	return err;
 }
 
-ssize_t set_dvfs_enable_store(struct device *dev,
+ssize_t set_hw_dvfs_en_store(struct device *dev,
 		struct device_attribute *attr,
 		const char *buf, size_t count)
 {
@@ -169,7 +172,7 @@ ssize_t set_dvfs_enable_store(struct device *dev,
 
 		module->dvfs_ops->ip_dfs_en(devfreq, module->module_dvfs_para.u_dvfs_en);
 	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+		pr_err("%s: ip  ops null\n", __func__);
 
 	err = count;
 	mutex_unlock(&devfreq->lock);
@@ -177,7 +180,7 @@ ssize_t set_dvfs_enable_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_auto_tune_en_show(struct device *dev,
+ssize_t set_auto_tune_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -230,7 +233,7 @@ ssize_t set_auto_tune_en_store(struct device *dev,
 		module->dvfs_ops->ip_auto_tune_en(devfreq,
 			module->module_dvfs_para.u_auto_tune_en);
 	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+		pr_err("%s: ip  ops null\n", __func__);
 
 	err = count;
 
@@ -239,12 +242,13 @@ ssize_t set_auto_tune_en_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_work_freq_show(struct device *dev,
+ssize_t set_work_freq_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {
@@ -294,7 +298,7 @@ ssize_t set_work_freq_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_idle_freq_show(struct device *dev,
+ssize_t set_idle_freq_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -351,7 +355,7 @@ ssize_t set_idle_freq_store(struct device *dev,
 		err = module->dvfs_ops->set_idle_freq(devfreq,
 			module->module_dvfs_para.u_idle_freq);
 	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+		pr_err("%s: ip  ops null\n", __func__);
 
 	if (err == 0)
 		err = count;
@@ -360,7 +364,7 @@ ssize_t set_idle_freq_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_work_index_show(struct device *dev,
+ssize_t set_work_index_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -415,7 +419,7 @@ ssize_t set_work_index_store(struct device *dev,
 		module->dvfs_ops->set_ip_dvfs_work_index(devfreq,
 			module->module_dvfs_para.u_work_index);
 	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+		pr_err("%s: ip  ops null\n", __func__);
 
 	err = count;
 	mutex_unlock(&devfreq->lock);
@@ -423,7 +427,7 @@ ssize_t set_work_index_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_idle_index_show(struct device *dev,
+ssize_t set_idle_index_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -471,9 +475,10 @@ ssize_t set_idle_index_store(struct device *dev,
 
 	if (module->dvfs_ops != NULL &&
 		module->dvfs_ops->set_ip_dvfs_idle_index != NULL && (err != 0)) {
-		module->dvfs_ops->set_ip_dvfs_idle_index(devfreq, module->module_dvfs_para.u_idle_index);
+		module->dvfs_ops->set_ip_dvfs_idle_index(devfreq,
+			module->module_dvfs_para.u_idle_index);
 	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+		pr_err("%s: ip  ops null\n", __func__);
 
 	err = count;
 	mutex_unlock(&devfreq->lock);
@@ -481,12 +486,13 @@ ssize_t set_idle_index_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_fix_dvfs_show(struct device *dev,
+ssize_t set_fix_dvfs_value_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {
@@ -504,7 +510,7 @@ ssize_t get_fix_dvfs_show(struct device *dev,
 	return err;
 }
 
-ssize_t set_fix_dvfs_store(struct device *dev,
+ssize_t set_fix_dvfs_value_store(struct device *dev,
 		struct device_attribute *attr,
 		const char *buf, size_t count)
 {
@@ -527,10 +533,10 @@ ssize_t set_fix_dvfs_store(struct device *dev,
 	}
 	module->module_dvfs_para.u_fix_volt = fix_volt;
 
-	if (module->dvfs_ops != NULL && module->dvfs_ops->set_fix_dvfs_value != NULL) {
+	if (module->dvfs_ops != NULL && module->dvfs_ops->set_fix_dvfs_value != NULL)
 		module->dvfs_ops->set_fix_dvfs_value(devfreq, module->module_dvfs_para.u_fix_volt);
-	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+	else
+		pr_err("%s: ip  ops null\n", __func__);
 
 	err = count;
 	mutex_unlock(&devfreq->lock);
@@ -538,7 +544,7 @@ ssize_t set_fix_dvfs_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_dvfs_coffe_show(struct device *dev,
+ssize_t set_dvfs_coffe_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct devfreq *devfreq = to_devfreq(dev);
@@ -602,10 +608,10 @@ ssize_t set_dvfs_coffe_store(struct device *dev,
 		return -EINVAL;
 	}
 
-	if (module->dvfs_ops != NULL && module->dvfs_ops->set_ip_dvfs_coffe != NULL) {
+	if (module->dvfs_ops != NULL && module->dvfs_ops->set_ip_dvfs_coffe != NULL)
 		err = module->dvfs_ops->set_ip_dvfs_coffe(devfreq, &dvfs_coffe);
-	} else
-		pr_err("%s: ip  ops null\n", __func__);;
+	else
+		pr_err("%s: ip  ops null\n", __func__);
 
 	err = count;
 
@@ -631,19 +637,19 @@ ssize_t get_ip_status_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module->dvfs_ops != NULL && module->dvfs_ops->get_ip_status != NULL) {
+	if (module->dvfs_ops != NULL && module->dvfs_ops->get_ip_status != NULL)
 		ret = module->dvfs_ops->get_ip_status(devfreq, &ip_status);
-	} else
+	else
 		pr_info("%s: dvfs_read_ops is null\n", __func__);
 
-	if (module->dvfs_ops != NULL && module->dvfs_ops->top_current_volt != NULL) {
+	if (module->dvfs_ops != NULL && module->dvfs_ops->top_current_volt != NULL)
 		ret = module->dvfs_ops->top_current_volt(devfreq, &top_volt);
-	} else
+	else
 		pr_info("%s: dvfs_read_top_volt is null\n", __func__);
 
-	if (module->dvfs_ops != NULL && module->dvfs_ops->mm_current_volt != NULL) {
+	if (module->dvfs_ops != NULL && module->dvfs_ops->mm_current_volt != NULL)
 		ret = module->dvfs_ops->mm_current_volt(devfreq, &mm_volt);
-	} else
+	else
 		pr_info("%s: dvfs_read_top_volt is null\n", __func__);
 
 	len = sprintf(buf, "module_dvfs_read_clk=%d\n", ip_status.current_ip_clk);
@@ -682,11 +688,9 @@ ssize_t get_dvfs_table_info_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module->dvfs_ops != NULL && module->dvfs_ops->get_ip_dvfs_table != NULL) {
-
+	if (module->dvfs_ops != NULL && module->dvfs_ops->get_ip_dvfs_table != NULL)
 		err = module->dvfs_ops->get_ip_dvfs_table(devfreq, dvfs_table);
-
-	} else
+	else
 		pr_info("%s: ip ops null\n", __func__);
 
 	for (i = 0; i < 8; i++) {
@@ -705,7 +709,7 @@ ssize_t get_dvfs_table_info_show(struct device *dev,
 	return len;
 }
 
-ssize_t set_dvfs_table_info_store(struct device *dev,
+ssize_t get_dvfs_table_info_store(struct device *dev,
 		struct device_attribute *attr,
 		const char *buf, size_t count)
 {
@@ -742,10 +746,9 @@ ssize_t set_dvfs_table_info_store(struct device *dev,
 	map_index = dvfs_table.map_index;
 	module->module_dvfs_para.ip_dvfs_map[map_index] = dvfs_table;
 
-	if (module->dvfs_ops != NULL && module->dvfs_ops->set_ip_dvfs_table != NULL) {
-
+	if (module->dvfs_ops != NULL && module->dvfs_ops->set_ip_dvfs_table != NULL)
 		err = module->dvfs_ops->set_ip_dvfs_table(devfreq, &dvfs_table);
-	} else
+	else
 		pr_info("%s: ip ops null\n", __func__);
 
 	err = count;
@@ -755,13 +758,14 @@ ssize_t set_dvfs_table_info_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_gfree_wait_delay_show(struct device *dev,
+ssize_t set_gfree_wait_delay_show(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {
@@ -856,13 +860,14 @@ ssize_t set_freq_upd_hdsk_en_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_freq_upd_hdsk_en_show(struct device *dev,
+ssize_t set_freq_upd_hdsk_en_show(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {
@@ -917,13 +922,14 @@ ssize_t set_freq_upd_delay_en_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_freq_upd_delay_en_show(struct device *dev,
+ssize_t set_freq_upd_delay_en_show(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {
@@ -978,13 +984,14 @@ ssize_t set_freq_upd_en_byp_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_freq_upd_en_byp_show(struct device *dev,
+ssize_t set_freq_upd_en_byp_show(struct device *dev,
 		struct device_attribute *attr,
 		char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {
@@ -1036,12 +1043,13 @@ ssize_t set_sw_trig_en_store(struct device *dev,
 	return err;
 }
 
-ssize_t get_sw_trig_en_show(struct device *dev,
+ssize_t set_sw_trig_en_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	int err = 0;
 	struct devfreq *devfreq = to_devfreq(dev);
 	struct module_dvfs *module = NULL;
+
 	module = dev_get_drvdata(devfreq->dev.parent);
 
 	if (module == NULL) {

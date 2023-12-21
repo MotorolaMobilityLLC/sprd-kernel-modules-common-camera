@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -373,7 +374,7 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 		return -EINVAL;
 	}
 	vdsp_dvfs_map_cfg();
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 	devfreq->max_freq = vdsp_dvfs_config_table[7].clk_freq;
 	devfreq->min_freq = vdsp_dvfs_config_table[0].clk_freq;
 #endif

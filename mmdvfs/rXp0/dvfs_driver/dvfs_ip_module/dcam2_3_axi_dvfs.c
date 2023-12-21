@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2021-2023 UNISOC Communications Inc.
  *
@@ -28,6 +29,7 @@ static int ip_auto_tune_en(struct devfreq *devfreq, unsigned long dvfs_eb)
 {
 #ifdef DVFS_VERSION_N6L
 	u32 dfs_en_reg;
+
 	mutex_lock(&mmsys_glob_reg_lock);
 	dfs_en_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_AUTO_TUNE_EN_CTRL);
 	if (dvfs_eb)
@@ -36,7 +38,7 @@ static int ip_auto_tune_en(struct devfreq *devfreq, unsigned long dvfs_eb)
 	else
 		DVFS_REG_WR(REG_MM_DVFS_AHB_MM_AUTO_TUNE_EN_CTRL,
 		dfs_en_reg & (~BIT_DCAM2_3_AXI_AUTO_TUNE_EN));
-	mutex_unlock(&mmsys_glob_reg_lock); 
+	mutex_unlock(&mmsys_glob_reg_lock);
 #endif
 	return MM_DVFS_SUCCESS;
 }
@@ -129,6 +131,7 @@ static int get_ip_status(struct devfreq *devfreq,
 	u32 volt_reg;
 	u32 clk_reg;
 	u32 i;
+
 	volt_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DVFS_VOLTAGE_DBG0);
 	clk_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_MM_DCAM2_3_AXI_DVFS_CGM_CFG_DBG);
 
@@ -211,6 +214,7 @@ static void set_ip_dvfs_work_index(struct devfreq *devfreq,
 			unsigned int index)
 {
 	u32 index_cfg_reg = 0;
+
 	index_cfg_reg = DVFS_REG_RD(REG_MM_DVFS_AHB_DCAM2_3_AXI_DVFS_INDEX_CFG);
 	index_cfg_reg = (index_cfg_reg & (~0x7)) | index;
 	DVFS_REG_WR(REG_MM_DVFS_AHB_DCAM2_3_AXI_DVFS_INDEX_CFG, index_cfg_reg);
@@ -219,8 +223,8 @@ static void set_ip_dvfs_work_index(struct devfreq *devfreq,
 
 /*work-idle dvfs index ops*/
 static void get_ip_dvfs_work_index(struct devfreq *devfreq,
-			unsigned int *index) {
-
+			unsigned int *index)
+{
 	*index = DVFS_REG_RD(REG_MM_DVFS_AHB_DCAM2_3_AXI_DVFS_INDEX_CFG);
 
 	pr_debug("dvfs ops: %s, work_index=%d\n", __func__, *index);
@@ -257,6 +261,7 @@ static void dcam2_3_axi_dvfs_map_cfg(void)
 static int ip_dvfs_init(struct devfreq *devfreq)
 {
 	struct module_dvfs *dcam2_3_axi;
+
 	dcam2_3_axi = dev_get_drvdata(devfreq->dev.parent);
 	if (!dcam2_3_axi) {
 		pr_info("undefined dcamaxi_dvfs\n");
@@ -264,10 +269,10 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 	}
 
 	dcam2_3_axi_dvfs_map_cfg();
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(5, 15, 0) > LINUX_VERSION_CODE)
 	devfreq->max_freq = dcam2_3_axi_dvfs_config_table[7].clk_freq;
 	devfreq->min_freq = dcam2_3_axi_dvfs_config_table[0].clk_freq;
-#endif 
+#endif
 	set_ip_freq_upd_en_byp(DCAM2_3_AXI_FREQ_UPD_EN_BYP);
 	set_ip_freq_upd_delay_en(DCAM2_3_AXI_FREQ_UPD_DELAY_EN);
 	set_ip_freq_upd_hdsk_en(DCAM2_3_AXI_FREQ_UPD_HDSK_EN);
@@ -280,8 +285,9 @@ static int ip_dvfs_init(struct devfreq *devfreq)
 	dcam2_3_axi->dvfs_enable = TRUE;
 	dcam2_3_axi->freq = dcam2_3_axi_dvfs_config_table[DCAM2_3_AXI_WORK_INDEX_DEF].clk_freq;
 
-	pr_info("dcam2_3_axi dvfs init param: HDSK_EN %d WORK_INDEX_DEF %d IDLE_INDEX_DEF %d\n",
-		DCAM2_3_AXI_FREQ_UPD_HDSK_EN, DCAM2_3_AXI_WORK_INDEX_DEF, DCAM2_3_AXI_IDLE_INDEX_DEF);
+	pr_info("dcam2_3_axi dvfs init param: HDSK_EN %d WORK_INDEX_DEF %d IDLE_INDEX_DEF %d",
+		DCAM2_3_AXI_FREQ_UPD_HDSK_EN, DCAM2_3_AXI_WORK_INDEX_DEF,
+		DCAM2_3_AXI_IDLE_INDEX_DEF);
 
 	return MM_DVFS_SUCCESS;
 }
@@ -316,6 +322,7 @@ static void power_on_nb(struct devfreq *devfreq)
 static void power_off_nb(struct devfreq *devfreq)
 {
 	struct module_dvfs *dcam2_3_axi;
+
 	dcam2_3_axi = dev_get_drvdata(devfreq->dev.parent);
 	if (dcam2_3_axi != NULL) {
 		pr_info("dcam2_3_axi dvfs power off\n");
@@ -374,3 +381,4 @@ struct ip_dvfs_ops dcam2_3_axi_dvfs_ops = {
 	.mm_current_volt = mm_current_volt,
 	.event_handler = NULL,
 };
+
