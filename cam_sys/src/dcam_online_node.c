@@ -1475,6 +1475,7 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 	ret = hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_MIPI_CAP_SET, &caparg);
 	if (ret < 0) {
 		pr_err("fail to set DCAM%u mipi cap\n", node->hw_ctx_id);
+		dcamonline_ctx_unbind(node);
 		return ret;
 	}
 
@@ -1636,6 +1637,7 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 err:
 	if (node->nr3_frm)
 		cam_queue_empty_frame_put(node->nr3_frm);
+	dcamonline_ctx_unbind(node);
 	return ret;
 }
 
