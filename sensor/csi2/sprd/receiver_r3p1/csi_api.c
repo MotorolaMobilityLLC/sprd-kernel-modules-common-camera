@@ -91,16 +91,17 @@ static int csi_mipi_clk_enable(int sensor_id)
 
 	if(cnt < 0)
 		cnt = 0;
-
-	if((BIT_5 | BIT_4 | BIT_3)!=(reg_rd(0x30000008)&(BIT_5 | BIT_4 | BIT_3))) {
+	
+	if(0 == (reg_rd(0x30000000) & (BIT_6 | BIT_5 | BIT_4))) {
+		pr_info("enable all csi clk, src soc clk\n");
 		reg_base = ioremap(0x30000008, 1);
 		if (!reg_base) {
 			pr_info("0x%x: ioremap failed\n", 0x30000008);
 			return -1;
 		}
-
 		REG_MWR(reg_base, BIT_5 | BIT_4 | BIT_3, BIT_5 | BIT_4 | BIT_3);
 		iounmap(reg_base);
+
 		reg_base = ioremap(0x3001004c, 9);
 		if (!reg_base) {
 			pr_info("0x%x: ioremap failed\n", 0x3001004c);
@@ -110,8 +111,9 @@ static int csi_mipi_clk_enable(int sensor_id)
 		REG_MWR(reg_base + 4, BIT_16, ~BIT_16);
 		REG_MWR(reg_base + 8, BIT_16, ~BIT_16);
 		iounmap(reg_base);
-		//csi_api_reg_trace();
 	}
+
+	pr_info("enable csi%d clk", dt_info->controller_id);
 	ret = clk_prepare_enable(dt_info->csi_eb_clk);
 	if (ret) {
 		pr_err("fail to csi eb clk\n");
@@ -129,14 +131,16 @@ static int csi_mipi_clk_enable(int sensor_id)
 		MASK_AON_APB_CGM_CPHY_CFG_EN,
 		MASK_AON_APB_CGM_CPHY_CFG_EN);
 
-	ret = clk_prepare_enable(dt_info->csi_src_eb);
+	if(!csi_pattern_enable) {
+		ret = clk_prepare_enable(dt_info->csi_src_eb);
+		pr_info("src sensor clk");
+	}
 
 	if (ret){
 		pr_err("fail to csi mipi clk src eb\n");
 		return ret;
 	}
-	if(csi_pattern_enable)
-		clk_disable_unprepare(dt_info->csi_src_eb);//don't need enable in ipg mode
+
 	cnt++;
 	return ret;
 }
@@ -166,19 +170,22 @@ static void csi_mipi_clk_disable(int sensor_id)
 		~MASK_AON_APB_CGM_CPHY_CFG_EN);
 	cnt--;
 	pr_info("cnt 0x%x 0x%x\n", cnt, reg_rd(0x30000008));
-	if(!cnt) {
+
+	pr_info("disable csi%d eb_clk, src soc clk\n", dt_info->controller_id);
+	clk_disable_unprepare(dt_info->csi_eb_clk);
+	if(!csi_pattern_enable)
+		clk_disable_unprepare(dt_info->csi_src_eb);//don't need enable in ipg mode
+	
+	if(0 == (reg_rd(0x30000000) & (BIT_6 | BIT_5 | BIT_4))) {
+		pr_info("disable all mipi_csi_gate_eb\n");
 		reg_base = ioremap(0x30000008, 1);
 		if (!reg_base) {
 			pr_info("0x%x: ioremap failed\n", 0x30000008);
 		}
 		REG_MWR(reg_base, BIT_5 | BIT_4 | BIT_3, 0);
 		iounmap(reg_base);
-	}
 
-	clk_disable_unprepare(dt_info->mipi_csi_gate_eb);
-	clk_disable_unprepare(dt_info->csi_eb_clk);
-	if(!csi_pattern_enable)
-		clk_disable_unprepare(dt_info->csi_src_eb);//don't need enable in ipg mode
+	}
 
 }
 
