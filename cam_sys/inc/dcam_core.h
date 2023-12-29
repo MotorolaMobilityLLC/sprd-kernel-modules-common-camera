@@ -44,13 +44,6 @@
 #define tsid(x)                           ((x) & (DCAM_FRAME_TIMESTAMP_COUNT - 1))
 #define DCAM_NR3_MV_MAX                   16
 
-enum dcam_scaler_type {
-	DCAM_SCALER_BINNING = 0,
-	DCAM_SCALER_BY_YUVSCALER,
-	DCAM_SCALER_BYPASS,
-	DCAM_SCALER_MAX,
-};
-
 enum dcam_path_state {
 	DCAM_PATH_IDLE,
 	DCAM_PATH_PAUSE,

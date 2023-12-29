@@ -1542,7 +1542,8 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 			reg_val = DCAM_REG_RD(idx, DCAM_BUF_CTRL);
 			reg_val = reg_val & BIT_19;
 			DCAM_REG_MWR(idx, DCAM_BUF_CTRL, BIT_19, ~reg_val);
-		}
+		} else
+			pr_err("fail to get invalid scaler_sel %d\n", sizearg->scaler_sel);
 
 		DCAM_REG_WR(idx, DCAM_SCL0_TRIM1_START, 0);
 		reg_val = (sizearg->out_size.h << 16) | sizearg->out_size.w;

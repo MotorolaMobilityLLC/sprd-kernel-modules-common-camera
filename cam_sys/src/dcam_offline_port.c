@@ -374,7 +374,7 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 			case CAM_YUV420_2FRAME_MIPI:
 			case CAM_YVU420_2FRAME_MIPI:
 				if ((crop_size.w == dst_size.w) && (crop_size.h == dst_size.h)) {
-					port->scaler_sel = DCAM_SCALER_BYPASS;
+					port->scaler_sel = PORT_SCALER_BYPASS;
 					break;
 				}
 				if (port->in_trim.size_x > (dst_size.w * DCAM_SCALE_DOWN_MAX)) {
@@ -383,7 +383,7 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 					ret = -1;
 					return ret;
 				}
-				port->scaler_sel = DCAM_SCALER_BY_YUVSCALER;
+				port->scaler_sel = PORT_SCALER_BY_YUVSCALER;
 				port->scaler_info.scaler_factor_in = port->in_trim.size_x;
 				port->scaler_info.scaler_factor_out = dst_size.w;
 				port->scaler_info.scaler_ver_factor_in = port->in_trim.size_y;
