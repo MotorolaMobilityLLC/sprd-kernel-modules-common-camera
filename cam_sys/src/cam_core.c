@@ -1573,10 +1573,6 @@ static void camcore_pre_pipeline_info_get(struct camera_module *module, struct c
 {
 	struct cam_hw_info *hw = NULL;
 
-	if (!module || !pipeline_type || !dcam_port_id || !channel)
-		pr_err("fail to get input handle:module:%p, pipeline_type:%p, dcam_port_id:%p, channel:%p.\n",
-			module, pipeline_type, dcam_port_id, channel);
-
 	hw = module->grp->hw_info;
 	if (module->cam_uinfo.sensor_if.img_fmt == DCAM_CAP_MODE_YUV &&
 		hw->ip_dcam[0]->dcamhw_abt->output_yuv_support == CAM_DISABLE)
@@ -1595,10 +1591,6 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 		uint32_t *pipeline_type, int *dcam_port_id, int *isp_port_id)
 {
 	struct cam_hw_info *hw = NULL;
-
-	if (!module || !pipeline_type || !dcam_port_id || !channel)
-		pr_err("fail to get input handle:module:%p, pipeline_type:%p, dcam_port_id:%p, channel:%p.\n",
-			module, pipeline_type, dcam_port_id, channel);
 
 	hw = module->grp->hw_info;
 	if (module->cam_uinfo.zsl_num != 0 || module->cam_uinfo.is_dual)
