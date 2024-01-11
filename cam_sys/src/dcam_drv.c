@@ -135,7 +135,7 @@ static int dcam_drv_lite_dt_parse(struct device_node *dn, struct cam_hw_info *hw
 				reg_res.name, ip_dcam->phy_base, ip_dcam->reg_base,
 				irq_res.name, ip_dcam->irq_no);
 
-			sprintf(dcam_name, "lite%d_reset", i);
+			snprintf(dcam_name, 20, "lite%d_reset", i);
 			if (!cam_kernel_adapt_syscon_get_args_by_name(lite_node, dcam_name,
 				ARRAY_SIZE(args), args)) {
 				ip_dcam->syscon.rst = args[0];
@@ -145,7 +145,7 @@ static int dcam_drv_lite_dt_parse(struct device_node *dn, struct cam_hw_info *hw
 				return -EINVAL;
 			}
 			#if defined (PROJ_QOGIRN6L)
-			sprintf(dcam_name, "lite%d_mipi_reset", i);
+			snprintf(dcam_name, 20, "lite%d_mipi_reset", i);
 			if (!cam_kernel_adapt_syscon_get_args_by_name(lite_node, dcam_name,
 				ARRAY_SIZE(args), args)) {
 				ip_dcam->syscon.rst_mipi_mask = args[1];
