@@ -30,9 +30,9 @@ ssize_t mmsys_power_ctrl_show(struct device *dev, struct device_attribute *attr,
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 	mutex_lock(&devfreq->lock);
 	if (!mmsys->power_ctrl)
-		err = sprintf(buf, "%lu\n", mmsys->power_ctrl);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%lu\n", mmsys->power_ctrl);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE,"undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -99,12 +99,12 @@ ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *att
 		mmsys->dvfs_ops->get_ip_status != NULL &&
 		(mmsys->dvfs_ops->get_ip_status(devfreq, &ip_status) > 0)) {
 #if defined(DVFS_VERSION_N6L)
-		len = sprintf(buf, "ip volt(V):\nmm_mtx_vote\tisp_vote\t"
+		len = snprintf(buf, GOV_BUFF_SIZE, "ip volt(V):\nmm_mtx_vote\tisp_vote\t"
 			"cpp_vote\tjpg_vote\tdcam_mtx_vote\tdcam01_vote\t"
 			"dcam01axi_vote\tdcam23_vote\t"
 			"dcam23axi_vote\tmm_vote\n");
 
-		len += sprintf(buf + len,
+		len += snprintf(buf + len, GOV_BUFF_SIZE,
 			"%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\n",
 			ip_status.mm_mtx_vote_volt, ip_status.isp_vote_volt,
 			ip_status.cpp_vote_volt, ip_status.jpg_vote_volt,
@@ -112,25 +112,26 @@ ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *att
 			ip_status.dcam0_1_axi_vote_volt, ip_status.dcam2_3_vote_volt,
 			ip_status.dcam2_3_axi_vote_volt, ip_status.mm_vote_volt);
 
-		len += sprintf(
-			buf + len,
+		len += snprintf(
+			buf + len, GOV_BUFF_SIZE,
 			"ip clock(Hz):\nmm_mtx\t\tisp\t\tcpp\t\tjpg\t\t"
 			"dcam_mtx\tdcam01\t\tdcam01axi\tdcam23\t\t"
 			"dcam23axi\n");
 
-		len += sprintf(buf + len, "%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+		len += snprintf(buf + len, GOV_BUFF_SIZE,
+			"%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
 			ip_status.mm_mtx_clk, ip_status.isp_clk,
 			ip_status.cpp_clk, ip_status.jpg_clk,
 			ip_status.dcam_mtx_clk,  ip_status.dcam0_1_clk,
 			ip_status.dcam0_1_axi_clk, ip_status.dcam2_3_clk,
 			ip_status.dcam2_3_axi_clk);
 #elif defined(DVFS_VERSION_R1P0)
-		len = sprintf(buf, "ip volt(V):\n"
+		len = snprintf(buf, GOV_BUFF_SIZE, "ip volt(V):\n"
 			"mtx_vote\tisp_vote\tfd_vote\t\t"
 			"cpp_vote\tjpg_vote\tdcam_vote\taxi_vote\t"
 			"mm_vote\t\ttop\n");
 
-		len += sprintf(buf + len,
+		len += snprintf(buf + len, GOV_BUFF_SIZE,
 			"%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\t\t%s\n",
 			ip_status.mm_mtx_vote_volt, ip_status.isp_vote_volt,
 			ip_status.fd_vote_volt, ip_status.cpp_vote_volt,
@@ -138,17 +139,19 @@ ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *att
 			ip_status.dcam0_1_axi_vote_volt, ip_status.mm_vote_volt,
 			ip_status.top_volt);
 
-		len += sprintf(buf + len,
+		len += snprintf(buf + len, GOV_BUFF_SIZE,
 			"ip clock(Hz):\nmtx\t\tisp\t\tfd\t\tcpp\t\tjpg\t\tdcam\t\taxi\n");
 
-		len += sprintf(buf + len, "%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+		len += snprintf(buf + len, GOV_BUFF_SIZE,
+			"%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
 			ip_status.mm_mtx_clk, ip_status.isp_clk, ip_status.fd_clk,
 			ip_status.cpp_clk, ip_status.jpg_clk,
 			ip_status.dcam0_1_clk, ip_status.dcam0_1_axi_clk);
 #endif
 	} else {
-		len = sprintf(buf, "Error:Get ip status at wrong time.\n"
-		"Camera is power off or ip ops null\n\n");
+		len = snprintf(buf, GOV_BUFF_SIZE,
+			"Error:Get ip status at wrong time.\n"
+			"Camera is power off or ip ops null\n\n");
 	}
 
 	mutex_unlock(&devfreq->lock);
@@ -204,9 +207,9 @@ ssize_t set_sys_dvfs_hold_en_show(struct device *dev,
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 	mutex_lock(&devfreq->lock);
 	if (!mmsys->mmsys_dvfs_para.sys_dvfs_hold_en)
-		err = sprintf(buf, "%d\n", mmsys->mmsys_dvfs_para.sys_dvfs_hold_en);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", mmsys->mmsys_dvfs_para.sys_dvfs_hold_en);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -254,9 +257,9 @@ ssize_t set_sys_sw_dvfs_en_show(struct device *dev,
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 	mutex_lock(&devfreq->lock);
 	if (!mmsys->mmsys_dvfs_para.sys_sw_dvfs_en)
-		err = sprintf(buf, "%d\n", mmsys->mmsys_dvfs_para.sys_sw_dvfs_en);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", mmsys->mmsys_dvfs_para.sys_sw_dvfs_en);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -312,9 +315,9 @@ ssize_t set_sys_dvfs_clk_gate_show(struct device *dev,
 	mutex_lock(&devfreq->lock);
 	if (!mmsys->mmsys_dvfs_para.sys_dvfs_clk_gate_ctrl)
 		err =
-			sprintf(buf, "%d\n", mmsys->mmsys_dvfs_para.sys_dvfs_clk_gate_ctrl);
+			snprintf(buf, GOV_BUFF_SIZE, "%d\n", mmsys->mmsys_dvfs_para.sys_dvfs_clk_gate_ctrl);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -369,9 +372,9 @@ ssize_t sys_dvfs_wait_window_show(struct device *dev,
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 	mutex_lock(&devfreq->lock);
 	if (!mmsys->mmsys_dvfs_para.sys_dvfs_wait_window)
-		err = sprintf(buf, "%d\n", mmsys->mmsys_dvfs_para.sys_dvfs_wait_window);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", mmsys->mmsys_dvfs_para.sys_dvfs_wait_window);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -425,9 +428,9 @@ ssize_t set_sys_dvfs_min_volt_show(struct device *dev,
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 	mutex_lock(&devfreq->lock);
 	if (!mmsys->mmsys_dvfs_para.sys_sw_dvfs_en)
-		err = sprintf(buf, "%d\n", mmsys->mmsys_dvfs_para.sys_sw_dvfs_en);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", mmsys->mmsys_dvfs_para.sys_sw_dvfs_en);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;

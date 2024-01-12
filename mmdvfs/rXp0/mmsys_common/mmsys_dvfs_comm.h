@@ -42,6 +42,7 @@
 #define MM_DVFS_SUCCESS 0
 #define TOP_SW_DVFS_ENABLE 0 //1:enable 0:disable
 #define MM_SW_DVFS_DISABLE 0  //1:enable 0:disable
+#define GOV_BUFF_SIZE 1024
 
 /* for confirm lowv chip */
 #define NORMAL_CHIP 0

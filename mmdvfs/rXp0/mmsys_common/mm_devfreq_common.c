@@ -133,9 +133,9 @@ ssize_t set_hw_dvfs_en_show(struct device *dev,
 
 	mutex_lock(&devfreq->lock);
 	if (module != NULL)
-		err = sprintf(buf, "%d\n", module->module_dvfs_para.u_dvfs_en);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_dvfs_en);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -195,9 +195,9 @@ ssize_t set_auto_tune_en_show(struct device *dev,
 
 	mutex_lock(&devfreq->lock);
 	if (module != NULL)
-		err = sprintf(buf, "%d\n", module->module_dvfs_para.u_auto_tune_en);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_auto_tune_en);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -260,7 +260,7 @@ ssize_t set_work_freq_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.u_work_freq);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_work_freq);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -313,9 +313,9 @@ ssize_t set_idle_freq_show(struct device *dev,
 
 	mutex_lock(&devfreq->lock);
 	if (module != NULL)
-		err = sprintf(buf, "%d\n", module->module_dvfs_para.u_idle_freq);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_idle_freq);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -379,9 +379,9 @@ ssize_t set_work_index_show(struct device *dev,
 
 	mutex_lock(&devfreq->lock);
 	if (module != NULL)
-		err = sprintf(buf, "%d\n", module->module_dvfs_para.u_work_index);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_work_index);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -442,9 +442,9 @@ ssize_t set_idle_index_show(struct device *dev,
 
 	mutex_lock(&devfreq->lock);
 	if (module != NULL)
-		err = sprintf(buf, "%d\n", module->module_dvfs_para.u_idle_index);
+		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_idle_index);
 	else
-		err = sprintf(buf, "undefined\n");
+		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -504,7 +504,7 @@ ssize_t set_fix_dvfs_value_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.u_fix_volt);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_fix_volt);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -558,24 +558,25 @@ ssize_t set_dvfs_coffe_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	len = sprintf(buf, "IP_dvfs_coffe_show\n");
-
-	len += sprintf(buf + len, "%d\n", module->module_dvfs_para.ip_coffe.auto_tune);
-	len += sprintf(buf + len, "%d\n",
+	len = snprintf(buf, GOV_BUFF_SIZE, "IP_dvfs_coffe_show\n");
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.auto_tune);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
 		module->module_dvfs_para.ip_coffe.freq_upd_delay_en);
-	len +=
-		sprintf(buf + len, "%d\n", module->module_dvfs_para.ip_coffe.freq_upd_en_byp);
-	len += sprintf(buf + len, "%d\n",
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.freq_upd_en_byp);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
 		module->module_dvfs_para.ip_coffe.freq_upd_hdsk_en);
-	len += sprintf(buf + len, "%d\n",
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
 		module->module_dvfs_para.ip_coffe.gfree_wait_delay);
-	len +=
-		sprintf(buf + len, "%d\n", module->module_dvfs_para.ip_coffe.idle_index_def);
-	len +=
-		sprintf(buf + len, "%d\n", module->module_dvfs_para.ip_coffe.idle_index_def);
-	len +=
-		sprintf(buf + len, "%d\n", module->module_dvfs_para.ip_coffe.work_index_def);
-	len += sprintf(buf + len, "%d\n", module->module_dvfs_para.ip_coffe.sw_trig_en);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.idle_index_def);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.idle_index_def);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.work_index_def);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.sw_trig_en);
 	mutex_unlock(&devfreq->lock);
 
 	return len;
@@ -652,11 +653,14 @@ ssize_t get_ip_status_show(struct device *dev,
 	else
 		pr_info("%s: dvfs_read_top_volt is null\n", __func__);
 
-	len = sprintf(buf, "module_dvfs_read_clk=%d\n", ip_status.current_ip_clk);
-	len += sprintf(buf + len, "module_dvfs_read_volt=%d\n",
+	len = snprintf(buf, GOV_BUFF_SIZE, "module_dvfs_read_clk=%d\n",
+		ip_status.current_ip_clk);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "module_dvfs_read_volt=%d\n",
 		ip_status.current_sys_volt);
-	len += sprintf(buf + len, "module_dvfs_read_top_volt=%d\n", top_volt);
-	len += sprintf(buf + len, "module_dvfs_read_mm_volt=%d\n", mm_volt);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "module_dvfs_read_top_volt=%d\n",
+		top_volt);
+	len += snprintf(buf + len, GOV_BUFF_SIZE, "module_dvfs_read_mm_volt=%d\n", 
+		mm_volt);
 
 	mutex_unlock(&devfreq->lock);
 
@@ -694,16 +698,24 @@ ssize_t get_dvfs_table_info_show(struct device *dev,
 		pr_info("%s: ip ops null\n", __func__);
 
 	for (i = 0; i < 8; i++) {
-		len += sprintf(buf + len, "volt=%s\n", dvfs_table[i].volt_value);
-		len += sprintf(buf + len, "clk=%d\n", dvfs_table[i].clk_freq);
-		len += sprintf(buf + len, "map_index=%d\n", dvfs_table[i].map_index);
-		len += sprintf(buf + len, "reg_add=%lu\n", dvfs_table[i].reg_add);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "volt=%s\n",
+			dvfs_table[i].volt_value);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "clk=%d\n",
+			dvfs_table[i].clk_freq);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "map_index=%d\n",
+			dvfs_table[i].map_index);
+		len += snprintf(buf + len, GOV_BUFF_SIZE,"reg_add=%lu\n",
+			dvfs_table[i].reg_add);
 #ifdef DVFS_VERSION_N6P
-		len += sprintf(buf + len, "fdiv_denom=%d\n", dvfs_table[i].fdiv_denom);
-		len += sprintf(buf + len, "fdiv_num=%d\n", dvfs_table[i].fdiv_num);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "fdiv_denom=%d\n",
+			dvfs_table[i].fdiv_denom);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "fdiv_num=%d\n",
+			dvfs_table[i].fdiv_num);
 #endif
-		len += sprintf(buf + len, "dcam_axi_index=%d\n", dvfs_table[i].dcam_axi_index);
-		len += sprintf(buf + len, "mm_mtx_index=%d\n\n", dvfs_table[i].mm_mtx_index);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "dcam_axi_index=%d\n",
+			dvfs_table[i].dcam_axi_index);
+		len += snprintf(buf + len, GOV_BUFF_SIZE, "mm_mtx_index=%d\n\n",
+			dvfs_table[i].mm_mtx_index);
 	}
 	mutex_unlock(&devfreq->lock);
 	return len;
@@ -777,7 +789,8 @@ ssize_t set_gfree_wait_delay_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.ip_coffe.gfree_wait_delay);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.gfree_wait_delay);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -879,7 +892,8 @@ ssize_t set_freq_upd_hdsk_en_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.ip_coffe.freq_upd_hdsk_en);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.freq_upd_hdsk_en);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -941,7 +955,8 @@ ssize_t set_freq_upd_delay_en_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.ip_coffe.freq_upd_delay_en);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.freq_upd_delay_en);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -1003,7 +1018,8 @@ ssize_t set_freq_upd_en_byp_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.ip_coffe.freq_upd_en_byp);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.freq_upd_en_byp);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -1061,7 +1077,8 @@ ssize_t set_sw_trig_en_show(struct device *dev,
 	}
 
 	mutex_lock(&devfreq->lock);
-	err = sprintf(buf, "%d\n", module->module_dvfs_para.ip_coffe.sw_trig_en);
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n",
+		module->module_dvfs_para.ip_coffe.sw_trig_en);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
