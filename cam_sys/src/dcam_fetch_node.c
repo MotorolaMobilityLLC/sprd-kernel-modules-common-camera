@@ -455,6 +455,7 @@ static int dcamfetch_param_get(struct dcam_fetch_node *node,
 	node->online_node.hw_ctx->hw_fetch.idx = node->online_node.hw_ctx_id;
 	node->online_node.hw_ctx->hw_fetch.virtualsensor_pre_sof = 1;
 	node->online_node.hw_ctx->hw_fetch.fetch_info = &node->fetch_info;
+	node->online_node.hw_ctx->hw_fetch.simu_mode = CAM_ENABLE;
 
 	return ret;
 }

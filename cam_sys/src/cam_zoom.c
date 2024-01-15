@@ -1265,7 +1265,8 @@ int cam_zoom_channel_size_config(
 	raw_zoom_base.crop.size_y = ch_uinfo->src_size.h;
 	if (channel->ch_id == CAM_CH_RAW || module->cam_uinfo.alg_type || module->cam_uinfo.is_4in1
 		|| (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1)
-		|| (module->offline_icap_scene && channel->ch_id == CAM_CH_CAP)) {
+		|| (module->offline_icap_scene && channel->ch_id == CAM_CH_CAP)
+		|| (channel->ch_id == CAM_CH_DCAM_VCH && channel->dcam_port_id == PORT_FULL_OUT)) {
 		need_raw_port = 1;
 	}
 

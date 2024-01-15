@@ -819,7 +819,6 @@ static void camscene_online2copy2user2offline_pipeline_get(struct cam_pipeline_t
 		uint32_t node_list_type[] = {
 			CAM_NODE_TYPE_DCAM_ONLINE,
 			CAM_NODE_TYPE_DUMP,
-			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
 			CAM_NODE_TYPE_DUMP,
@@ -835,7 +834,6 @@ static void camscene_online2copy2user2offline_pipeline_get(struct cam_pipeline_t
 		uint32_t node_list_type[] = {
 			CAM_NODE_TYPE_DCAM_ONLINE,
 			CAM_NODE_TYPE_DUMP,
-			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
 			CAM_NODE_TYPE_DUMP,
@@ -857,21 +855,14 @@ static void camscene_online2copy2user2offline_pipeline_get(struct cam_pipeline_t
 	cur_node->id = DCAM_ONLINE_PRE_NODE_ID;
 	cur_node->outport[dcam_online_raw_port_id].dump_node_id = CAM_DUMP_NODE_ID_0;
 	cur_node->outport[dcam_online_raw_port_id].link_state = PORT_LINK_NORMAL;
-	cur_node->outport[dcam_online_raw_port_id].link.node_type = CAM_NODE_TYPE_DATA_COPY;
-	cur_node->outport[dcam_online_raw_port_id].link.node_id = CAM_COPY_NODE_ID_0;
-	cur_node->outport[dcam_online_raw_port_id].link.port_id = PORT_COPY_IN;
+	cur_node->outport[dcam_online_raw_port_id].link.node_type = CAM_NODE_TYPE_USER;
+	cur_node->outport[dcam_online_raw_port_id].link.port_id = PORT_USER_IN;
+	cur_node->outport[dcam_online_raw_port_id].dynamic_link_en = 1;
+	cur_node->outport[dcam_online_raw_port_id].switch_link.node_type = CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW;
+	cur_node->outport[dcam_online_raw_port_id].switch_link.node_id = DCAM_OFFLINE_NODE_ID;
+	cur_node->outport[dcam_online_raw_port_id].switch_link.port_id = PORT_DCAM_OFFLINE_IN;
 	cur_node++;
 	cur_node->id = CAM_DUMP_NODE_ID_0;
-	cur_node++;
-	cur_node->id = CAM_COPY_NODE_ID_0;
-	cur_node->outport[PORT_COPY_OUT].dynamic_link_en = 1;
-	cur_node->outport[PORT_COPY_OUT].link_state = PORT_LINK_NORMAL;
-	cur_node->outport[PORT_COPY_OUT].link.node_type = CAM_NODE_TYPE_DATA_COPY;
-	cur_node->outport[PORT_COPY_OUT].link.node_id = CAM_COPY_NODE_ID_0;
-	cur_node->outport[PORT_COPY_OUT].link.port_id = PORT_COPY_OUT;
-	cur_node->outport[PORT_COPY_OUT].switch_link.node_type = CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW;
-	cur_node->outport[PORT_COPY_OUT].switch_link.node_id = DCAM_OFFLINE_NODE_ID;
-	cur_node->outport[PORT_COPY_OUT].switch_link.port_id = PORT_DCAM_OFFLINE_IN;
 	cur_node++;
 	dcam_offline_lscraw_port_id = dcamoffline_pathid_convert_to_portid(path_id);
 	if (dcam_offline_lscraw_port_id >= PORT_DCAM_OFFLINE_OUT_MAX) {

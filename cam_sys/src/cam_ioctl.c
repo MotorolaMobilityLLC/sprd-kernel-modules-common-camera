@@ -1180,7 +1180,7 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 	struct cam_hw_info *hw = NULL;
 	struct cam_frame *pframe = NULL;
 	struct sprd_img_parm __user *uparam = NULL;
-	struct channel_context *ch = NULL, *ch_pre = NULL, *ch_cap = NULL;
+	struct channel_context *ch = NULL, *ch_pre = NULL, *ch_cap = NULL, *ch_vid = NULL;
 
 	if ((atomic_read(&module->state) != CAM_CFG_CH) &&
 		(atomic_read(&module->state) != CAM_RUNNING)) {
@@ -1211,6 +1211,7 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 	ch = &module->channel[channel_id];
 	ch_pre = &module->channel[CAM_CH_PRE];
 	ch_cap = &module->channel[CAM_CH_CAP];
+	ch_vid = &module->channel[CAM_CH_VID];
 
 	for (i = 0; i < buffer_count; i++) {
 		if (is_reserved_buf) {
@@ -1269,10 +1270,6 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 			} else {
 				node_id = (ch->ch_id == CAM_CH_CAP && ch->isp_port_id != PORT_VID_OUT) ? ISP_NODE_MODE_CAP_ID : ISP_NODE_MODE_PRE_ID;
 				ret = CAM_PIPEINE_ISP_OUT_PORT_CFG(ch, ch->isp_port_id, CAM_PIPELINE_CFG_BUF, node_id, pframe);
-				if (module->offline_icap_scene && ch->ch_id == CAM_CH_CAP &&
-					hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support ==
-					CAM_DISABLE)
-					ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_cap, CAM_PIPELINE_CFG_BUF_NUM, &buffer_count);
 			}
 		} else {
 			if ((ch->ch_id == CAM_CH_CAP) && pixel_fmt == IMG_PIX_FMT_GREY)
@@ -1292,7 +1289,10 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 				 * icap scene and 4in1 icap scene
 				 */
 				ret = camcore_icap_buffer_set(module, ch, pframe);
-			} else if (ch->ch_id == CAM_CH_RAW && ch_cap->enable  && module->cam_uinfo.need_dcam_raw &&
+			} else if (ch->ch_id == CAM_CH_RAW && ch_vid->enable && module->cam_uinfo.need_dcam_raw &&
+				hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == 0) {
+				ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_vid, CAM_PIPELINE_CFG_BUF, pframe);
+			} else if (ch->ch_id == CAM_CH_RAW && ch_cap->enable && module->cam_uinfo.need_dcam_raw &&
 				(module->grp->hw_info->ip_isp->isphw_abt->fetch_raw_support || (module->cam_uinfo.is_raw_alg && module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR))){
 				if (ch->ch_uinfo.dst_size.w == ch_cap->ch_uinfo.dst_size.w) {
 					pr_debug("cap path copy\n");
@@ -1964,12 +1964,6 @@ static int camioctl_capture_start(struct camera_module *module,
 	if (ch_pre->enable)
 		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch_pre, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);
 
-	if (module->offline_icap_scene &&
-		hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == CAM_DISABLE) {
-		cap_param.offline_icap_scene = CAM_ENABLE;
-		ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);
-	}
-
 	if (ch->isp_port_id == PORT_VID_OUT)
 		ret = CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, ISP_NODE_MODE_PRE_ID, &cap_param);
 
@@ -2029,12 +2023,6 @@ static int camioctl_capture_stop(struct camera_module *module,
 	ch_pre = &module->channel[CAM_CH_PRE];
 	if (ch_pre->enable)
 		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch_pre, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);
-
-	if (module->offline_icap_scene &&
-		hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == CAM_DISABLE) {
-		cap_param.offline_icap_scene = CAM_DISABLE;
-		ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);
-	}
 
 	if (ch->isp_port_id == PORT_VID_OUT)
 		ret = CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, ISP_NODE_MODE_PRE_ID, &cap_param);
