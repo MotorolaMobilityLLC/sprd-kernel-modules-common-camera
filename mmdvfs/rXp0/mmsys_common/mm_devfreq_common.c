@@ -610,15 +610,13 @@ ssize_t set_dvfs_coffe_store(struct device *dev,
 	}
 
 	if (module->dvfs_ops != NULL && module->dvfs_ops->set_ip_dvfs_coffe != NULL)
-		err = module->dvfs_ops->set_ip_dvfs_coffe(devfreq, &dvfs_coffe);
+		module->dvfs_ops->set_ip_dvfs_coffe(devfreq, &dvfs_coffe);
 	else
 		pr_err("%s: ip  ops null\n", __func__);
 
-	err = count;
-
 	mutex_unlock(&devfreq->lock);
 
-	return err;
+	return count;
 }
 
 ssize_t get_ip_status_show(struct device *dev,
@@ -759,15 +757,13 @@ ssize_t get_dvfs_table_info_store(struct device *dev,
 	module->module_dvfs_para.ip_dvfs_map[map_index] = dvfs_table;
 
 	if (module->dvfs_ops != NULL && module->dvfs_ops->set_ip_dvfs_table != NULL)
-		err = module->dvfs_ops->set_ip_dvfs_table(devfreq, &dvfs_table);
+		module->dvfs_ops->set_ip_dvfs_table(devfreq, &dvfs_table);
 	else
 		pr_info("%s: ip ops null\n", __func__);
 
-	err = count;
-
 	mutex_unlock(&devfreq->lock);
 
-	return err;
+	return count;
 }
 
 ssize_t set_gfree_wait_delay_show(struct device *dev,
