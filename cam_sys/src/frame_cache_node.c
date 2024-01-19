@@ -50,19 +50,19 @@ static void framecache_capzslframe_deal(struct frame_cache_node *node)
 
 	pr_debug("q status:%d, cnt:%d.\n", node->cache_buf_queue.state, node->cache_buf_queue.cnt);
 	do {
-		pframe = CAM_QUEUE_DEQUEUE_TAIL(&node->cache_buf_queue, struct cam_frame, list);
+		pframe = CAM_QUEUE_DEQUEUE(&node->cache_buf_queue, struct cam_frame, list);
 		if (!pframe)
-			return;
+			break;
 
-		if (node->cap_param.zsl_num) {
+		if (node->cache_buf_queue.cnt < node->cap_param.zsl_num) {
 			node->link_info = pframe->common.link_from;
 			pframe->common.link_from.node_type = CAM_NODE_TYPE_FRAME_CACHE;
 			pframe->common.link_from.port_id = PORT_FRAME_CACHE_OUT;
 			node->data_cb_func(CAM_CB_FRAME_CACHE_DATA_DONE, pframe, node->data_cb_handle);
-			node->cap_param.zsl_num--;
 		} else
 			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pframe, node->data_cb_handle);
 	} while (pframe);
+	node->cap_param.zsl_num = 0;
 }
 
 static struct cam_frame *framecache_capframe_get(struct frame_cache_node *node,
@@ -168,8 +168,8 @@ static int framecache_normal_proc(struct frame_cache_node *node,
 {
 	int ret = 0;
 
-	pr_debug("frame id %d cache_skip_num %d cache_num %d buf cnt %d\n", pframe->common.fid,
-			node->cache_skip_num, node->cache_real_num, node->cache_buf_queue.cnt);
+	pr_debug("type:%d, frame id %d cache_skip_num %d cache_num %d buf cnt %d\n", node->cap_param.cap_type,
+		pframe->common.fid, node->cache_skip_num, node->cache_real_num, node->cache_buf_queue.cnt);
 	if (node->cap_param.cap_type == DCAM_CAPTURE_STOP) {
 		if (node->pre_raw_flag == PRE_RAW_DEAL) {
 			if (node->pre_frame_status == CAM_DISABLE) {

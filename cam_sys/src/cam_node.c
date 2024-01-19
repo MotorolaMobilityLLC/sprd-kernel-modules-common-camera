@@ -97,10 +97,13 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 	switch (node->cap_param.cap_type) {
 	case CAM_CAPTURE_START:
 	case CAM_CAPTURE_START_3DNR:
-		if ((cap_param->fid && pframe->common.fid >= cap_param->fid)
-			|| (!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
-			camnode_capture_skip_condition(pframe, cap_param))
-			|| (node_type == CAM_NODE_TYPE_DATA_COPY && node->cap_param.offline_icap_scene) || cap_param->cap_opt_frame_scene)
+		if ((cap_param->fid && pframe->common.fid >= cap_param->fid) ||
+			(!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
+			camnode_capture_skip_condition(pframe, cap_param)) ||
+			(node_type == CAM_NODE_TYPE_DATA_COPY && node->cap_param.offline_icap_scene) ||
+			cap_param->cap_opt_frame_scene ||
+			(node_type == CAM_NODE_TYPE_FRAME_CACHE &&
+			frame_cache_node->cap_param.frm_sel_mode == CAM_NODE_FRAME_NO_SEL))
 			pframe->common.link_to = cap_new_link;
 		else
 			pframe->common.link_to = cap_ori_link;
