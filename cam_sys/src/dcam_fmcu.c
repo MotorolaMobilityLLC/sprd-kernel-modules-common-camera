@@ -268,6 +268,7 @@ static int dcamfmcu_ctx_deinit(void *handle)
 		ion_buf = &fmcu_ctx->ion_pool[i];
 		cam_buf_manager_buf_status_cfg(ion_buf, CAM_BUF_STATUS_PUT_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_DCAM);
 		cam_buf_free(ion_buf);
+		ion_buf = NULL;
 	}
 
 	pr_debug("Done\n");

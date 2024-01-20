@@ -297,9 +297,8 @@ static int camt_isp_hw_deinit(struct ispt_context *cxt)
 	hw = cxt->hw;
 
 	hw->isp_ioctl(hw, ISP_HW_CFG_RESET, NULL);
-	for (i = 0; i < ISP_LOGICAL_COUNT; i++) {
+	for (i = 0; i < ISP_LOGICAL_COUNT; i++)
 		devm_free_irq(&hw->pdev->dev, cxt->isp_irq[i], cxt);
-	}
 	hw->isp_ioctl(hw, ISP_HW_CFG_DISABLE_CLK, NULL);
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 4, 0))
 	sprd_cam_domain_disable();

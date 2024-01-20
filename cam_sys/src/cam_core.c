@@ -3181,7 +3181,11 @@ static int camcore_open(struct inode *node, struct file *file)
 		rwlock_init(&grp->hw_info->soc_dcam->cam_ahb_lock);
 
 		pool_id.tag_id = CAM_BUF_POOL_ABNORAM_RECYCLE;
-		cam_buf_manager_pool_reg(&pool_id, CAM_FRAME_Q_LEN, (void *)grp->global_buf_manager);
+		ret = cam_buf_manager_pool_reg(&pool_id, CAM_FRAME_Q_LEN, (void *)grp->global_buf_manager);
+		if(ret) {
+			pr_err("fail to reg CAM_BUF_POOL_ABNORMAL_RECYCLE pool.\n");
+			return ret;
+		}
 
 		pool_id.tag_id = CAM_BUF_POOL_SHARE_FULL_PATH;
 		ret = cam_buf_manager_pool_reg(&pool_id, DCAM_OUT_BUF_Q_LEN, (void *)grp->global_buf_manager);

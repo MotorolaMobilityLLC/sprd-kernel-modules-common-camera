@@ -208,6 +208,7 @@ static int ispfmcu_ctx_deinit(void *handle)
 		ion_buf = &fmcu_ctx->ion_pool[i];
 		cam_buf_manager_buf_status_cfg(ion_buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_ISP);
 		cam_buf_free(ion_buf);
+		ion_buf = NULL;
 	}
 
 	pr_debug("Done\n");
