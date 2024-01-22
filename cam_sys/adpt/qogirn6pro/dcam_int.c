@@ -576,7 +576,6 @@ void dcam_int_iommu_regs_dump(void *param)
 					"hist/nr3/pos/vch2/vch3 addr\n", dcam_id);
 				break;
 			default:
-				dcam_id = DCAM_HW_CONTEXT_MAX;
 				break;
 			}
 		}
