@@ -2089,7 +2089,7 @@ uint32_t cam_scene_dcamoffline_buffers_alloc_num(void *channel_ptr, void *module
 		num = 0;
 
 	if (module->offline_icap_scene && channel->ch_id == CAM_CH_CAP) {
-		num = 1;
+		num = 2;
 		if (module->channel[CAM_CH_RAW].enable && !module->raw_deal_switch)
 			num = 0;
 	}
