@@ -735,6 +735,12 @@ static int camioctl_output_size_put(struct camera_module *module,
 	} else
 		pr_info("cam%d put channel %d.\n", module->idx, channel_id);
 
+	if (atomic_read(&module->state) == CAM_RUNNING) {
+		pr_info("cam%d state: %d\n", module->idx,
+			atomic_read(&module->state));
+		return -EFAULT;
+	}
+
 	ch = &module->channel[channel_id];
 	camcore_pipeline_deinit(module, ch);
 	memset(ch, 0, sizeof(struct channel_context));
