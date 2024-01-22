@@ -387,7 +387,10 @@ static int ispltm_histo_config_gen(struct isp_ltm_ctx_desc *ctx, struct isp_ltm_
 		if (ltm_hist_frame->common.is_reserved)
 			cam_queue_empty_frame_put(ltm_hist_frame);
 		else
-			cam_buf_manager_buf_enqueue(ctx->hist_outpool, ltm_hist_frame, NULL, ctx->buf_manager_handle);
+			ret = cam_buf_manager_buf_enqueue(ctx->hist_outpool, ltm_hist_frame, NULL, ctx->buf_manager_handle);
+		if (ret)
+			cam_queue_empty_frame_put(ltm_hist_frame);
+		return -1;
 	}
 
 	memcpy(hists->ltm_hist_table, tuning->ltm_hist_table, sizeof(tuning->ltm_hist_table));
