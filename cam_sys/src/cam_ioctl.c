@@ -486,6 +486,7 @@ static int camioctl_function_mode_set(struct camera_module *module,
 	ret |= get_user(module->cam_uinfo.buf_num, &uparam->buf_num);
 	ret |= get_user(module->cam_uinfo.dual_cache_buf_num, &uparam->dual_cache_buf_num);
 	ret |= get_user(module->cam_uinfo.ipg_skip_first_frm, &uparam->ipg_skip_first_frm);
+	ret |= get_user(module->cam_uinfo.is_pre_full_size, &uparam->prev_full_size_enable);
 	if (unlikely(ret)) {
 		pr_err("fail to get from user, ret %d\n", ret);
 		ret = -EFAULT;

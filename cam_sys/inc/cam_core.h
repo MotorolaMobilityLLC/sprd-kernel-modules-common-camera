@@ -140,6 +140,7 @@ struct camera_uinfo {
 	enum cam_en_status is_pyr_dec;
 	enum cam_en_status is_rgb_gtm;
 	enum cam_en_status is_dual;
+	enum cam_en_status is_pre_full_size;
 	enum camera_slice_mode dcam_slice_mode;/*1: hw,  2:sw*/
 	uint32_t slice_num;
 	uint32_t slice_count;
