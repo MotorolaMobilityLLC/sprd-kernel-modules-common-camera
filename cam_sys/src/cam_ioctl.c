@@ -992,6 +992,7 @@ static int camioctl_crop_set(struct camera_module *module,
 	struct cam_frame *first_param = NULL;
 	struct cam_frame *zoom_param = NULL;
 	struct sprd_img_parm __user *uparam = NULL;
+	struct cam_hw_info *hw = NULL;
 
 	if ((atomic_read(&module->state) != CAM_CFG_CH) &&
 		(atomic_read(&module->state) != CAM_RUNNING)) {
@@ -1040,6 +1041,7 @@ static int camioctl_crop_set(struct camera_module *module,
 	 * only crop rect size can be re-configured during zoom
 	 * and it is forbidden during capture.
 	 */
+	hw = module->grp->hw_info;
 	if (atomic_read(&module->state) == CAM_RUNNING) {
 		if ((module->capture_type != CAM_CAPTURE_STOP) &&
 			module->channel[CAM_CH_CAP].enable &&
@@ -1050,7 +1052,14 @@ static int camioctl_crop_set(struct camera_module *module,
 		zoom_param = cam_queue_empty_frame_get(CAM_FRAME_NODE_ZOOM);
 		zoom_param->user_zoom.zoom_crop = crop;
 		zoom_param->user_zoom.total_zoom_crop = total_crop;
-		ch->latest_user_crop = crop;
+		if (ch->ch_id == CAM_CH_CAP && module->offline_icap_scene
+			&& hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == 0) {
+			ch->latest_user_crop.x = 0;
+			ch->latest_user_crop.y = 0;
+			ch->latest_user_crop.w = module->cam_uinfo.sn_rect.w;
+			ch->latest_user_crop.h = module->cam_uinfo.sn_rect.h;
+		} else
+			ch->latest_user_crop = crop;
 		if (CAM_QUEUE_ENQUEUE(&ch->zoom_user_crop_q, &zoom_param->list)) {
 			if (ch->zoom_user_crop_q.max == 0) {
 				pr_warn("warning: zoom user q not init, ch id:%d,state:%d, max:%d\n",

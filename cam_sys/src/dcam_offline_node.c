@@ -74,7 +74,15 @@ static int dcamoffline_node_ts_cal(struct dcam_offline_node *node)
 	struct dcam_offline_slice_info *slice = NULL;
 	struct dcam_hw_context *hw_ctx = NULL;
 
+	if (!node) {
+		pr_err("fail to get dcam offline node\n");
+		return -1;
+	}
 	hw_ctx = node->hw_ctx;
+	if (!hw_ctx) {
+		pr_err("fail to get dcam_hw_ctx\n");
+		return -1;
+	}
 	slice = &hw_ctx->slice_info;
 	os_adapt_time_get_ts(&slice->slice_start_ts[tsid(slice->slice_num - slice->slice_count)]);
 
@@ -872,7 +880,7 @@ input_err:
 			pr_debug("Icap Scene Second Statge Set Twice Complete\n");
 		} else
 			pr_err("fail to get valid node type\n");
-		}
+	}
 	complete(&node->slice_done);
 	complete(&node->frm_done);
 	dcamoffline_ctx_unbind(node);

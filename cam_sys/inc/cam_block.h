@@ -231,6 +231,7 @@ int dcam_k_afm_iir_info(struct dcam_isp_k_block *param);
 int dcam_k_lscm_monitor(struct dcam_isp_k_block *param);
 
 int dcam_k_pdaf(struct dcam_isp_k_block *param);
+int dcam_k_grgb_block(struct dcam_isp_k_block *param);
 
 int isp_k_save_vst_ivst(struct dcam_isp_k_block *isp_k_param);
 int isp_k_nlm_block(struct dcam_isp_k_block *isp_k_param, uint32_t idx);

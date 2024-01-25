@@ -190,14 +190,11 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 				mv_ready = online_node->nr3_me.full_path_mv_ready;
 				if (mv_ready == 0) {
 					online_node->nr3_me.full_path_cnt++;
-					complete(&node->frm_done);
-					return ret;
+					goto return_fetch_buf;
 				} else if (mv_ready == 1) {
 					frame = dcamfetch_frame_prepare(online_node, dcam_port, hw_ctx);
-					if (frame == NULL) {
-						complete(&node->frm_done);
-						return ret;
-					}
+					if (frame == NULL)
+						goto return_fetch_buf;
 
 					dcamfetch_nr3_mv_get(hw_ctx, frame);
 					online_node->nr3_me.full_path_mv_ready = 0;
@@ -216,6 +213,7 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 					dcamfetch_frame_dispatch(irq_proc, online_node);
 				}
 			}
+return_fetch_buf:
 			frame = CAM_QUEUE_DEQUEUE(&node->proc_queue, struct cam_frame, list);
 			if (frame) {
 				cam_buf_manager_buf_status_cfg(&frame->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
@@ -235,8 +233,10 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 			}
 			buf_desc.q_ops_cmd = CAM_QUEUE_DEQ_PEEK;
 			frame = cam_buf_manager_buf_dequeue(&dcam_port->result_pool, &buf_desc, online_node->buf_manager_handle);
-			if (unlikely(!frame) || (frame->common.pyr_status && !hw_ctx->dec_all_done))
+			if (unlikely(!frame) || (frame->common.pyr_status && !hw_ctx->dec_all_done)) {
+				atomic_dec(&hw_ctx->path_done[DCAM_PATH_BIN]);
 				return 0;
+			}
 			hw_ctx->dec_all_done = 0;
 			hw_ctx->dec_layer0_done = 0;
 
@@ -244,11 +244,11 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 				mv_ready = online_node->nr3_me.bin_path_mv_ready;
 				if (mv_ready == 0) {
 					online_node->nr3_me.bin_path_cnt++;
-					return ret;
+					goto bin_return_fetch_buf;
 				} else if (mv_ready == 1) {
 					frame = dcamfetch_frame_prepare(online_node, dcam_port, hw_ctx);
 					if (frame == NULL) {
-						return ret;
+						goto bin_return_fetch_buf;
 					}
 					dcamfetch_nr3_mv_get(hw_ctx, frame);
 					online_node->nr3_me.bin_path_mv_ready = 0;
@@ -272,6 +272,7 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 				irq_proc->type = CAM_CB_DCAM_DATA_DONE;
 				dcamfetch_frame_dispatch(irq_proc, online_node);
 			}
+bin_return_fetch_buf:
 			if (!node->virtualsensor_cap_en) {
 				frame = CAM_QUEUE_DEQUEUE(&node->proc_queue, struct cam_frame, list);
 				if (frame) {
@@ -463,10 +464,13 @@ static int dcamfetch_param_get(struct dcam_fetch_node *node,
 static int dcamfetch_hw_frame_param_set(struct dcam_hw_context *hw_ctx)
 {
 	int ret = 0;
+	struct cam_hw_info *hw = NULL;
 
+	hw = hw_ctx->hw;
 	dcam_hwctx_frame_param_set(hw_ctx);
 	dcam_hwctx_binning_4in1_set(hw_ctx);
 	ret = dcam_hwctx_fetch_set(hw_ctx);
+	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_RECORD_ADDR, hw_ctx);
 	return ret;
 }
 

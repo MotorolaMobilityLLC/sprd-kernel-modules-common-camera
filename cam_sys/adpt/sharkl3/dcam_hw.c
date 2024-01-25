@@ -1117,6 +1117,7 @@ static int dcamhw_blocks_setall(void *handle, void *arg)
 	dcam_k_rgb_gain_block(p);
 	/* simulator should set this block(random) carefully */
 	dcam_k_rgb_dither_random_block(p);
+	dcam_k_grgb_block(p);
 	pr_debug("dcam%d set all\n", idx);
 
 	return 0;
