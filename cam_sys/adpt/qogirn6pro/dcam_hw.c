@@ -2931,6 +2931,24 @@ static int dcamhw_block_param_config(void *handle, void *arg)
 	return 0;
 }
 
+static int dcamhw_reset_mipicap_fetch(void *handle, void *arg)
+{
+	enum dcam_id idx = 0;
+
+	if (!handle || !arg) {
+		pr_err("fail to get input arg\n");
+		return -EFAULT;
+	}
+
+	idx = *(uint32_t *)arg;
+
+	pr_debug("DCAM%d: reset mipi cap fetch.\n", idx);
+
+	DCAM_REG_MWR(idx, DCAM_MIPI_CAP_CFG, BIT_12, 0 << 12);
+
+	return 0;
+}
+
 static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_ENABLE_CLK,            dcamhw_clk_eb},
 	{DCAM_HW_CFG_DISABLE_CLK,           dcamhw_clk_dis},
@@ -2986,6 +3004,7 @@ static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_DIS_SN_EOF,            dcamhw_disable_sn_eof},
 	{DCAM_HW_CFG_SLICE_IMBLANCE_SET,    dcamhw_slice_imblance_set},
 	{DCAM_HW_CFG_NONZSL_BLOCK_PARAM,    dcamhw_block_param_config},
+	{DCAM_HW_CFG_MIPI_CAP_FETCH_RESET,  dcamhw_reset_mipicap_fetch},
 };
 
 static hw_ioctl_fun dcamhw_ioctl_fun_get(enum dcam_hw_cfg_cmd cmd)

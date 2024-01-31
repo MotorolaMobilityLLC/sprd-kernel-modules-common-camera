@@ -202,6 +202,7 @@ enum dcam_hw_cfg_cmd {
 	DCAM_HW_CFG_DIS_SN_EOF,
 	DCAM_HW_CFG_SLICE_IMBLANCE_SET,
 	DCAM_HW_CFG_NONZSL_BLOCK_PARAM,
+	DCAM_HW_CFG_MIPI_CAP_FETCH_RESET,
 	DCAM_HW_CFG_MAX
 };
 
@@ -718,6 +719,7 @@ struct dcam_hw_path_start {
 
 struct dcam_hw_fetch_set {
 	uint32_t idx;
+	uint32_t simu_mode;
 	uint32_t virtualsensor_pre_sof;
 	struct dcam_fetch_info *fetch_info;
 };
