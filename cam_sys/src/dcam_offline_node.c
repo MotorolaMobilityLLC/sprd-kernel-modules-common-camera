@@ -43,29 +43,6 @@
 	} \
 })
 
-static int dcamoffline_node_size_update(struct dcam_offline_node *node,
-	struct dcam_offline_port *port, struct cam_frame *pframe)
-{
-	int ret = 0;
-	struct cam_zoom_base zoom_base = {0};
-	struct cam_zoom_index zoom_index = {0};
-
-	memset(&pframe->common.zoom_data, 0, sizeof(struct cam_zoom_frame));
-	ret = port->zoom_cb_func(port->zoom_cb_handle, &pframe->common.zoom_data);
-	if (!ret) {
-		zoom_index.node_type = node->node_type;
-		zoom_index.node_id = node->node_id;
-		zoom_index.port_type = port->type;
-		zoom_index.port_id = port->port_id;
-		zoom_index.zoom_data = &pframe->common.zoom_data;
-		ret = cam_zoom_frame_base_get(&zoom_base, &zoom_index);
-		if (!ret)
-			dcam_offline_port_size_cfg(port, &zoom_base);
-	}
-
-	return ret;
-}
-
 static int dcamoffline_node_ts_cal(struct dcam_offline_node *node)
 {
 	uint32_t sec = 0, usec = 0;
@@ -191,6 +168,7 @@ static int dcamoffline_ctx_unbind(struct dcam_offline_node *node)
 	node->hw_ctx->dcam_irq_cb_func = NULL;
 	node->hw_ctx->dcam_irq_cb_handle = NULL;
 	node->hw_ctx_id = DCAM_HW_CONTEXT_MAX;
+	node->hw_ctx->node_type = CAM_NODE_TYPE_MAX;
 	for (i = 0; i < DCAM_PATH_MAX; i++) {
 		node->hw_ctx->hw_path[i].need_update = 0;
 		node->hw_ctx->relative_offset[i] = 0;
@@ -264,8 +242,6 @@ static int dcamoffline_data_callback(struct dcam_offline_node *node,
 			&frame->common.buf,
 			CAM_BUF_STATUS_PUT_IOVA,
 			CAM_BUF_IOMMUDEV_DCAM);
-		memset(&frame->common.zoom_data, 0, sizeof(struct cam_zoom_frame));
-		ret = port->zoom_cb_func(port->zoom_cb_handle, &frame->common.zoom_data);
 
 		buf_desc.q_ops_cmd = CAM_QUEUE_DEQ_PEEK;
 		frame1 = cam_buf_manager_buf_dequeue(
@@ -416,6 +392,7 @@ static int dcamoffline_ctx_bind(struct dcam_offline_node *node)
 	node->hw_ctx = &node->dev->hw_ctx[node->hw_ctx_id];
 	node->pm_ctx.blk_pm.idx = node->hw_ctx_id;
 	node->hw_ctx->dcam_slice_mode = node->dcam_slice_mode;
+	node->hw_ctx->node_type = node->node_type;
 	node->hw_ctx->is_offline_proc = 1;
 	node->hw_ctx->is_3dnr = node->is_3dnr;
 	node->hw_ctx->nr3_path_cnt = 0;
@@ -432,9 +409,8 @@ exit:
 
 static struct cam_frame *dcamoffline_cycle_frame(struct dcam_offline_node *node)
 {
-	int ret = 0, loop = 0, cnt = 0;
+	int ret = 0, loop = 0;
 	struct cam_frame *pframe = NULL;
-	struct dcam_offline_port *port = NULL;
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!node) {
@@ -451,11 +427,6 @@ static struct cam_frame *dcamoffline_cycle_frame(struct dcam_offline_node *node)
 	pr_debug("frame %p, dcam%d ch_id %d, buf_fd %d, size %d %d\n", pframe, node->hw_ctx_id,
 		pframe->common.channel_id, pframe->common.buf.mfd,
 		pframe->common.width, pframe->common.height);
-	CAM_QUEUE_FOR_EACH_ENTRY(port, &node->port_queue.head, list) {
-		cnt = atomic_read(&port->is_work);
-		if (port->type == PORT_TRANSFER_OUT && atomic_read(&port->user_cnt) > 0)
-			dcamoffline_node_size_update(node, port, pframe);
-	}
 
 	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
 	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;

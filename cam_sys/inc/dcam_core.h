@@ -116,6 +116,7 @@ struct dcam_hw_context {
 	uint32_t irq;
 	enum cam_en_status irq_enable;
 	uint32_t node_id;
+	enum cam_node_type node_type;
 	uint32_t hw_ctx_id;
 	uint32_t handled_bits;
 	uint32_t handled_bits_on_int1;

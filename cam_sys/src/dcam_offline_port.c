@@ -191,6 +191,30 @@ static int dcamoffline_port_pyr_dec_addr_set(struct dcam_offline_port *dcam_port
 	return ret;
 }
 
+static int dcamoffline_port_size_update(struct dcam_offline_port *dcam_port,
+	struct cam_frame *frame, struct dcam_hw_context *hw_ctx)
+{
+	int ret = 0;
+	struct cam_zoom_base zoom_base = {0};
+	struct cam_zoom_index zoom_index = {0};
+
+	memset(&frame->common.zoom_data, 0 , sizeof(struct cam_zoom_frame));
+	ret = dcam_port->zoom_cb_func(dcam_port->zoom_cb_handle, &frame->common.zoom_data);
+	if (!ret) {
+		zoom_index.node_type = hw_ctx->node_type;
+		zoom_index.node_id = hw_ctx->node_id;
+		zoom_index.port_type = dcam_port->type;
+		zoom_index.port_id = dcam_port->port_id;
+		zoom_index.zoom_data = &frame->common.zoom_data;
+		ret = cam_zoom_frame_base_get(&zoom_base, &zoom_index);
+		if (!ret)
+			dcam_offline_port_size_cfg(dcam_port, &zoom_base);
+	} else
+		pr_err("fail to get zoom data,lead update port size fail.\n");
+
+	return ret;
+}
+
 /* This function may put it into dcam core for hw ctx cfg,
  * or call sub function in dcam core for hw ctx cfg.
  */
@@ -198,17 +222,17 @@ static int dcamoffline_port_param_get(void *handle, void *param)
 {
 	int ret = 0;
 	uint32_t path_id = 0;
-	struct dcam_offline_port *dcam_port = NULL;
-	struct dcam_hw_context *hw_ctx = NULL;
-	struct cam_frame *frame = NULL;
-	struct dcam_hw_cfg_store_addr *hw_store = NULL;
-	struct dcam_hw_path_size *hw_size = NULL;
-	struct dcam_hw_path_start *hw_start = NULL;
-	struct dcam_hw_fbc_addr *hw_fbc_store = NULL;
-	struct dcam_hw_fbc_ctrl *hw_fbc_ctrl = NULL;
 	struct compressed_addr fbc_addr = {0};
-	struct dcam_compress_cal_para cal_fbc = {0};
 	struct camera_buf_get_desc buf_desc = {0};
+	struct dcam_compress_cal_para cal_fbc = {0};
+	struct cam_frame *frame = NULL;
+	struct dcam_hw_context *hw_ctx = NULL;
+	struct dcam_hw_path_size *hw_size = NULL;
+	struct dcam_offline_port *dcam_port = NULL;
+	struct dcam_hw_path_start *hw_start = NULL;
+	struct dcam_hw_fbc_ctrl *hw_fbc_ctrl = NULL;
+	struct dcam_hw_fbc_addr *hw_fbc_store = NULL;
+	struct dcam_hw_cfg_store_addr *hw_store = NULL;
 
 	if (!handle || !param) {
 		pr_err("fail to get valid input ptr %p %p\n", handle, param);
@@ -247,6 +271,12 @@ static int dcamoffline_port_param_get(void *handle, void *param)
 	ret = cam_buf_manager_buf_enqueue(&dcam_port->result_pool, frame, NULL, dcam_port->buf_manager_handle);
 	if (ret) {
 		pr_err("fail to enqueue dcam offline port %s frame\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
+		return -EFAULT;
+	}
+
+	ret = dcamoffline_port_size_update(dcam_port, frame, hw_ctx);
+	if (ret) {
+		pr_err("fail to update port size\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
 		return -EFAULT;
 	}
 

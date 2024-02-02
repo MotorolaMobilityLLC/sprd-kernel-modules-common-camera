@@ -142,6 +142,7 @@ static int dcamcore_context_init(struct dcam_pipe_dev *dev)
 		pctx_hw = &dev->hw_ctx[i];
 		pctx_hw->hw_ctx_id = i;
 		pctx_hw->node_id = 0xFFFFFFFF;
+		pctx_hw->node_type = CAM_NODE_TYPE_MAX;
 		pctx_hw->node = NULL;
 		pctx_hw->fid = 0;
 		pctx_hw->hw = dev->hw;
