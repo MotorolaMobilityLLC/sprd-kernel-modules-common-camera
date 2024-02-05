@@ -1966,6 +1966,7 @@ static int camioctl_capture_start(struct camera_module *module,
 	cap_param.zsl_num = param.zsl_num;
 	cap_param.frm_sel_mode = param.frm_sel_mode;
 	cap_param.fid = param.sof_id;
+	cap_param.offline_icap_scene = module->offline_icap_scene;
 
 	if (module->cam_uinfo.is_4in1 || module->cam_uinfo.dcam_slice_mode || module->cam_uinfo.is_longexp)
 		cap_param.no_need_skip_frame_scene = 1;
@@ -2029,6 +2030,7 @@ static int camioctl_capture_stop(struct camera_module *module,
 
 	cap_param.cap_type = module->capture_type;
 	cap_param.cap_scene = module->cap_scene;
+	cap_param.offline_icap_scene = CAM_DISABLE;
 	if ((!module->cam_uinfo.dcam_slice_mode && module->cam_uinfo.zsl_num != 0
 		&& !module->cam_uinfo.is_4in1) || module->cam_uinfo.is_dual)
 		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);

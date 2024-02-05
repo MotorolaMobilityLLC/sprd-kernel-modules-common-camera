@@ -100,8 +100,7 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 		if ((cap_param->fid && pframe->common.fid >= cap_param->fid)
 			|| (!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
 			camnode_capture_skip_condition(pframe, cap_param))
-			|| (node_type == CAM_NODE_TYPE_DATA_COPY &&
-			node->cap_param.offline_icap_scene) || cap_param->cap_opt_frame_scene)
+			|| node->cap_param.offline_icap_scene || cap_param->cap_opt_frame_scene)
 			pframe->common.link_to = cap_new_link;
 		else
 			pframe->common.link_to = cap_ori_link;
@@ -120,8 +119,7 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				pframe->common.boot_sensor_time >= cap_param->cap_timestamp)
 				&& atomic_read(&cap_param->cap_cnt) > 0 &&
 				camnode_capture_skip_condition(pframe, cap_param))
-				|| (node_type == CAM_NODE_TYPE_DATA_COPY &&
-				node->cap_param.offline_icap_scene)
+				||node->cap_param.offline_icap_scene
 				|| cap_param->cap_opt_frame_scene) {
 				if (cap_param->cap_scene == CAPTURE_AINR) {
 					pr_info("mfd:%d.\n", pframe->common.buf.mfd);
@@ -391,11 +389,12 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 		node->cap_param.skip_first_num = cap_param->skip_first_num;
 		node->cap_param.cap_opt_frame_scene = cap_param->cap_opt_frame_scene;
 		node->cap_param.fid = cap_param->fid;
-		pr_info("node: %s id %d cap K_type %d, scene %d, cnt %d, skip first_frame %d time %lld, fid %d, opt_scene %d\n",
+		node->cap_param.offline_icap_scene = cap_param->offline_icap_scene;
+		pr_info("node: %s id %d cap K_type %d, scene %d, cnt %d, skip first_frame %d time %lld, fid %d, opt_scene %d icap scene %d\n",
 			cam_node_name_get(node->node_graph->type), node->node_graph->id, node->cap_param.cap_type,
 			node->cap_param.cap_scene, atomic_read(&node->cap_param.cap_cnt),
 			node->cap_param.skip_first_num, node->cap_param.cap_timestamp, node->cap_param.fid,
-			node->cap_param.cap_opt_frame_scene);
+			node->cap_param.cap_opt_frame_scene, node->cap_param.offline_icap_scene);
 		break;
 	case CAM_NODE_CFG_RECT_GET:
 	case CAM_NODE_CFG_STATIS:
