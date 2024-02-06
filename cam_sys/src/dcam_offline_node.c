@@ -332,10 +332,18 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 		frame = cam_buf_manager_buf_dequeue(
 			&node->proc_pool, NULL, node->buf_manager_handle);
 		if (frame) {
-			cam_buf_manager_buf_status_cfg(
-				&frame->common.buf,
-				CAM_BUF_STATUS_MOVE_TO_ALLOC,
-				CAM_BUF_IOMMUDEV_DCAM);
+			if (pipeline->pipeline_graph->type ==
+				CAM_PIPELINE_ONLINERAW_2_COPY_2_USER_2_OFFLINEYUV
+				&& node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE)
+				cam_buf_manager_buf_status_cfg(
+					&frame->common.buf,
+					CAM_BUF_STATUS_PUT_IOVA,
+					CAM_BUF_IOMMUDEV_DCAM);
+			else
+				cam_buf_manager_buf_status_cfg(
+					&frame->common.buf,
+					CAM_BUF_STATUS_MOVE_TO_ALLOC,
+					CAM_BUF_IOMMUDEV_DCAM);
 			if (node->data_cb_func)
 				node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF,
 					frame, node->data_cb_handle);
