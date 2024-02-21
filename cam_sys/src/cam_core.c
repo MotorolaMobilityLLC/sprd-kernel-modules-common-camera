@@ -981,7 +981,8 @@ static int camcore_pipeline_callback(enum cam_cb_type type, void *param, void *p
 		read_lock(&hw->soc_dcam->cam_ahb_lock);
 		if (dcam_online_node_dev) {
 			trace.type = ABNORMAL_REG_TRACE;
-			if (dcam_online_node_dev->hw_ctx_id != DCAM_HW_CONTEXT_MAX) {
+			if (dcam_online_node_dev->hw_ctx_id != DCAM_HW_CONTEXT_MAX &&
+				module->grp->camsec_cfg.camsec_mode == SEC_UNABLE) {
 				trace.idx = dcam_online_node_dev->hw_ctx_id;
 				hw->isp_ioctl(hw, ISP_HW_CFG_REG_TRACE, &trace);
 			}
@@ -1598,7 +1599,8 @@ static int camcore_pipeline_init(struct camera_module *module,
 
 	hw = module->grp->hw_info;
 	buf_manager_handle = module->grp->global_buf_manager;
-	pyrdec_support = hw->ip_isp->isphw_abt->pyr_dec_support;
+	pyrdec_support = (hw->ip_isp->isphw_abt->pyr_dec_support &&
+		module->grp->camsec_cfg.camsec_mode == SEC_UNABLE);
 	channel_prev = &module->channel[CAM_CH_PRE];
 	channel->ch_uinfo.src_size.w = module->cam_uinfo.sn_rect.w;
 	channel->ch_uinfo.src_size.h = module->cam_uinfo.sn_rect.h;
@@ -2782,7 +2784,8 @@ rewait:
 				if (module->nodes_dev.dcam_online_node_dev) {
 					trace.type = ABNORMAL_REG_TRACE;
 					dcam_online_node_dev = module->nodes_dev.dcam_online_node_dev;
-					if (dcam_online_node_dev->hw_ctx_id != DCAM_HW_CONTEXT_MAX) {
+					if (dcam_online_node_dev->hw_ctx_id != DCAM_HW_CONTEXT_MAX &&
+						module->grp->camsec_cfg.camsec_mode == SEC_UNABLE) {
 						trace.idx = dcam_online_node_dev->hw_ctx_id;
 						hw->isp_ioctl(hw, ISP_HW_CFG_REG_TRACE, &trace);
 						hw->isp_ioctl(hw, ISP_HW_CFG_ABNORMAL_UEVENT, module->grp->pdev);

@@ -476,12 +476,14 @@ static int camioctl_function_mode_set(struct camera_module *module,
 	}
 	module->cam_uinfo.is_rgb_ltm = hw->ip_isp->isphw_abt->rgb_ltm_support;
 	module->cam_uinfo.is_rgb_gtm = hw->ip_isp->isphw_abt->rgb_gtm_support;
-	if (g_pyr_dec_offline_bypass || module->channel[CAM_CH_CAP].ch_uinfo.is_high_fps)
+	if (g_pyr_dec_offline_bypass || module->channel[CAM_CH_CAP].ch_uinfo.is_high_fps ||
+		(module->grp->camsec_cfg.camsec_mode != SEC_UNABLE))
 		module->cam_uinfo.is_pyr_dec = 0;
 	else
 		module->cam_uinfo.is_pyr_dec = hw->ip_isp->isphw_abt->pyr_dec_support;
 
-	if (g_pyr_dec_online_bypass || (module->cam_uinfo.sensor_if.img_fmt == DCAM_CAP_MODE_YUV))
+	if (g_pyr_dec_online_bypass || (module->cam_uinfo.sensor_if.img_fmt == DCAM_CAP_MODE_YUV) ||
+		(module->grp->camsec_cfg.camsec_mode != SEC_UNABLE))
 		module->cam_uinfo.is_pyr_rec = 0;
 	else
 		module->cam_uinfo.is_pyr_rec = hw->ip_dcam[0]->dcamhw_abt->pyramid_support;
@@ -558,23 +560,24 @@ static int camioctl_cam_security_set(struct camera_module *module,
 	}  else {
 		if (!module->grp->ca_conn) {
 			ca_conn = cam_trusty_connect();
-			if (!ca_conn) {
+			if (ca_conn) {
 				pr_err("fail to init cam_trusty_connect\n");
 				ret = -EINVAL;
 				goto exit;
 			}
-			module->grp->ca_conn = ca_conn;
+			module->grp->ca_conn = !ca_conn;
+			pr_info("ca_conn %d",module->grp->ca_conn);
 		}
 
 		sec_ret = cam_trusty_security_set(&uparam, CAM_TRUSTY_ENTER);
-		if (!sec_ret) {
+		if (sec_ret) {
 			ret = -EINVAL;
 			pr_err("fail to init cam security set\n");
 			goto exit;
 		}
 
 		module->isp_dev_handle->isp_ops->ioctl(module->isp_dev_handle,
-			ISP_IOCTL_CFG_SEC, &module->grp->camsec_cfg.camsec_mode);
+			ISP_IOCTL_CFG_SEC, &uparam.camsec_mode);
 
 		vaor_bp_en = CAM_ENABLE;
 	}
@@ -2821,7 +2824,7 @@ static int camioctl_960fps_param_set(struct camera_module *module, unsigned long
 static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned long arg)
 {
 	int ret = 0;
-	uint32_t for_capture = 0;
+	uint32_t for_capture = 0, camsec_mode = 0;
 	struct sprd_cfg_param_status param = {0};
 	struct channel_context *channel = NULL;
 	struct cam_pipeline_cfg_param pipe_param = {0};
@@ -2844,6 +2847,7 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 	cfg_param.scene_id = param.scene_id;
 	cfg_param.update = param.update;
 	cfg_param.dcam_ctx_bind_state = module->dcam_ctx_bind_state;
+	camsec_mode = module->grp->camsec_cfg.camsec_mode;
 
 	if (for_capture && (module->channel[CAM_CH_CAP].enable == 0)) {
 		pr_warn("warn: cam%d cap channel not enable\n");
@@ -2853,7 +2857,7 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 	pr_debug("cam%d status %d, fid %d, scene %d, update %d\n", module->idx, param.status, param.frame_id,
 		param.scene_id, param.update);
 	if (param.status == 0) {
-		if (module->isp_dev_handle->cfg_handle) {
+		if (module->isp_dev_handle->cfg_handle || camsec_mode != SEC_UNABLE) {
 			if (param.scene_id == PM_SCENE_PRE || param.scene_id == PM_SCENE_VID) {
 				channel = &module->channel[CAM_CH_PRE];
 				if (channel->enable == 0)
@@ -2874,7 +2878,7 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 	}
 
 	if (param.status) {
-		if (module->isp_dev_handle->cfg_handle) {
+		if (module->isp_dev_handle->cfg_handle || camsec_mode != SEC_UNABLE) {
 			if (param.scene_id == PM_SCENE_PRE || param.scene_id == PM_SCENE_VID) {
 				channel = &module->channel[CAM_CH_PRE];
 				if (channel->enable == 0)
