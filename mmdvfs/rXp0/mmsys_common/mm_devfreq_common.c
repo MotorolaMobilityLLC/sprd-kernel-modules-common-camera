@@ -126,16 +126,19 @@ ssize_t set_hw_dvfs_en_show(struct device *dev,
 	int err = 0;
 
 	module = dev_get_drvdata(devfreq->dev.parent);
+
+	if (module == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module != NULL)
-		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_dvfs_en);
-	else
-		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_dvfs_en);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -188,16 +191,19 @@ ssize_t set_auto_tune_en_show(struct device *dev,
 	int err = 0;
 
 	module = dev_get_drvdata(devfreq->dev.parent);
+
+	if (module == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module != NULL)
-		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_auto_tune_en);
-	else
-		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_auto_tune_en);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -306,16 +312,19 @@ ssize_t set_idle_freq_show(struct device *dev,
 	int err = 0;
 
 	module = dev_get_drvdata(devfreq->dev.parent);
+
+	if (module == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module != NULL)
-		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_idle_freq);
-	else
-		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_idle_freq);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -372,16 +381,19 @@ ssize_t set_work_index_show(struct device *dev,
 	int err = 0;
 
 	module = dev_get_drvdata(devfreq->dev.parent);
+
+	if (module == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module != NULL)
-		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_work_index);
-	else
-		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_work_index);
 	mutex_unlock(&devfreq->lock);
 
 	return err;
@@ -435,16 +447,19 @@ ssize_t set_idle_index_show(struct device *dev,
 	int err = 0;
 
 	module = dev_get_drvdata(devfreq->dev.parent);
+
+	if (module == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!module->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
 	}
 
 	mutex_lock(&devfreq->lock);
-	if (module != NULL)
-		err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_idle_index);
-	else
-		err = snprintf(buf, GOV_BUFF_SIZE, "undefined\n");
+	err = snprintf(buf, GOV_BUFF_SIZE, "%d\n", module->module_dvfs_para.u_idle_index);
 	mutex_unlock(&devfreq->lock);
 
 	return err;

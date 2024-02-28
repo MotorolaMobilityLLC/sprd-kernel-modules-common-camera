@@ -49,6 +49,11 @@ ssize_t mmsys_power_ctrl_store(struct device *dev, struct device_attribute *attr
 	pr_info("%s: enter mmsys_power_store\n", __func__);
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
+	if (mmsys == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!mmsys->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
@@ -62,16 +67,8 @@ ssize_t mmsys_power_ctrl_store(struct device *dev, struct device_attribute *attr
 		return -EINVAL;
 	}
 
-	if (mmsys != NULL) {
-		mmsys->power_ctrl = power_ctrl;
-		if (mmsys->dvfs_ops != NULL &&
-			mmsys->dvfs_ops->mmsys_power_ctrl != NULL)
-			mmsys->dvfs_ops->mmsys_power_ctrl(devfreq, power_ctrl);
-		else
-			pr_err("%s: ip  ops null\n", __func__);
-
-	} else
-		pr_err("%s: ip  ops null\n", __func__);
+	mmsys->power_ctrl = power_ctrl;
+	mmsys->dvfs_ops->mmsys_power_ctrl(devfreq, power_ctrl);
 
 	mutex_unlock(&devfreq->lock);
 
@@ -88,6 +85,12 @@ ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *att
 
 	mmsys = dev_get_drvdata(devfreq->dev.parent);
 
+	if (mmsys == NULL || mmsys->dvfs_ops == NULL ||
+		mmsys->dvfs_ops->get_ip_status == NULL) {
+		pr_err("%s: dvfs module is null\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!mmsys->dvfs_enable) {
 		pr_info("dvfs power off\n");
 		return -EINVAL;
@@ -95,9 +98,7 @@ ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *att
 
 	mutex_lock(&devfreq->lock);
 
-	if (mmsys != NULL && mmsys->dvfs_ops != NULL &&
-		mmsys->dvfs_ops->get_ip_status != NULL &&
-		(mmsys->dvfs_ops->get_ip_status(devfreq, &ip_status) > 0)) {
+	if (mmsys->dvfs_ops->get_ip_status(devfreq, &ip_status) > 0) {
 #if defined(DVFS_VERSION_N6L)
 		len = snprintf(buf, GOV_BUFF_SIZE, "ip volt(V):\nmm_mtx_vote\tisp_vote\t"
 			"cpp_vote\tjpg_vote\tdcam_mtx_vote\tdcam01_vote\t"
@@ -148,12 +149,7 @@ ssize_t get_cam_sys_status_show(struct device *dev, struct device_attribute *att
 			ip_status.cpp_clk, ip_status.jpg_clk,
 			ip_status.dcam0_1_clk, ip_status.dcam0_1_axi_clk);
 #endif
-	} else {
-		len = snprintf(buf, GOV_BUFF_SIZE,
-			"Error:Get ip status at wrong time.\n"
-			"Camera is power off or ip ops null\n\n");
 	}
-
 	mutex_unlock(&devfreq->lock);
 
 	return len;
