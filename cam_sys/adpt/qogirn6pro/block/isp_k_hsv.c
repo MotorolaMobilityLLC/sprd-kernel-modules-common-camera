@@ -31,13 +31,14 @@ int isp_k_hsv_block(struct dcam_isp_k_block *isp_k_param, uint32_t idx)
 	uint32_t val = 0;
 	uint32_t addr = 0;
 	struct isp_dev_hsv_info_v3 *hsv_info = NULL;
-	if (isp_k_param->hsv_info3.isupdate == 0)
-		return ret;
 
 	if (!isp_k_param) {
 		pr_err("fail to get input ptr\n");
 		return -1;
 	}
+
+	if (isp_k_param->hsv_info3.isupdate == 0)
+		return ret;
 
 	hsv_info = &isp_k_param->hsv_info3;
 	isp_k_param->hsv_info3.isupdate = 0;
@@ -197,13 +198,14 @@ int isp_k_hsv_block(struct dcam_isp_k_block *isp_k_param, uint32_t idx)
 	uint32_t val = 0;
 	uint32_t addr = 0;
 	struct isp_dev_hsv_info_v4 *hsv_info = NULL;
-	if (isp_k_param->hsv_info4.isupdate == 0)
-		return ret;
 
 	if (!isp_k_param) {
 		pr_err("fail to get input ptr\n");
 		return -1;
 	}
+
+	if (isp_k_param->hsv_info4.isupdate == 0)
+		return ret;
 
 	hsv_info = &isp_k_param->hsv_info4;
 	isp_k_param->hsv_info4.isupdate = 0;
