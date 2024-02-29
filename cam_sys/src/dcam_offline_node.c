@@ -1283,6 +1283,22 @@ void dcam_offline_node_buffer_clr(struct dcam_offline_node *node)
 			&node->in_pool, &buf_desc, node->buf_manager_handle);
 }
 
+int dcam_offline_fetch_param_reconfig(struct dcam_offline_node *node, void *param)
+{
+	int ret = 0;
+
+	if (!node || !param) {
+		pr_err("fail to get valid param %px %px\n", node, param);
+		return -EFAULT;
+	}
+
+	node->fetch.fmt = *(uint32_t *)param;
+
+	pr_debug("dcam offline fetch fmt:%d.\n", node->fetch.fmt);
+
+	return ret;
+}
+
 int dcam_offline_node_statis_cfg(struct dcam_offline_node *node, void *param)
 {
 	int ret = 0;

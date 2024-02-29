@@ -470,6 +470,9 @@ static int camnode_cfg_node_param_dcam_offline(void *handle, enum cam_node_cfg_c
 	case CAM_NODE_CFG_PARAM_SWITCH:
 		ret = dcamoffline_blkpm_prepare(node->handle, in_param->param);
 		break;
+	case CAM_NODE_CFG_FETCH_PARAM:
+		ret = dcam_offline_fetch_param_reconfig(node->handle, in_param->param);
+		break;
 	case CAM_NODE_CFG_BUF_CLR:
 		if (in_param->port_type == PORT_TRANSFER_OUT)
 			ret = node->ops.cfg_port_param(node, PORT_CFG_BUFFER_CLR, node->handle);

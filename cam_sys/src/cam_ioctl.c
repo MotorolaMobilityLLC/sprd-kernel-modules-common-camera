@@ -1316,13 +1316,14 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 			if ((module->cam_uinfo.is_raw_alg && channel_id != CAM_CH_DCAM_VCH) ||
 				(module->cam_uinfo.alg_type == ALG_TYPE_VID_NR)) {
 				pframe->common.irq_property = CAM_FRAME_ORIGINAL_RAW;
-				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR) {
-					pframe->common.irq_property = CAM_FRAME_PROCESS_RAW;
+				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) {
+					ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id, CAM_PIPELINE_CFG_BUF, pframe);
+				} else {
+					if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR)
+						pframe->common.irq_property = CAM_FRAME_PROCESS_RAW;
 					ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->dcam_port_id,
 						CAM_PIPELINE_CFG_BUF, pframe);
-				} else
-					ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, dcamonline_pathid_convert_to_portid(DCAM_PATH_RAW),
-						CAM_PIPELINE_CFG_BUF, pframe);
+				}
 			} else if (module->offline_icap_scene) {
 				/* for sharkl3 icap scene and bigsize
 				 * icap scene and 4in1 icap scene
@@ -1978,7 +1979,7 @@ static int camioctl_capture_start(struct camera_module *module,
 		break;
 	}
 
-	need_cfg_shutoff = camcore_shutoff_param_prepare(module, &pipeline_shutoff);
+	need_cfg_shutoff = camcore_shutoff_param_prepare(module, &pipeline_shutoff, ch->raw_port_id);
 	if (need_cfg_shutoff)
 		CAM_PIPEINE_SHUTOFF_PARAM_CFG(ch, pipeline_shutoff);
 
@@ -2163,6 +2164,14 @@ static int camioctl_cam_post_proc(struct camera_module *module, unsigned long ar
 	}
 
 	ch = postproc_param.ch;
+	if (postproc_param.src_imgfmt != DCAM_RAW_MAX) {
+		ret = CAM_PIPEINE_DCAM_OFFLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_FETCH_PARAM, &postproc_param.src_imgfmt);
+		if (ret) {
+			pr_err("fail to get postproc param.\n");
+			goto param_get_err;
+		}
+	}
+
 	if (postproc_param.need_update_zoom) {
 		zoom_index.node_id = ISP_NODE_MODE_CAP_ID;
 		zoom_index.node_type = CAM_NODE_TYPE_ISP_OFFLINE;

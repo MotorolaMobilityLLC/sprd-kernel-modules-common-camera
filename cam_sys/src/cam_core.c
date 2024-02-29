@@ -1644,20 +1644,24 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 	if (module->cam_uinfo.is_raw_alg) {
 		if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) {
 			*pipeline_type = CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2YUV;
+			channel->raw_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+			if (channel->ch_uinfo.sensor_raw_fmt == CAM_RAW_PACK_10)
+				channel->raw_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->sensor_raw_path_id);
 			if (module->cam_uinfo.zsl_num != 0)
 				*pipeline_type = CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2YUV;
 			if (module->cam_uinfo.param_frame_sync) {
-				*dcam_port_id = dcamoffline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+				*dcam_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
 				*pipeline_type = CAM_PIPELINE_ONLINERAW_2_USER_2_OFFLINEYUV;
 			}
 		} else if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_MFNR) {
-			*dcam_port_id = dcamoffline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+			*dcam_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
 			*pipeline_type = CAM_PIPELINE_ONLINERAW_2_USER_2_BPCRAW_2_USER_2_OFFLINEYUV;
 		} else {
-			*dcam_port_id = dcamoffline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+			*dcam_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
 			*pipeline_type = CAM_PIPELINE_ONLINEBPCRAW_2_USER_2_OFFLINEYUV;
 		}
 	}
+	pr_debug("alg_type:%d, sensor raw fmt:%d.\n", module->cam_uinfo.alg_type, channel->ch_uinfo.sensor_raw_fmt);
 
 	if (module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1 && !module->cam_uinfo.virtualsensor) {
 		*pipeline_type = CAM_PIPELINE_ONLINERAW_2_OFFLINEYUV;
@@ -1857,7 +1861,10 @@ static int camcore_pipeline_init(struct camera_module *module,
 	pipeline_desc->data_cb_handle = module;
 	pipeline_desc->buf_manager_handle = buf_manager_handle;
 	pipeline_desc->pipeline_graph = &module->static_topology->pipeline_list[pipeline_type];
-
+	if (channel->ch_id == CAM_CH_CAP) {
+		pr_info("pipeline type:%d, node id:%d.\n", pipeline_type,
+			pipeline_desc->pipeline_graph->nodes[CAM_NODE_TYPE_ISP_OFFLINE].id);
+	}
 	if (pipeline_desc->pipeline_graph->need_dcam_online) {
 		dcam_online_desc = &pipeline_desc->dcam_online_desc;
 		cam_scene_dcamonline_desc_get(module, channel, pipeline_type, dcam_online_desc);
@@ -2297,7 +2304,7 @@ static int camcore_csi_switch_connect(struct camera_module *module, uint32_t mod
 }
 
 static int camcore_shutoff_param_prepare(struct camera_module *module,
-		struct cam_pipeline_shutoff_param *pipeline_shutoff)
+		struct cam_pipeline_shutoff_param *pipeline_shutoff, uint32_t raw_port_id)
 {
 	struct cam_hw_info *hw = NULL;
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
@@ -2329,10 +2336,10 @@ static int camcore_shutoff_param_prepare(struct camera_module *module,
 		node_shutoff->outport_shutoff[PORT_FULL_OUT].port_id = PORT_FULL_OUT;
 		node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_scene = SHUTOFF_MULTI_PORT_SWITCH;
 		node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_type = SHUTOFF_PAUSE;
-		atomic_set(&node_shutoff->outport_shutoff[PORT_RAW_OUT].cap_cnt, shutoff_cnt + 1);
-		node_shutoff->outport_shutoff[PORT_RAW_OUT].port_id = PORT_RAW_OUT;
-		node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_scene = SHUTOFF_MULTI_PORT_SWITCH;
-		node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_type = SHUTOFF_RESUME;
+		atomic_set(&node_shutoff->outport_shutoff[raw_port_id].cap_cnt, shutoff_cnt + 1);
+		node_shutoff->outport_shutoff[raw_port_id].port_id = raw_port_id;
+		node_shutoff->outport_shutoff[raw_port_id].shutoff_scene = SHUTOFF_MULTI_PORT_SWITCH;
+		node_shutoff->outport_shutoff[raw_port_id].shutoff_type = SHUTOFF_RESUME;
 		return 1;
 	}
 
@@ -2427,6 +2434,8 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 	uparam = (struct sprd_img_postproc_param __user *)arg;
 	ret |= get_user(postproc_param->fid, &uparam->index);
 	ret |= get_user(postproc_param->scene_mode, &uparam->scene_mode);
+	ret |= get_user(postproc_param->src_imgfmt, &uparam->src_imgfmt);
+	ret |= get_user(postproc_param->dst_imgfmt, &uparam->dst_imgfmt);
 	ret |= get_user(postproc_param->dst_size.w, &uparam->dst_size.w);
 	ret |= get_user(postproc_param->dst_size.h, &uparam->dst_size.h);
 	ret |= get_user(reserved[0], &uparam->reserved[0]);

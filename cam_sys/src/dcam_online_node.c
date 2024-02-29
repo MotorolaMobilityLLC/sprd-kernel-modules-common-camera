@@ -1556,7 +1556,8 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 				}
 			}
 
-			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR && !node->param_frame_sync) {
+			if ((port->port_id == PORT_RAW_OUT || port->port_id == PORT_VCH2_OUT) &&
+				node->alg_type == ALG_TYPE_CAP_AINR && !node->param_frame_sync) {
 				port->port_cfg_cb_func((void *)&frame, DCAM_PORT_BUFFER_CFG_GET, port);
 				if (frame)
 					cam_queue_empty_frame_put(frame);

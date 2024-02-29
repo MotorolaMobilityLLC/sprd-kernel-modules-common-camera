@@ -189,6 +189,7 @@ struct channel_context {
 	enum cam_en_status compress_offline;
 
 	int32_t dcam_port_id;
+	int32_t raw_port_id;
 	int32_t aux_dcam_port_id;
 	int32_t aux_raw_port_id;
 	int32_t isp_port_id;

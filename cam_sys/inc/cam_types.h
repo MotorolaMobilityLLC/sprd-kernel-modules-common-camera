@@ -266,6 +266,8 @@ struct img_scaler_info {
 
 struct cam_postproc_param {
 	uint32_t fid;
+	uint32_t src_imgfmt;
+	uint32_t dst_imgfmt;
 	uint32_t node_type;
 	uint32_t dcam_port_id;
 	uint32_t isp_port_id;
