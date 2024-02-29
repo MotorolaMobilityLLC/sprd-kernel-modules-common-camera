@@ -52,9 +52,9 @@ static void framecache_capzslframe_deal(struct frame_cache_node *node)
 	do {
 		pframe = CAM_QUEUE_DEQUEUE_TAIL(&node->cache_buf_queue, struct cam_frame, list);
 		if (!pframe)
-			return;
+			break;
 
-		if (node->cap_param.zsl_num) {
+		if (node->cache_buf_queue.cnt < node->cap_param.zsl_num) {
 			node->link_info = pframe->common.link_from;
 			pframe->common.link_from.node_type = CAM_NODE_TYPE_FRAME_CACHE;
 			pframe->common.link_from.port_id = PORT_FRAME_CACHE_OUT;
@@ -63,6 +63,8 @@ static void framecache_capzslframe_deal(struct frame_cache_node *node)
 		} else
 			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pframe, node->data_cb_handle);
 	} while (pframe);
+
+	node->cap_param.zsl_num = 0;
 }
 
 static struct cam_frame *framecache_capframe_get(struct frame_cache_node *node,
