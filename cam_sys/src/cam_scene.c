@@ -943,6 +943,7 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 			CAM_NODE_TYPE_DCAM_OFFLINE,
 			CAM_NODE_TYPE_PYR_DEC,
 			CAM_NODE_TYPE_ISP_OFFLINE,
+			CAM_NODE_TYPE_ISP_OFFLINE,
 		};
 		param->node_cnt = sizeof(node_list_type) / sizeof(node_list_type[0]);
 		param->pyr_layer_num = ISP_PYR_DEC_LAYER_NUM;
@@ -954,6 +955,7 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_FRAME_CACHE,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
+			CAM_NODE_TYPE_ISP_OFFLINE,
 			CAM_NODE_TYPE_ISP_OFFLINE,
 		};
 		param->node_cnt = sizeof(node_list_type) / sizeof(node_list_type[0]);
@@ -987,6 +989,14 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 	cur_node->outport[PORT_FRAME_CACHE_OUT].link.port_id = dcam_online_raw_port_id;
 	cur_node->outport[PORT_FRAME_CACHE_OUT].switch_link.node_type = CAM_NODE_TYPE_USER;
 	cur_node->outport[PORT_FRAME_CACHE_OUT].switch_link.port_id = PORT_USER_IN;
+	if (pyrdec_support) {
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.port_id = PORT_DCAM_OFFLINE_IN;
+	} else {
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_id = ISP_NODE_MODE_CAP_ID;
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.port_id = PORT_ISP_OFFLINE_IN;
+	}
 	cur_node++;
 	dcam_offline_port_id = dcamoffline_pathid_convert_to_portid(raw2yuv_path_id);
 	if (dcam_offline_port_id >= PORT_DCAM_OFFLINE_OUT_MAX) {
@@ -1012,6 +1022,22 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_CAP_ID;
 		cur_node->outport[dcam_offline_port_id].link.port_id = PORT_ISP_OFFLINE_IN;
 	}
+	cur_node++;
+	cur_node->id = ISP_NODE_MODE_OFFLINE_CAP_ID;
+	if (pyrdec_support) {
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link_state = PORT_LINK_NORMAL;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_type = CAM_NODE_TYPE_PYR_DEC;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_id = PYR_DEC_NODE_ID;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link.port_id = PORT_DEC_OUT;
+	} else {
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link_state = PORT_LINK_NORMAL;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_id = DCAM_OFFLINE_NODE_ID;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].link.port_id = dcam_offline_port_id;
+	}
+	cur_node->outport[PORT_CAP_OUT].link_state = PORT_LINK_NORMAL;
+	cur_node->outport[PORT_CAP_OUT].link.node_type = CAM_NODE_TYPE_USER;
+	cur_node->outport[PORT_CAP_OUT].link.port_id = PORT_USER_IN;
 	cur_node++;
 	cur_node->id = ISP_NODE_MODE_CAP_ID;
 	if (pyrdec_support) {

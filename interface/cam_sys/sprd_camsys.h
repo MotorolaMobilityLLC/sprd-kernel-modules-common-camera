@@ -261,7 +261,7 @@ enum dcam_capture_status {
 enum capture_scene {
 	CAPTURE_COMMON = 0,
 	CAPTURE_HDR,
-	CAPTURE_FDR,
+	CAPTURE_RHDR,
 	CAPTURE_RAWALG,
 	CAPTURE_AINR,
 	CAPTURE_SW3DNR,

@@ -21,8 +21,7 @@ extern uint32_t g_dbg_raw2frgb_switch;
 
 #define IS_XTM_CONFLICT_SCENE(scene) ({\
 	uint32_t __s = scene;          \
-	(__s == CAPTURE_FDR            \
-	|| __s == CAPTURE_HW3DNR       \
+	(__s == CAPTURE_HW3DNR       \
 	|| __s == CAPTURE_AINR);    \
 })
 
@@ -1916,7 +1915,6 @@ static int camioctl_capture_start(struct camera_module *module,
 		atomic_set(&module->capture_frames_dcam, param.cap_cnt);
 		atomic_set(&module->cap_total_frames, param.cap_cnt);
 		if ((module->cap_scene == CAPTURE_SW3DNR ||
-			module->cap_scene == CAPTURE_FDR ||
 			module->cap_scene == CAPTURE_RAWALG ||
 			module->cap_scene == CAPTURE_AINR ||
 			module->cap_scene == CAPTURE_HDR ||
@@ -2872,7 +2870,7 @@ static int camioctl_960fps_param_set(struct camera_module *module, unsigned long
 static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned long arg)
 {
 	int ret = 0;
-	uint32_t for_capture = 0;
+	uint32_t for_capture = 0, node_id = 0;
 	struct sprd_cfg_param_status param = {0};
 	struct channel_context *channel = NULL;
 	struct cam_pipeline_cfg_param pipe_param = {0};
@@ -2933,10 +2931,14 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
 			} else {
 				channel = &module->channel[CAM_CH_CAP];
+				node_id = ISP_NODE_MODE_CAP_ID;
 				if (channel->enable == 0)
 					return 0;
 				if (module->cam_uinfo.dcam_slice_mode)
 					CAM_PIPELINE_NONZSL_ISP_PRE_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
+				if (cam_pipeline_have_node_id(channel->pipeline_handle, CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID) &&
+					param.scene_id == PM_SCENE_OFFLINE_CAP )
+					node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
 			}
 		}

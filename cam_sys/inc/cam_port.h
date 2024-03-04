@@ -220,6 +220,7 @@ struct cam_port_topology {
 	enum export_type depend_type;
 	struct cam_port_linkage link;
 	struct cam_port_linkage switch_link;
+	struct cam_port_linkage normal_link;
 };
 
 struct cam_port_desc {

@@ -74,9 +74,9 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 {
 	int ret = 0;
 	uint32_t cur_port_id = 0, node_type = 0;
-	struct cam_port_linkage cap_new_link = {0}, cap_ori_link = {0};
 	struct cam_capture_param *cap_param = NULL;
 	struct frame_cache_node *frame_cache_node = NULL;
+	struct cam_port_linkage cap_new_link = {0}, cap_ori_link = {0}, cap_normal_link = {0};
 
 	if (!node || !pframe) {
 		pr_err("fail to get valid param %p %p\n", node, pframe);
@@ -87,6 +87,7 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 	cur_port_id = pframe->common.link_from.port_id;
 	cap_ori_link = node->node_graph->outport[cur_port_id].link;
 	cap_new_link = node->node_graph->outport[cur_port_id].switch_link;
+	cap_normal_link = node->node_graph->outport[cur_port_id].normal_link;
 	cap_param = &node->cap_param;
 	frame_cache_node = (struct frame_cache_node *)node->handle;
 
@@ -100,8 +101,11 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 		if ((cap_param->fid && pframe->common.fid >= cap_param->fid)
 			|| (!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
 			camnode_capture_skip_condition(pframe, cap_param))
-			|| node->cap_param.offline_icap_scene || cap_param->cap_opt_frame_scene)
+			|| node->cap_param.offline_icap_scene || cap_param->cap_opt_frame_scene) {
 			pframe->common.link_to = cap_new_link;
+			if (cap_param->cap_scene == CAPTURE_RHDR)
+				pframe->common.link_to = cap_normal_link;
+		}
 		else
 			pframe->common.link_to = cap_ori_link;
 		break;
@@ -122,7 +126,6 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				||node->cap_param.offline_icap_scene
 				|| cap_param->cap_opt_frame_scene) {
 				if (cap_param->cap_scene == CAPTURE_AINR) {
-					pr_info("mfd:%d.\n", pframe->common.buf.mfd);
 					if (pframe->common.buf.mfd) {
 						pframe->common.link_to = cap_new_link;
 						atomic_dec(&cap_param->cap_cnt);
@@ -151,8 +154,7 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 
 static void camnode_frame_flag_update(struct cam_node *node, struct cam_frame *pframe)
 {
-	if (node->cap_param.cap_scene == CAPTURE_FDR ||
-		node->cap_param.cap_scene == CAPTURE_HW3DNR ||
+	if (node->cap_param.cap_scene == CAPTURE_HW3DNR ||
 		node->cap_param.cap_scene == CAPTURE_AINR) {
 		pframe->common.xtm_conflict.need_ltm_map = 0;
 		pframe->common.xtm_conflict.need_ltm_hist = 0;
