@@ -1125,11 +1125,12 @@ static int ispnode_blkparam_cfg(void *node, void *param)
 
 	inode = VOID_PTR_TO(node, struct isp_node);
 	dev = inode->dev;
-	ops = dev->isp_hw;
 	if (!dev) {
 		pr_err("fail to get dev\n");
 		return -1;
 	}
+
+	ops = dev->isp_hw;
 	if (!ops) {
 		pr_err("fail to get ops\n");
 		return -1;
