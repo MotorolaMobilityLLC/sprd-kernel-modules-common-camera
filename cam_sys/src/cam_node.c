@@ -552,6 +552,12 @@ static int camnode_cfg_node_param_dcam_offline_lsc(void *handle, enum cam_node_c
 	case CAM_NODE_CFG_INSERT_PORT:
 		ret = dcam_offline_node_port_insert(node->handle, in_param->param);
 		break;
+	case CAM_NODE_CFG_PARAM_FID:
+		ret = dcam_offline_node_blkpm_fid_set(node->handle, in_param->param);
+		break;
+	case CAM_NODE_CFG_RESET_PARAM_PTR:
+		dcam_offline_node_param_ptr_reset(node->handle);
+		break;
 	case CAM_NODE_CFG_BUF_CLR:
 		if (in_param->port_type == PORT_TRANSFER_OUT)
 			ret = node->ops.cfg_port_param(node, PORT_CFG_BUFFER_CLR, node->handle);

@@ -577,6 +577,48 @@ int camcore_pre_frame_status(uint32_t param, void *priv_data)
 	return ret;
 }
 
+int camcore_param_start_end(struct camera_module *module, uint32_t scene_id)
+{
+	int ret = 0;
+	uint32_t frame_id = 0;
+	struct channel_context *channel = NULL;
+	struct cam_pipeline_cfg_param pipe_param = {0};
+
+	if (atomic_read(&module->state) != CAM_CFG_CH &&
+		atomic_read(&module->state) != CAM_STREAM_ON &&
+		atomic_read(&module->state) != CAM_RUNNING)
+		return ret;
+
+	frame_id = module->cur_frame_id + 1;
+	pr_debug("cam%d fid %d, scene %d\n", module->idx, frame_id, scene_id);
+	if (scene_id == PM_SCENE_OFFLINE_BPC &&
+		(atomic_read(&module->lsc_frame_id) != frame_id)) {
+		atomic_set(&module->lsc_frame_id, frame_id);
+		channel = &module->channel[CAM_CH_CAP];
+		pipe_param.node_type = CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW;
+		pipe_param.node_param.param = &frame_id;
+		pipe_param.node_id = DCAM_OFFLINE_NODE_ID;
+		ret = channel->pipeline_handle->ops.cfg_param(channel->pipeline_handle,
+				CAM_PIPELINE_CFG_PARAM_FID, &pipe_param);
+		if (ret)
+			pr_err("param sync error\n");
+	}
+	if (scene_id == PM_SCENE_OFFLINE_CAP &&
+		(atomic_read(&module->dcam_frame_id) != frame_id)) {
+		atomic_set(&module->dcam_frame_id, frame_id);
+		channel = &module->channel[CAM_CH_CAP];
+		pipe_param.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+		pipe_param.node_param.param = &frame_id;
+		pipe_param.node_id = DCAM_OFFLINE_NODE_ID;
+		ret = channel->pipeline_handle->ops.cfg_param(channel->pipeline_handle,
+				CAM_PIPELINE_CFG_PARAM_FID, &pipe_param);
+		if (ret)
+			pr_err("param sync error\n");
+	}
+
+	return ret;
+}
+
 static int camcore_cap_frame_status(uint32_t param, void *priv_data)
 {
 	struct camera_module *module = NULL;
@@ -2901,6 +2943,10 @@ rewait:
 				read_op.parm.frame.addr_offset = pframe->common.buf.offset[0];
 				read_op.parm.frame.zoom_ratio = pframe->common.zoom_ratio;
 				read_op.parm.frame.total_zoom = pframe->common.total_zoom;
+
+				if (pframe->common.irq_property == IRQ_DCAM_SOF &&
+					pframe->common.irq_type == CAMERA_IRQ_DONE)
+					module->cur_frame_id = pframe->common.fid;
 
 				pr_debug("Send usr buf %d ch %d ltm ch %d, evt %d, fid %d, buf_fd %d, time %06d.%06d\n",
 					pframe->common.irq_type, read_op.parm.frame.channel_id,

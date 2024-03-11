@@ -551,6 +551,8 @@ static void dcamonline_sof_event_dispatch(struct dcam_online_node *node, struct 
 		return;
 	}
 
+	pr_debug("DCAM%u cap_sof enter fid %d\n", hw_ctx->hw_ctx_id, hw_ctx->fid);
+
 	frame = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
 	if (frame) {
 		ts = &node->frame_ts[tsid(hw_ctx->fid)];

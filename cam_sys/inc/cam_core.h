@@ -273,6 +273,9 @@ struct camera_module {
 
 	uint32_t opt_frame_fid;/* mul_frame opt frame fid*/
 	uint32_t cap_frame_id;
+	uint32_t cur_frame_id;/* current frame fid */
+	atomic_t lsc_frame_id;
+	atomic_t dcam_frame_id;
 
 	struct timer_list cam_timer;
 
@@ -344,5 +347,6 @@ struct cam_ioctl_cmd {
 
 uint32_t camcore_dcampath_id_convert(uint32_t path_k_id);
 int camcore_pre_frame_status(uint32_t param, void *priv_data);
+int camcore_param_start_end(struct camera_module *module, uint32_t scene_id);
 
 #endif

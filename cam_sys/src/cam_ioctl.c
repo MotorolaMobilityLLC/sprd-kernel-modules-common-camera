@@ -286,6 +286,7 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 	int for_capture = 0, for_fdr = 0;
 	uint32_t property_param = 0;
 	uint32_t node_id = 0;
+	uint32_t scene_id = 0;
 	struct channel_context *channel = NULL;
 	struct isp_io_param param = {0};
 	struct compat_isp_io_param __user *uparam = NULL;
@@ -427,13 +428,33 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 			if (module->offline_icap_scene) {
 				/* it is strongly dependent on the hardware block to match the software  macor definition */
 				if (blk_type.sub_block <= DCAM_BLOCK_LSC) {
-					ret = CAM_PIPEINE_DCAM_OFFLINE_LSC_RAW_NODE_CFG(&module->channel[CAM_CH_CAP], CAM_PIPELINE_CFG_BLK_PARAM, &param);
-					if (ret)
-						pr_err("fail to cap offline lsc raw scene cfg abnormal\n");
+					if (module->capture_type == CAM_CAPTURE_STOP) {
+						ret = CAM_PIPEINE_DCAM_OFFLINE_LSC_RAW_NODE_CFG(&module->channel[CAM_CH_CAP],
+							CAM_PIPELINE_CFG_BLK_PARAM, &param);
+						if (ret)
+							pr_err("fail to cap offline lsc raw scene cfg abnormal\n");
+					} else {
+						scene_id = PM_SCENE_OFFLINE_BPC;
+						camcore_param_start_end(module, scene_id);
+						ret = CAM_PIPEINE_DCAM_OFFLINE_LSC_RAW_NODE_CFG(&module->channel[CAM_CH_CAP],
+							CAM_PIPELINE_CFG_BLK_PARAM, &param);
+						if (ret)
+							pr_err("fail to cap offline lsc raw scene cfg abnormal\n");
+					}
 				} else {
-					ret = CAM_PIPEINE_DCAM_OFFLINE_NODE_CFG(&module->channel[CAM_CH_CAP], CAM_PIPELINE_CFG_BLK_PARAM, &param);
-					if (ret)
-						pr_err("fail to cap offline scene cfg abnormal\n");
+					if (module->capture_type == CAM_CAPTURE_STOP) {
+						ret = CAM_PIPEINE_DCAM_OFFLINE_NODE_CFG(&module->channel[CAM_CH_CAP],
+							CAM_PIPELINE_CFG_BLK_PARAM, &param);
+						if (ret)
+							pr_err("fail to cap offline scene cfg abnormal\n");
+					} else {
+						scene_id = PM_SCENE_OFFLINE_CAP;
+						camcore_param_start_end(module, scene_id);
+						ret = CAM_PIPEINE_DCAM_OFFLINE_NODE_CFG(&module->channel[CAM_CH_CAP],
+							CAM_PIPELINE_CFG_BLK_PARAM, &param);
+						if (ret)
+							pr_err("fail to cap offline scene cfg abnormal\n");
+					}
 				}
 			}
 		}
@@ -1540,6 +1561,7 @@ static int camioctl_stream_on(struct camera_module *module, unsigned long arg)
 	module->flash_skip_fid = 0;
 	module->is_flash_status = 0;
 	module->simu_fid = 0;
+	module->cur_frame_id = 0;
 
 	if (module->offline_icap_scene)
 		camcore_icap_scene_config(module, CAM_ENABLE);
@@ -2002,6 +2024,7 @@ static int camioctl_capture_stop(struct camera_module *module,
 	struct channel_context *ch = NULL;
 	struct cam_capture_param cap_param = {0};
 	struct channel_context *ch_pre = NULL;
+	struct cam_pipeline_cfg_param pipe_param = {0};
 
 	if (module->capture_type == CAM_CAPTURE_STOP) {
 		pr_info("cam%d alreay capture stopped\n", module->idx);
@@ -2062,6 +2085,17 @@ static int camioctl_capture_stop(struct camera_module *module,
 		ret = wait_for_completion_interruptible_timeout(&ch->fast_stop, FAST_STOP_TIME_OUT);
 		if (ret <= 0)
 			pr_err("fail to fast stop isp ret:%d\n", ret);
+	}
+	if (hw->ip_dcam[0]->dcamhw_abt->mul_raw_output_support == CAM_DISABLE &&
+		module->offline_icap_scene) {
+		pipe_param.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+		pipe_param.node_id = DCAM_OFFLINE_NODE_ID;
+		ret = ch->pipeline_handle->ops.cfg_param(ch->pipeline_handle,
+				CAM_PIPELINE_CFG_RESET_PARAM_PTR, &pipe_param);
+		pipe_param.node_type = CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW;
+		pipe_param.node_id = DCAM_OFFLINE_NODE_ID;
+		ret = ch->pipeline_handle->ops.cfg_param(ch->pipeline_handle,
+				CAM_PIPELINE_CFG_RESET_PARAM_PTR, &pipe_param);
 	}
 exit:
 	return 0;

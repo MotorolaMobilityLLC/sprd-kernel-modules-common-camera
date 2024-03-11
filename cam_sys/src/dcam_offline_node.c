@@ -665,11 +665,18 @@ static struct dcam_isp_k_block *dcamoffline_frm_param_get(
 	do {
 		param_frm = CAM_QUEUE_DEQUEUE(&node->blk_param_queue, struct cam_frame, list);
 		if (param_frm) {
+			pr_debug("pm fid %d img fid %d\n",
+				param_frm->common.fid, pframe->common.fid);
 			if (param_frm->common.fid == pframe->common.fid) {
 				param_frm->common.fid = 0xffff;
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 				mutex_unlock(&node->blkpm_dcam_lock);
 				goto exit;
+			} else if (param_frm->common.fid < pframe->common.fid) {
+				pr_warn("warning: lose frame lead fid no match, pm fid %d img fid %d\n",
+					param_frm->common.fid, pframe->common.fid);
+				param_frm->common.fid = 0xffff;
+				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 			} else
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 		} else
@@ -781,11 +788,50 @@ static int dcamoffline_node_frame_start(void *param)
 
 	pm_pctx = &node->pm_ctx;
 	pm = &pm_pctx->blk_pm;
-	if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE
-		&& pframe->common.channel_id != CAM_CH_PRE) {
+	if ((node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE ||
+		node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) &&
+		pframe->common.channel_id != CAM_CH_PRE) {
 		pm = dcamoffline_frm_param_get(pframe, node);
-		if (pm)
+		if (pm) {
 			pm->idx = node->hw_ctx_id;
+			/* only for l3 icap scene */
+			if (pipeline->pipeline_graph->type ==
+				CAM_PIPELINE_ONLINERAW_2_COPY_2_USER_2_OFFLINEYUV) {
+				if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) {
+					pr_debug("update blc %d rgb %d lsc %d\n", pm->blc.blc_info.bypass,
+						pm->rgb.gain_info.bypass, pm->lsc.lens_info.bypass);
+					if (pm->blc.blc_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.blc, &pm->blc, sizeof(struct dcam_dev_blc_param));
+						pm->blc.blc_info.bypass = 1;
+					}
+					if (pm->rgb.gain_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.rgb, &pm->rgb, sizeof(struct dcam_dev_rgb_param));
+						pm->rgb.gain_info.bypass = 1;
+					}
+					if (pm->lsc.lens_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.lsc.lens_info, &pm->lsc.lens_info, sizeof(struct dcam_dev_lsc_info));
+						pm->lsc.lens_info.bypass = 1;
+					}
+				}
+				if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE) {
+					pr_debug("update awbc %d bpc %d grgb %d\n", pm->awbc.awbc_info.awbc_bypass,
+						pm->bpc.bpc_param.bpc_info_l3.bpc_bypass, pm->grgb.grgb_info.bypass);
+					if (pm->awbc.awbc_info.awbc_bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.awbc, &pm->awbc, sizeof(struct dcam_dev_awbc_param));
+						pm->awbc.awbc_info.awbc_bypass = 1;
+					}
+					if (pm->bpc.bpc_param.bpc_info_l3.bpc_bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.bpc, &pm->bpc, sizeof(struct dcam_dev_bpc_param));
+						pm->bpc.bpc_param.bpc_info_l3.bpc_bypass = 1;
+					}
+					if (pm->grgb.grgb_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.grgb, &pm->grgb, sizeof(struct dcam_dev_grgb_param));
+						pm->grgb.grgb_info.bypass = 1;
+					}
+				}
+				pm = &pm_pctx->blk_pm;
+			}
+		}
 		else
 			pm = &pm_pctx->blk_pm;
 	}
@@ -1490,7 +1536,8 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 		node->port_cfg_cb_handle = param->port_cfg_cb_handle;
 	}
 
-	if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE) {
+	if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE ||
+		node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) {
 		ret = dcamoffline_pmbuf_init(node);
 		if (ret)
 			pr_warn("Warning:Not alloc pm buffer, take ctx receive pm.\n");
