@@ -19,8 +19,8 @@
 #include "cam_scene.h"
 
 #define IMG_DEVICE_NAME                 "sprd_image"
-#define CAMERA_TIMEOUT                  5000
-#define CAMERA_WATCHDOG_TIMEOUT         1000
+#define CAMERA_TIMEOUT                  1500
+#define CAMERA_WATCHDOG_TIMEOUT         500
 #define CAMERA_RECOVERY_TIMEOUT         100
 #define CAMERA_LONGEXP_TIMEOUT          50000
 #define THREAD_STOP_TIMEOUT             3000

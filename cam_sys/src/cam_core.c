@@ -1959,32 +1959,24 @@ static void camcore_timer_callback(unsigned long data)
 
 	if (atomic_read(&module->timeout_flag) == 1) {
 		pr_err("fail to get frame data, CAM%d timeout.\n", module->idx);
-		if (module->timeout_num) {
-			frame = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
-			if (module->capture_type == CAM_CAPTURE_RAWPROC) {
-				module->capture_type = CAM_CAPTURE_RAWPROC_DONE;
-				frame->common.evt = IMG_TX_DONE;
-				frame->common.irq_type = CAMERA_IRQ_DONE;
-				frame->common.irq_property = IRQ_RAW_PROC_TIMEOUT;
-			} else {
-				frame->common.evt = IMG_TIMEOUT;
-				frame->common.irq_type = CAMERA_IRQ_MAX;
-				frame->common.irq_property = IRQ_MAX_DONE;
-			}
-			ret = CAM_QUEUE_ENQUEUE(&module->img_queue, &frame->list);
-			if (ret) {
-				pr_err("fail to enqueue frm queue cnt:%d, state:%d.\n",
-					module->img_queue.cnt, module->img_queue.state);
-				cam_queue_empty_frame_put(frame);
-			} else
-				complete(&module->img_com);
+		frame = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
+		if (module->capture_type == CAM_CAPTURE_RAWPROC) {
+			module->capture_type = CAM_CAPTURE_RAWPROC_DONE;
+			frame->common.evt = IMG_TX_DONE;
+			frame->common.irq_type = CAMERA_IRQ_DONE;
+			frame->common.irq_property = IRQ_RAW_PROC_TIMEOUT;
 		} else {
-			module->timeout_num++;
-			/*TODO csi reg print*/
-			pr_info("cam %d start dcam recovery\n", module->idx);
-			if (atomic_cmpxchg(&module->grp->recovery_state, CAM_RECOVERY_NONE, CAM_RECOVERY_RUNNING) == CAM_RECOVERY_NONE)
-				complete(&module->grp->recovery_thrd.thread_com);
+			frame->common.evt = IMG_TIMEOUT;
+			frame->common.irq_type = CAMERA_IRQ_MAX;
+			frame->common.irq_property = IRQ_MAX_DONE;
 		}
+		ret = CAM_QUEUE_ENQUEUE(&module->img_queue, &frame->list);
+		if (ret) {
+			pr_err("fail to enqueue frm queue cnt:%d, state:%d.\n",
+				module->img_queue.cnt, module->img_queue.state);
+			cam_queue_empty_frame_put(frame);
+		} else
+			complete(&module->img_com);
 	} else {
 		module->timeout_num = 0;
 		atomic_set(&module->timeout_flag, 1);
