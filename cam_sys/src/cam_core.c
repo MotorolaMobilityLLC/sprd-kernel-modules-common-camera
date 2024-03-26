@@ -2474,7 +2474,7 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 				postproc_param->need_cfg_dcam = 1;
 				postproc_param->need_cfg_isp = 1;
 				postproc_param->need_cfg_zoom = 1;
-				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR)
+				if (cam_pipeline_have_node_id(postproc_param->ch->pipeline_handle, CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID))
 					postproc_param->isp_node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 				else
 					postproc_param->isp_node_id = ISP_NODE_MODE_CAP_ID;

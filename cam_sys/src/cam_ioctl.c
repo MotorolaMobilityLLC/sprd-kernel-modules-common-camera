@@ -2937,9 +2937,9 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 				if (module->cam_uinfo.dcam_slice_mode)
 					CAM_PIPELINE_NONZSL_ISP_PRE_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
 				if (cam_pipeline_have_node_id(channel->pipeline_handle, CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID) &&
-					param.scene_id == PM_SCENE_OFFLINE_CAP )
+					param.scene_id == PM_SCENE_OFFLINE_CAP)
 					node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
-				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
+				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, node_id, &cfg_param);
 			}
 		}
 		if (module->isp_dev_handle->pyr_dec_handle) {

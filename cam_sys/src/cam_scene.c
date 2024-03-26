@@ -942,6 +942,7 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 			CAM_NODE_TYPE_FRAME_CACHE,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
 			CAM_NODE_TYPE_PYR_DEC,
+			CAM_NODE_TYPE_PYR_DEC,
 			CAM_NODE_TYPE_ISP_OFFLINE,
 			CAM_NODE_TYPE_ISP_OFFLINE,
 		};
@@ -990,8 +991,8 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 	cur_node->outport[PORT_FRAME_CACHE_OUT].switch_link.node_type = CAM_NODE_TYPE_USER;
 	cur_node->outport[PORT_FRAME_CACHE_OUT].switch_link.port_id = PORT_USER_IN;
 	if (pyrdec_support) {
-		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
-		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.port_id = PORT_DCAM_OFFLINE_IN;
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_type = CAM_NODE_TYPE_PYR_DEC;
+		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_id = PYR_DEC_NODE_ID_1;
 	} else {
 		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
 		cur_node->outport[PORT_FRAME_CACHE_OUT].normal_link.node_id = ISP_NODE_MODE_CAP_ID;
@@ -1014,12 +1015,18 @@ static void camscene_onlinebpcraw2user2offlineyuv_pipeline_get(struct cam_pipeli
 		cur_node->id = PYR_DEC_NODE_ID;
 		cur_node->outport[PORT_DEC_OUT].link_state = PORT_LINK_NORMAL;
 		cur_node->outport[PORT_DEC_OUT].link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
+		cur_node->outport[PORT_DEC_OUT].link.node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
+		cur_node->outport[PORT_DEC_OUT].link.port_id = PORT_ISP_OFFLINE_IN;
+		cur_node++;
+		cur_node->id = PYR_DEC_NODE_ID_1;
+		cur_node->outport[PORT_DEC_OUT].link_state = PORT_LINK_NORMAL;
+		cur_node->outport[PORT_DEC_OUT].link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
 		cur_node->outport[PORT_DEC_OUT].link.node_id = ISP_NODE_MODE_CAP_ID;
 		cur_node->outport[PORT_DEC_OUT].link.port_id = PORT_ISP_OFFLINE_IN;
 	} else {
 		cur_node->outport[dcam_offline_port_id].link_state = PORT_LINK_NORMAL;
 		cur_node->outport[dcam_offline_port_id].link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_CAP_ID;
+		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 		cur_node->outport[dcam_offline_port_id].link.port_id = PORT_ISP_OFFLINE_IN;
 	}
 	cur_node++;
