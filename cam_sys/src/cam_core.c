@@ -1589,7 +1589,7 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 
 	if (module->cam_uinfo.is_4in1) {
 		*pipeline_type = CAM_PIPELINE_ONLINERAW_2_USER_2_OFFLINEYUV;
-		if (module->cam_uinfo.sn_rect.w >= DCAM_HW_WIDTH_MAX)
+		if (module->cam_uinfo.sn_rect.w > DCAM_HW_WIDTH_MAX)
 			*dcam_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->sensor_raw_path_id);
 		else
 			*dcam_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
