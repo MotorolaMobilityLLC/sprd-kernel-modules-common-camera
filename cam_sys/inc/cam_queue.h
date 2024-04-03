@@ -29,7 +29,7 @@
 #define CAM_EMP_Q_LEN_MAX               3072
 #define CAM_INT_EMP_Q_LEN_INC           48
 #define CAM_INT_EMP_Q_LEN_MAX           256
-#define NODE_ZOOM_CNT_MAX               6
+#define NODE_ZOOM_CNT_MAX               8
 #define PORT_ZOOM_CNT_MAX               5
 #define CAM_EMP_ARRAY_LEN_MAX           1200
 #define CAM_EMP_ARRAY_INIT_LEN          120
@@ -56,6 +56,10 @@ enum cam_pipeline_type {
 	CAM_PIPELINE_ONLINERAW_2_USER_2_BPCRAW_2_USER_2_OFFLINEYUV,
 	CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2YUV,
 	CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2BPC2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_BPCRAW2USER2YUV,
 	CAM_PIPELINE_OFFLINE_RAW2FRGB_OFFLINE_FRGB2YUV,
 	CAM_PIPELINE_ONLINEYUV_2_USER_2_OFFLINEYUV_2_NR,
 	CAM_PIPELINE_ONLINERAW_2_OFFLINEPREVIEW,
@@ -193,6 +197,7 @@ struct camera_frame {
 	enum cam_en_status is_compressed;
 	enum cam_en_status is_3dnr_close;
 	enum cam_en_status pyr_status;
+	enum dcam_full_src_sel_type raw_src;
 	/*use for isp ltm ctrl*/
 	struct isp_xtm_conflict_info xtm_conflict;
 	uint32_t not_use_isp_reserved_buf;

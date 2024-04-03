@@ -48,7 +48,8 @@ static void framecache_capzslframe_deal(struct frame_cache_node *node)
 {
 	struct cam_frame *pframe = NULL;
 
-	pr_debug("q status:%d, cnt:%d.\n", node->cache_buf_queue.state, node->cache_buf_queue.cnt);
+	pr_debug("q status:%d, cnt:%d, zsl num %d.\n", node->cache_buf_queue.state,
+		node->cache_buf_queue.cnt, node->cap_param.zsl_num);
 	do {
 		pframe = CAM_QUEUE_DEQUEUE(&node->cache_buf_queue, struct cam_frame, list);
 		if (!pframe)
@@ -59,11 +60,9 @@ static void framecache_capzslframe_deal(struct frame_cache_node *node)
 			pframe->common.link_from.node_type = CAM_NODE_TYPE_FRAME_CACHE;
 			pframe->common.link_from.port_id = PORT_FRAME_CACHE_OUT;
 			node->data_cb_func(CAM_CB_FRAME_CACHE_DATA_DONE, pframe, node->data_cb_handle);
-			node->cap_param.zsl_num--;
 		} else
 			node->data_cb_func(CAM_CB_FRAME_CACHE_RET_SRC_BUF, pframe, node->data_cb_handle);
 	} while (pframe);
-
 	node->cap_param.zsl_num = 0;
 }
 
@@ -73,6 +72,9 @@ static struct cam_frame *framecache_capframe_get(struct frame_cache_node *node,
 	struct cam_frame *pftmp = NULL;
 
 	pftmp = pframe;
+	pr_debug("cap fid %d cur fid %d sel_mode %d sn_time %lld cap_time %lld\n",
+		node->cap_param.fid, pftmp->common.fid, node->cap_param.frm_sel_mode,
+		pftmp->common.boot_sensor_time, node->cap_param.cap_timestamp);
 	if ((node->cap_param.fid && pftmp->common.fid >= node->cap_param.fid)
 		|| (!node->cap_param.fid && node->cap_param.frm_sel_mode == CAM_NODE_FRAME_NO_SEL
 		&& pftmp->common.boot_sensor_time >= node->cap_param.cap_timestamp))
@@ -183,9 +185,13 @@ static int framecache_normal_proc(struct frame_cache_node *node,
 {
 	int ret = 0;
 
-	pr_debug("frame id %d cache_skip_num %d cache_num %d buf cnt %d\n", pframe->common.fid,
-			node->cache_skip_num, node->cache_real_num, node->cache_buf_queue.cnt);
-	if (node->cap_param.cap_type == DCAM_CAPTURE_STOP) {
+	pr_debug("frame id %d cache_skip_num %d cache_num %d buf cnt %d, cap type %d\n", pframe->common.fid,
+			node->cache_skip_num, node->cache_real_num, node->cache_buf_queue.cnt, node->cap_param.cap_type);
+	if (node->cap_param.cap_type == DCAM_CAPTURE_STOP ||
+		(node->node_id == FRAME_CACHE_OFFLINE_CAP_NODE_ID &&
+		!(node->cap_param.cap_scene == CAPTURE_RAWALG ||
+		node->cap_param.cap_scene == CAPTURE_AINR))) {
+
 		if (node->pre_raw_flag == PRE_RAW_DEAL) {
 			if (node->pre_frame_status == CAM_DISABLE) {
 				ret = CAM_QUEUE_ENQUEUE(&node->cache_buf_queue, &pframe->list);
@@ -228,6 +234,7 @@ static int framecache_normal_proc(struct frame_cache_node *node,
 		node->link_info = pframe->common.link_from;
 		pframe->common.link_from.node_type = CAM_NODE_TYPE_FRAME_CACHE;
 		pframe->common.link_from.port_id = PORT_FRAME_CACHE_OUT;
+		pr_debug("fid %d done proc\n", pframe->common.fid);
 		node->data_cb_func(CAM_CB_FRAME_CACHE_DATA_DONE, pframe, node->data_cb_handle);
 	}
 
@@ -373,7 +380,8 @@ int frame_cache_cfg_param(void *handle, uint32_t cmd, void *param)
 		node->cap_param.zsl_num = cap_param->zsl_num;
 		node->cap_param.frm_sel_mode = cap_param->frm_sel_mode;
 		node->cap_param.fid = cap_param->fid;
-		pr_info("cap type %d, cnt %d, time %lld, frm_sel_mode:%d, zsl_num:%d\n", node->cap_param.cap_type,
+		node->cap_param.cap_scene = cap_param->cap_scene;
+		pr_debug("cap type %d, cnt %d, time %lld, frm_sel_mode:%d, zsl_num:%d\n", node->cap_param.cap_type,
 			atomic_read(&node->cap_param.cap_cnt), node->cap_param.cap_timestamp, cap_param->frm_sel_mode,
 			cap_param->zsl_num);
 		break;
@@ -455,9 +463,14 @@ void *frame_cache_node_get(uint32_t node_id, struct frame_cache_node_desc *param
 	}
 
 	node->node_type = param->node_type;
+	node->node_id = node_id;
 	node->cache_real_num = param->cache_real_num;
 	node->cache_skip_num = param->cache_skip_num;
-	node->cur_cache_skip_num = param->cache_skip_num;
+	if (node_id == FRAME_CACHE_OFFLINE_CAP_NODE_ID || param->need_cache_dcam_raw) {
+		node->cache_real_num = param->raw_cache_real_num;
+		node->cache_skip_num = param->raw_cache_skip_num;
+	}
+	node->cur_cache_skip_num = node->cache_skip_num;
 	node->is_share_buf = param->is_share_buf;
 	node->need_dual_sync = param->need_dual_sync;
 	node->buf_manager_handle = param->buf_manager_handle;
@@ -475,7 +488,7 @@ void *frame_cache_node_get(uint32_t node_id, struct frame_cache_node_desc *param
 		node->dual_slave_frame_set = param->dual_slave_frame_set;
 	}
 	CAM_QUEUE_INIT(&node->cache_buf_queue, FRAME_CACHE_BUF_NUM, framecache_frame_put);
-	pr_debug("cache real num %d\n", node->cache_real_num);
+	pr_debug("cache real num %d skip %d\n", node->cache_real_num, node->cache_skip_num);
 
 	return node;
 }

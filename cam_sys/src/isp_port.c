@@ -1303,7 +1303,7 @@ static int ispport_store_pipeinfo_get(struct isp_port *port, struct isp_port_cfg
 	pipe_in->scaler[path_id].src.w = port_cfg->src_crop.size_x;
 	pipe_in->scaler[path_id].src.h = port_cfg->src_crop.size_y;
 	pipe_in->scaler[path_id].in_trim = port->trim;
-	pr_debug("scaler in_trim %d %d %d %d\n",
+	pr_debug("path %d scaler in_trim %d %d %d %d\n", path_id,
 		port->trim.start_x, port->trim.start_y, port->trim.size_x, port->trim.size_y);
 
 	if (port_cfg->src_frame->common.slice_info.slice_num) {

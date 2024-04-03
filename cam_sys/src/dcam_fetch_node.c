@@ -20,6 +20,15 @@
 #endif
 #define pr_fmt(fmt) "DCAM_FETCH_NODE: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
+static void dcamfetch_cfg_mipi_reset(struct dcam_hw_context *hw_ctx)
+{
+	hw_ctx->hw->dcam_ioctl(hw_ctx->hw, hw_ctx->hw_ctx_id,
+		DCAM_HW_CFG_MIPI_CAP_FETCH_RESET, &hw_ctx->hw_ctx_id);
+	dcam_hwctx_slice_force_copy(hw_ctx, 1);
+
+	pr_debug("mipi fetch reset done\n");
+}
+
 static void dcamfetch_nr3_mv_get(struct dcam_hw_context *hw_ctx, struct cam_frame *frame)
 {
 	int i = 0;
@@ -300,6 +309,7 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 	struct dcam_irq_proc *irq_proc = NULL;
 	struct dcam_hw_context *hw_ctx = NULL;
 	struct dcam_offline_slice_info *slice_info = NULL;
+
 	if (!handle || !param) {
 		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
@@ -745,6 +755,9 @@ int dcam_fetch_node_cfg_param(void *handle, uint32_t cmd, void *param)
 	case CAM_NODE_CFG_STATIS:
 	case CAM_NODE_CFG_RECT_GET:
 		ret = dcam_online_node_cfg_param(&node->online_node, cmd, param);
+		break;
+	case CAM_NODE_CFG_REG_MIPICAP_RESET:
+		dcamfetch_cfg_mipi_reset(node->hw_ctx);
 		break;
 	default:
 		pr_err("fail to support vaild cmd %d\n", cmd);

@@ -953,6 +953,8 @@ struct sprd_img_3dnr_param {
 struct sprd_cap_zsl_param {
 	unsigned int zsl_num;
 	unsigned int zsk_skip_num;
+	unsigned int raw_zsl_num;
+	unsigned int raw_zsl_skip_num;
 	unsigned int need_share_buf;
 };
 

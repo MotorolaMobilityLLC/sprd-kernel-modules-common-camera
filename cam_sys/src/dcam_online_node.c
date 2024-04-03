@@ -1487,7 +1487,9 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &node->port_queue.head, list) {
 		if (atomic_read(&port->user_cnt) > 0) {
-			if (port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR && !node->param_frame_sync)
+			if ((port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR &&
+				!node->param_frame_sync) || (port->port_id == PORT_FULL_OUT &&
+				node->alg_type == ALG_TYPE_CAP_XDR))
 				atomic_set(&port->is_shutoff, 0);
 
 			patharg.path_id = dcamonline_portid_convert_to_pathid(port->port_id);
@@ -1556,8 +1558,10 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 				}
 			}
 
-			if ((port->port_id == PORT_RAW_OUT || port->port_id == PORT_VCH2_OUT) &&
-				node->alg_type == ALG_TYPE_CAP_AINR && !node->param_frame_sync) {
+			if ((port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR &&
+				!node->param_frame_sync) || (port->port_id == PORT_FULL_OUT &&
+				node->alg_type == ALG_TYPE_CAP_XDR &&
+				hw->ip_dcam[0]->dcamhw_abt->bpc_raw_support == CAM_ENABLE)) {
 				port->port_cfg_cb_func((void *)&frame, DCAM_PORT_BUFFER_CFG_GET, port);
 				if (frame)
 					cam_queue_empty_frame_put(frame);
@@ -1805,6 +1809,52 @@ static int dcamonline_dummy_proc(struct dcam_online_node *node, void *param, str
 		pr_err("fail to get dummy cmd:%d\n", irq_proc->dummy_cmd);
 		break;
 	}
+	return 0;
+}
+
+int dcam_online_set_raw_sel(void *handle, void *param)
+{
+	struct dcam_online_node *node = NULL;
+	struct dcam_hw_path_ctrl *path_ctrl = NULL;
+
+	if (!handle || !param) {
+		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		return -EFAULT;
+	}
+
+	node = (struct dcam_online_node *)handle;
+	path_ctrl = (struct dcam_hw_path_ctrl *)param;
+	path_ctrl->idx = node->hw_ctx_id;
+	pr_debug("set raw sel %d\n", path_ctrl->raw_sel);
+	node->dev->hw->dcam_ioctl(node->dev->hw, node->hw_ctx_id, DCAM_HW_CFG_PATH_SRC_SEL, path_ctrl);
+
+	return 0;
+}
+
+int dcam_online_update_frame_raw_sel(void *handle, uint32_t port_id, uint32_t raw_sel)
+{
+	struct cam_frame *frame = NULL;
+	struct dcam_online_node *node = NULL;
+	struct dcam_online_port *port = NULL;
+	struct camera_buf_get_desc buf_desc = {0};
+
+	if (!handle) {
+		pr_err("fail to get valid input ptr\n");
+		return -EFAULT;
+	}
+	node = (struct dcam_online_node *)handle;
+	port = dcam_online_node_port_get(node, PORT_RAW_OUT);
+	buf_desc.q_ops_cmd = CAM_QUEUE_DEQ_PEEK;
+	frame = cam_buf_manager_buf_dequeue(&port->result_pool, &buf_desc, node->buf_manager_handle);
+	if (!frame || frame->common.is_reserved) {
+		pr_info("no valid frame, skip.\n");
+		return -EFAULT;
+	}
+	frame->common.raw_src = raw_sel;
+	if (frame->common.raw_src == ORI_RAW_SRC_SEL)
+		frame->common.irq_property = CAM_FRAME_ORIGINAL_RAW;
+	pr_debug("fid %d, raw sel %d\n", frame->common.fid, raw_sel);
+
 	return 0;
 }
 

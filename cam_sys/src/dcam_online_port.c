@@ -212,9 +212,9 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 		}
 		dcam_port->out_pitch = cal_sprd_pitch(dcam_port->out_size.w, dcam_port->dcamout_fmt);
 
-		CAM_ZOOM_DEBUG("cfg %s path done. size %d %d %d %d\n",
+		CAM_ZOOM_DEBUG("cfg %s path done. size %d %d %d %d, pitch %d\n",
 			dcam_port->port_id == PORT_RAW_OUT ? "raw" : "full", dcam_port->in_size.w, dcam_port->in_size.h,
-			dcam_port->out_size.w, dcam_port->out_size.h);
+			dcam_port->out_size.w, dcam_port->out_size.h, dcam_port->out_pitch);
 		CAM_ZOOM_DEBUG("sel %d. trim %d %d %d %d\n", dcam_port->raw_src,
 			dcam_port->in_trim.start_x, dcam_port->in_trim.start_y,
 			dcam_port->in_trim.size_x, dcam_port->in_trim.size_y);
@@ -311,9 +311,9 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 				break;
 		}
 
-		CAM_ZOOM_DEBUG("cfg bin path done. size %d %d  dst %d %d\n",
+		CAM_ZOOM_DEBUG("cfg bin path done. size %d %d  dst %d %d, pitch %d\n",
 			dcam_port->in_size.w, dcam_port->in_size.h,
-			dcam_port->out_size.w, dcam_port->out_size.h);
+			dcam_port->out_size.w, dcam_port->out_size.h, dcam_port->out_pitch);
 		CAM_ZOOM_DEBUG("scaler %d. trim %d %d %d %d\n", dcam_port->scaler_sel,
 			dcam_port->in_trim.start_x, dcam_port->in_trim.start_y,
 			dcam_port->in_trim.size_x, dcam_port->in_trim.size_y);
@@ -530,6 +530,8 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		dcam_hwctx_update_path_size(dcam_port, frame, hw_ctx, idx);
 		frame->common.width = dcam_port->out_size.w;
 		frame->common.height = dcam_port->out_size.h;
+		frame->common.raw_src = dcam_port->raw_src;
+		pr_debug("fid %d raw src %d store set\n", frame->common.fid, frame->common.raw_src);
 		break;
 	case PORT_BIN_OUT:
 		if (dcam_port->is_pyr_rec)
@@ -858,6 +860,7 @@ static int dcamonline_port_base_cfg(struct dcam_online_port *port, struct dcam_o
 		port->raw_src = param->is_raw ? 1 : 0;
 		if (param->is_raw)
 			atomic_set(&port->is_work, 1);
+		pr_debug("vch2 raw_src %d, out fmt %s\n", port->raw_src, camport_fmt_name_get(port->dcamout_fmt));
 		break;
 	default:
 		pr_debug("get known path %s\n", cam_port_name_get(port->port_id));
@@ -1246,8 +1249,10 @@ int dcam_online_port_buf_alloc(void *handle, struct cam_buf_alloc_desc *param)
 			port->pyr_out_fmt, 1, DCAM_PYR_DEC_LAYER_NUM);
 	size = ALIGN(size, CAM_BUF_ALIGN_SIZE);
 
-	/* TBD: need to add buf_desc*/
 	total = param->dcamonline_buf_alloc_num;
+
+	if (param->alg_type == ALG_TYPE_CAP_XDR && port->port_id == PORT_RAW_OUT)
+		total = 0;
 
 	pr_info("port:%s, cam%d, ch_id %d, buffer size: %u (%u x %u), fmt %s, pyr fmt %s, num %d\n",
 		cam_port_name_get(port->port_id), param->cam_idx, ch_id, size, width, height,
