@@ -2873,6 +2873,26 @@ static int isphw_slice_fetch_set(void *handle, void *arg)
 			(fetcharg->fetch_info->size.w & 0xFFFF);
 	FMCU_PUSH(fetcharg->fmcu, addr, cmd);
 
+	addr = ISP_GET_REG(ISP_3DNR_MEM_CTRL_PARAM2);
+	cmd = ((fetcharg->fetch_info->size.h & 0xFFFF) << 16) |
+			(fetcharg->fetch_info->size.w & 0xFFFF);
+	FMCU_PUSH(fetcharg->fmcu, addr, cmd);
+
+	addr = ISP_GET_REG(ISP_3DNR_MEM_CTRL_PARAM3);
+	cmd = ((fetcharg->fetch_info->size.h & 0xFFFF) << 16) |
+			(fetcharg->fetch_info->size.w & 0xFFFF);
+	FMCU_PUSH(fetcharg->fmcu, addr, cmd);
+
+	addr = ISP_GET_REG(ISP_3DNR_MEM_CTRL_PARAM4);
+	cmd = ((fetcharg->fetch_info->size.h & 0xFFFF) << 16) |
+			(fetcharg->fetch_info->size.w & 0xFFFF);
+	FMCU_PUSH(fetcharg->fmcu, addr, cmd);
+
+	addr = ISP_GET_REG(ISP_3DNR_MEM_CTRL_PARAM5);
+	cmd = ((fetcharg->fetch_info->size.h & 0xFFFF) << 16) |
+			(fetcharg->fetch_info->size.w & 0xFFFF);
+	FMCU_PUSH(fetcharg->fmcu, addr, cmd);
+
 	return 0;
 }
 

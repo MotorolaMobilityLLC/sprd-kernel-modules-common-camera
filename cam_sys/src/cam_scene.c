@@ -441,7 +441,7 @@ static void camscene_capture_pipeline_get(struct cam_pipeline_topology *param, v
 		cur_node->outport[PORT_VID_OUT].depend_type = PORT_MASTER;
 	cur_node++;
 	cur_node->id = ISP_YUV_SCALER_CAP_NODE_ID;
-	cur_node->inport[PORT_CAP_ISP_YUV_SCALER_IN].link_state = PORT_LINK_IDLE;
+	cur_node->inport[PORT_CAP_ISP_YUV_SCALER_IN].link_state = PORT_LINK_NORMAL;
 	cur_node->inport[PORT_CAP_ISP_YUV_SCALER_IN].link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
 	cur_node->inport[PORT_CAP_ISP_YUV_SCALER_IN].link.node_id = ISP_NODE_MODE_CAP_ID;
 	cur_node->inport[PORT_CAP_ISP_YUV_SCALER_IN].link.port_id = outport_type;
