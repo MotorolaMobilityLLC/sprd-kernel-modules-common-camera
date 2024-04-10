@@ -2874,7 +2874,7 @@ static int camioctl_960fps_param_set(struct camera_module *module, unsigned long
 static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned long arg)
 {
 	int ret = 0;
-	uint32_t for_capture = 0, node_id = 0;
+	uint32_t for_capture = 0, node_id = 0, camsec_mode = 0;
 	struct sprd_cfg_param_status param = {0};
 	struct channel_context *channel = NULL;
 	struct cam_pipeline_cfg_param pipe_param = {0};
@@ -2897,6 +2897,7 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 	cfg_param.scene_id = param.scene_id;
 	cfg_param.update = param.update;
 	cfg_param.dcam_ctx_bind_state = module->dcam_ctx_bind_state;
+	camsec_mode = module->grp->camsec_cfg.camsec_mode;
 
 	if (for_capture && (module->channel[CAM_CH_CAP].enable == 0)) {
 		pr_warn("warn: cam%d cap channel not enable\n", module->idx);
@@ -2906,41 +2907,45 @@ static int camioctl_cfg_param_start_end(struct camera_module *module, unsigned l
 	pr_debug("cam%d status %d, fid %d, scene %d, update %d\n", module->idx, param.status, param.frame_id,
 		param.scene_id, param.update);
 	if (param.status == 0) {
-		if (param.scene_id == PM_SCENE_PRE || param.scene_id == PM_SCENE_VID) {
-			channel = &module->channel[CAM_CH_PRE];
-			if (channel->enable == 0)
-				return 0;
-			CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
-		}
-		if (param.scene_id == PM_SCENE_OFFLINE_CAP) {
-			channel = &module->channel[CAM_CH_CAP];
-			if (channel->enable == 0)
-				return 0;
-			pipe_param.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
-			pipe_param.node_param.param = &param.frame_id;
-			pipe_param.node_id = DCAM_OFFLINE_NODE_ID;
-			ret = channel->pipeline_handle->ops.cfg_param(channel->pipeline_handle,
-					CAM_PIPELINE_CFG_PARAM_FID, &pipe_param);
+		if (module->isp_dev_handle->cfg_handle || camsec_mode != SEC_UNABLE) {
+			if (param.scene_id == PM_SCENE_PRE || param.scene_id == PM_SCENE_VID) {
+				channel = &module->channel[CAM_CH_PRE];
+				if (channel->enable == 0)
+					return 0;
+				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
+			}
+			if (param.scene_id == PM_SCENE_OFFLINE_CAP) {
+				channel = &module->channel[CAM_CH_CAP];
+				if (channel->enable == 0)
+					return 0;
+				pipe_param.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+				pipe_param.node_param.param = &param.frame_id;
+				pipe_param.node_id = DCAM_OFFLINE_NODE_ID;
+				ret = channel->pipeline_handle->ops.cfg_param(channel->pipeline_handle,
+						CAM_PIPELINE_CFG_PARAM_FID, &pipe_param);
+			}
 		}
 	}
 
 	if (param.status) {
-		if (param.scene_id == PM_SCENE_PRE || param.scene_id == PM_SCENE_VID) {
-			channel = &module->channel[CAM_CH_PRE];
-			if (channel->enable == 0)
-				return 0;
-			CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
-		} else {
-			channel = &module->channel[CAM_CH_CAP];
-			node_id = ISP_NODE_MODE_CAP_ID;
-			if (channel->enable == 0)
-				return 0;
-			if (module->cam_uinfo.dcam_slice_mode)
-				CAM_PIPELINE_NONZSL_ISP_PRE_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
-			if (cam_pipeline_have_node_id(channel->pipeline_handle, CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID) &&
-				param.scene_id == PM_SCENE_OFFLINE_CAP)
-				node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
-			CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, node_id, &cfg_param);
+		if (module->isp_dev_handle->cfg_handle || camsec_mode != SEC_UNABLE) {
+			if (param.scene_id == PM_SCENE_PRE || param.scene_id == PM_SCENE_VID) {
+				channel = &module->channel[CAM_CH_PRE];
+				if (channel->enable == 0)
+					return 0;
+				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
+			} else {
+				channel = &module->channel[CAM_CH_CAP];
+				node_id = ISP_NODE_MODE_CAP_ID;
+				if (channel->enable == 0)
+					return 0;
+				if (module->cam_uinfo.dcam_slice_mode)
+					CAM_PIPELINE_NONZSL_ISP_PRE_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
+				if (cam_pipeline_have_node_id(channel->pipeline_handle, CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID) &&
+					param.scene_id == PM_SCENE_OFFLINE_CAP)
+					node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
+				CAM_PIPEINE_ISP_NODE_CFG(channel, CAM_PIPELINE_CFG_PARAM_SWITCH, node_id, &cfg_param);
+			}
 		}
 
 		if (module->isp_dev_handle->pyr_dec_handle) {
