@@ -386,6 +386,12 @@ int sprd_isp_k_ioctl(void *isp_pipe_dev_handle,
 			goto exit;
 		}
 		if (parm_inptr.buf_flag == STATIS_BUF_FLAG_INIT) {
+			if (dev->statis_buf_inited) {
+				pr_info("statis_buf_inited is true\n");
+				mutex_unlock(&dev->isp_mutex);
+				ret = -1;
+				goto exit;
+			}
 			ret = sprd_isp_cfg_statis_buf(dev, &parm_inptr);
 			dev->statis_module_info.img_statis_buf.dev_fd =
 				parm_inptr.dev_fd;

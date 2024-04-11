@@ -2689,6 +2689,11 @@ static int sprd_img_stream_on(struct file *file)
 	}
 
 	mutex_lock(&dev->dcam_mutex);
+	if (unlikely(atomic_read(&dev->stream_on) != 0)) {
+		pr_info("is stream_on\n");
+		mutex_unlock(&dev->dcam_mutex);
+		return ret;
+	}
 
 	path_0 = &dev->dcam_cxt.dcam_path[DCAM_PATH0];
 	path_1 = &dev->dcam_cxt.dcam_path[DCAM_PATH1];
