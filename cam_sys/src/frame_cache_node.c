@@ -50,7 +50,7 @@ static void framecache_capzslframe_deal(struct frame_cache_node *node)
 
 	pr_debug("q status:%d, cnt:%d.\n", node->cache_buf_queue.state, node->cache_buf_queue.cnt);
 	do {
-		pframe = CAM_QUEUE_DEQUEUE_TAIL(&node->cache_buf_queue, struct cam_frame, list);
+		pframe = CAM_QUEUE_DEQUEUE(&node->cache_buf_queue, struct cam_frame, list);
 		if (!pframe)
 			break;
 
