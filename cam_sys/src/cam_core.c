@@ -2478,8 +2478,8 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 			pframe->common.height  = postproc_param->ch->ch_uinfo.dst_size.h;
 		} else {
 			if (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR) {
-				pframe->common.width = postproc_param->ch->trim_dcam.size_x;
-				pframe->common.height  = postproc_param->ch->trim_dcam.size_y;
+				pframe->common.width = postproc_param->dst_size.w;
+				pframe->common.height  = postproc_param->dst_size.h;
 			} else {
 				pframe->common.width = postproc_param->ch->ch_uinfo.src_size.w;
 				pframe->common.height  = postproc_param->ch->ch_uinfo.src_size.h;
@@ -2531,6 +2531,9 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 					postproc_param->isp_node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 				else
 					postproc_param->isp_node_id = ISP_NODE_MODE_CAP_ID;
+			} else {
+				postproc_param->need_update_zoom = 1;
+				postproc_param->need_cfg_zoom = 1;
 			}
 		}
 		postproc_param->postproc_mode = CAM_POSTPROC_PARALLEL;

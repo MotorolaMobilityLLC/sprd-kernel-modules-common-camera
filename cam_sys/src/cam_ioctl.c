@@ -2181,25 +2181,49 @@ static int camioctl_cam_post_proc(struct camera_module *module, unsigned long ar
 	}
 
 	if (postproc_param.need_update_zoom) {
-		zoom_index.node_id = ISP_NODE_MODE_CAP_ID;
-		zoom_index.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-		zoom_index.port_type = PORT_TRANSFER_IN;
-		zoom_index.port_id = PORT_ISP_OFFLINE_IN;
-		zoom_param.dst.w = ch->ch_uinfo.dst_size.w;
-		zoom_param.dst.h = ch->ch_uinfo.dst_size.h;
-		zoom_param.crop.start_x = 0;
-		zoom_param.crop.start_y = 0;
-		zoom_param.crop.size_x= ch->ch_uinfo.dst_size.w;
-		zoom_param.crop.size_y= ch->ch_uinfo.dst_size.h;
-		ret = camcore_postproc_zoom_param_get(
-			module, ch->pipeline_type, &zoom_param,
-			&postproc_param.src_frm->common.zoom_data, &zoom_index);
-		zoom_index.port_type = PORT_TRANSFER_OUT;
-		zoom_index.port_id = PORT_VID_OUT;
-		ret = cam_zoom_port_param_update(
-			&postproc_param.src_frm->common.zoom_data,
-			&zoom_index, &zoom_param);
+		if (postproc_param.scene_mode == CAM_POSTPROC_VID_NOISE_RD) {
+			zoom_index.node_id = ISP_NODE_MODE_CAP_ID;
+			zoom_index.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
+			zoom_index.port_type = PORT_TRANSFER_IN;
+			zoom_index.port_id = PORT_ISP_OFFLINE_IN;
+			zoom_param.dst.w = ch->ch_uinfo.dst_size.w;
+			zoom_param.dst.h = ch->ch_uinfo.dst_size.h;
+			zoom_param.crop.start_x = 0;
+			zoom_param.crop.start_y = 0;
+			zoom_param.crop.size_x= ch->ch_uinfo.dst_size.w;
+			zoom_param.crop.size_y= ch->ch_uinfo.dst_size.h;
+			ret = camcore_postproc_zoom_param_get(
+				module, ch->pipeline_type, &zoom_param,
+				&postproc_param.src_frm->common.zoom_data, &zoom_index);
+			zoom_index.port_type = PORT_TRANSFER_OUT;
+			zoom_index.port_id = PORT_VID_OUT;
+			ret = cam_zoom_port_param_update(
+				&postproc_param.src_frm->common.zoom_data,
+				&zoom_index, &zoom_param);
+		} else {
+			
+			zoom_index.node_id = DCAM_OFFLINE_NODE_ID;
+			zoom_index.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+			zoom_index.port_type = PORT_TRANSFER_IN;
+			zoom_index.port_id = PORT_DCAM_OFFLINE_IN;
+			zoom_param.dst.w = postproc_param.src_frm->common.width;
+			zoom_param.dst.h = postproc_param.src_frm->common.height;
+			zoom_param.crop.start_x = 0;
+			zoom_param.crop.start_y = 0;
+			zoom_param.crop.size_x= postproc_param.src_frm->common.width;
+			zoom_param.crop.size_y= postproc_param.src_frm->common.height;
+			ret = camcore_postproc_zoom_param_get(
+				module, ch->pipeline_type, &zoom_param,
+				&postproc_param.src_frm->common.zoom_data, &zoom_index);
+			zoom_index.port_type = PORT_TRANSFER_OUT;
+			zoom_index.port_id = PORT_OFFLINE_BIN_OUT;
+			ret = cam_zoom_port_param_update(
+				&postproc_param.src_frm->common.zoom_data,
+				&zoom_index, &zoom_param);
+
+		}
 	}
+
 	if (postproc_param.need_cfg_blkpm) {
 		ret = CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_POSTPROC_PARAM, ISP_NODE_MODE_CAP_ID, &postproc_param);
 		if (ret) {
@@ -2227,15 +2251,26 @@ static int camioctl_cam_post_proc(struct camera_module *module, unsigned long ar
 		}
 	}
 	if (postproc_param.need_cfg_zoom) {
-		if (postproc_param.dst_size.w && postproc_param.dst_size.h) {
-			postproc_param.dst_frm->common.width = postproc_param.dst_size.w;
-			postproc_param.dst_frm->common.height = postproc_param.dst_size.h;
+		if (module->cam_uinfo.alg_type != ALG_TYPE_VID_NR) {
+			if (postproc_param.dst_size.w && postproc_param.dst_size.h) {
+				postproc_param.dst_frm->common.width = postproc_param.dst_size.w;
+				postproc_param.dst_frm->common.height = postproc_param.dst_size.h;
+			} else {
+				postproc_param.dst_frm->common.width = ch->ch_uinfo.dst_size_tmp.w;
+				postproc_param.dst_frm->common.height = ch->ch_uinfo.dst_size_tmp.h;
+			}
+			ch->ch_uinfo.dst_size.w = postproc_param.dst_frm->common.width;
+			ch->ch_uinfo.dst_size.h = postproc_param.dst_frm->common.height;
+
 		} else {
-			postproc_param.dst_frm->common.width = ch->ch_uinfo.dst_size_tmp.w;
-			postproc_param.dst_frm->common.height = ch->ch_uinfo.dst_size_tmp.h;
+			ch->trim_dcam.size_x = postproc_param.src_frm->common.width;
+			ch->trim_dcam.size_y = postproc_param.src_frm->common.height;
+			ch->dst_dcam.w = postproc_param.src_frm->common.width;
+			ch->dst_dcam.h = postproc_param.src_frm->common.height;
+			module->channel[CAM_CH_VID].dst_dcam.w = postproc_param.src_frm->common.width;
+			module->channel[CAM_CH_VID].dst_dcam.h = postproc_param.src_frm->common.height;
 		}
-		ch->ch_uinfo.dst_size.w = postproc_param.dst_frm->common.width;
-		ch->ch_uinfo.dst_size.h = postproc_param.dst_frm->common.height;
+
 		ret = cam_zoom_channel_size_config(module, ch);
 	}
 	if (postproc_param.need_cfg_dcam) {

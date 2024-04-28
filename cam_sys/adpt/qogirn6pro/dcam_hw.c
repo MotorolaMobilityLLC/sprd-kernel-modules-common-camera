@@ -1601,6 +1601,10 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 				DCAM_REG_WR(idx, DCAM_RAW_PATH_CROP_START, reg_val);
 				reg_val = (sizearg->in_trim.size_y << 16) | sizearg->in_trim.size_x;
 				DCAM_REG_WR(idx, DCAM_RAW_PATH_CROP_SIZE, reg_val);
+				reg_val = (sizearg->in_trim.start_y << 16) | sizearg->in_trim.start_x;
+				DCAM_REG_WR(idx, DCAM_CROP1_START, reg_val);
+				reg_val = (sizearg->in_trim.size_y << 16) | sizearg->in_trim.size_x;
+				DCAM_REG_WR(idx, DCAM_CROP1_SIZE, reg_val);
 			}
 		} else {
 			DCAM_REG_MWR(idx, DCAM_RAW_PATH_CFG, BIT_1, 0);

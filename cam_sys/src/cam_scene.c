@@ -2319,8 +2319,9 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 	dcam_offline_desc->port_desc.src_sel = PROCESS_RAW_SRC_SEL;
 	dcam_offline_desc->port_desc.pyr_out_fmt = hw->ip_dcam[1]->dcamhw_abt->store_pyr_fmt;
 	dcam_offline_desc->enable_3dnr = (module->auto_3dnr | channel->uinfo_3dnr);
-	if (channel->ch_id != CAM_CH_CAP)
-		dcam_offline_desc->port_desc.is_pyr_rec = module->cam_uinfo.is_pyr_rec;
+	/* VIDEO NR 1.2 close dcam offline pyr */
+	//if (channel->ch_id != CAM_CH_CAP)
+		//dcam_offline_desc->port_desc.is_pyr_rec = module->cam_uinfo.is_pyr_rec;
 
 	cam_valid_fmt_get(&channel->ch_uinfo.sensor_raw_fmt, hw->ip_dcam[0]->dcamhw_abt->sensor_raw_fmt);
 	dcam_offline_desc->fetch_fmt = channel->ch_uinfo.sensor_raw_fmt;

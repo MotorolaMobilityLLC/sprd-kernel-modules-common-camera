@@ -1294,15 +1294,15 @@ int cam_zoom_channel_size_config(
 			node_type = CAM_NODE_TYPE_DCAM_OFFLINE_BPC_RAW;
 			zoom_info.dcam_crop[node_type][raw_port_id] = raw_zoom_base.crop;
 			zoom_info.dcam_dst[node_type][raw_port_id] = raw_zoom_base.dst;
-		} else if (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR) {
-			zoom_info.dcam_crop[node_type][raw_port_id] = channel->trim_dcam;
-			zoom_info.dcam_dst[node_type][raw_port_id] = channel->dst_dcam;
 		} else {
 			zoom_info.dcam_crop[node_type][raw_port_id] = raw_zoom_base.crop;
 			zoom_info.dcam_dst[node_type][raw_port_id] = raw_zoom_base.dst;
 		}
 		if (channel->ch_id != CAM_CH_RAW && IS_VALID_DCAM_IMG_PORT(raw2yuv_port_id)) {
 			node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+			if (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR)
+				zoom_info.dcam_src_size = channel->dst_dcam;
+
 			zoom_info.dcam_crop[node_type][raw2yuv_port_id] = channel->trim_dcam;
 			zoom_info.dcam_dst[node_type][raw2yuv_port_id] = channel->dst_dcam;
 			if (module->offline_icap_scene &&
