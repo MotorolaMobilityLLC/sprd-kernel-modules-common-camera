@@ -104,6 +104,9 @@ void csi_reg_trace(unsigned int idx);
 void csi_ipg_mode_cfg(uint32_t idx, int enable);
 void csi_ipg_stream_off(void);
 int reg_rd(unsigned int reg);
+#ifdef SUPPORT_CRC_CALI
+unsigned int csi_crc_status(void);
+#endif
 
 #define CSI_REG_WR(idx, reg, val)  (REG_WR(CSI_BASE(idx)+reg, val))
 #define CSI_REG_RD(idx, reg)  (REG_RD(CSI_BASE(idx)+reg))

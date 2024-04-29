@@ -335,6 +335,31 @@ int reg_dump_rd(unsigned long reg, int len, char *reg_name)
 	return 0;
 }
 
+#ifdef SUPPORT_CRC_CALI
+unsigned int csi_crc_status(void)
+{
+	int idx = 0;
+	unsigned long flag = 0;
+	unsigned long reg_base = 0;
+	unsigned int crc_ret = 0;
+	unsigned int crc_status[CSI_MAX_COUNT] = {0};
+
+	for (idx = 0; idx < CSI_MAX_COUNT; idx++) {
+		spin_lock_irqsave(&csi_dump_lock[idx], flag);
+		reg_base = csi_dump_regbase[idx];
+		if (reg_base == 0) {
+			pr_info("CSI %d not used\n", idx);
+		} else {
+			crc_status[idx] = REG_RD(reg_base + 0x24) & 0x00f0;
+			pr_info("CSI %d crc status 0x%x\n", idx, crc_status[idx]);
+			crc_ret |= crc_status[idx];
+		}
+		spin_unlock_irqrestore(&csi_dump_lock[idx], flag);
+	}
+	return crc_ret;
+}
+#endif
+
 void csi_reg_trace(unsigned int idx)
 {
 	unsigned long addr = 0;

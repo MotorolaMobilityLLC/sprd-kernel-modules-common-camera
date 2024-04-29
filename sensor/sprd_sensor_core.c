@@ -904,6 +904,20 @@ static ssize_t sprd_vga_sensor_write_bv(struct device *dev,
 static DEVICE_ATTR(vga_sensor_bv_value, 0644, sprd_vga_sensor_read_bv,
 		   sprd_vga_sensor_write_bv);
 
+#ifdef SUPPORT_CRC_CALI
+static ssize_t crc_cali_status_show(struct device *dev,
+					 struct device_attribute *attr,
+					 char *buf)
+{
+	int crc_status = 0;
+
+	crc_status = csi_api_crc_status();
+	return scnprintf(buf, PAGE_SIZE, "%d\n",  crc_status);
+}
+
+static DEVICE_ATTR_RO(crc_cali_status);
+#endif
+
 static int sprd_sensor_core_module_init(void)
 {
 	struct sprd_sensor_core_module_tag *p_data = NULL;
@@ -936,6 +950,13 @@ static int sprd_sensor_core_module_init(void)
 	if (ret < 0)
 		pr_err("fail to create _vga_sensor_bv_value file");
 
+#ifdef SUPPORT_CRC_CALI
+		ret = device_create_file(sensor_dev.this_device,
+					 &dev_attr_crc_cali_status);
+		if (ret < 0)
+			pr_err("fail to create crc_cali_status file");
+#endif
+
 	return 0;
 }
 
@@ -949,6 +970,12 @@ static void sprd_sensor_core_module_exit(void)
 			   &dev_attr_camera_sensor_name);
 	device_remove_file(sensor_dev.this_device,
 		   &dev_attr_vga_sensor_bv_value);
+
+#ifdef SUPPORT_CRC_CALI
+		device_remove_file(sensor_dev.this_device,
+			   &dev_attr_crc_cali_status);
+#endif
+
 	sprd_sensor_unregister_driver();
 	if (p_data) {
 		mutex_destroy(&p_data->sensor_id_lock);

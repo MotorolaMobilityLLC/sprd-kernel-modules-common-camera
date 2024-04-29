@@ -115,6 +115,9 @@ int reg_mwr(unsigned int reg, unsigned int msk, unsigned int value);
 int reg_wr(unsigned int reg, unsigned int value);
 int reg_rd(unsigned int reg);
 int CSI_REG_MWR(unsigned int idx, unsigned int reg, unsigned int msk, unsigned int val);
+#ifdef SUPPORT_CRC_CALI
+unsigned int csi_crc_status(void);
+#endif
 
 #define CSI_REG_WR(idx, reg, val)  udelay(10);(REG_WR(CSI_BASE(idx)+reg, val))
 #define CSI_REG_RD(idx, reg)  (REG_RD(CSI_BASE(idx)+reg))

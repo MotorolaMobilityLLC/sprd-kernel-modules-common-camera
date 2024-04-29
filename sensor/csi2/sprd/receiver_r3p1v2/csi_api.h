@@ -51,5 +51,8 @@ int csi_api_close(uint32_t phy_id, int sensor_id);
 void csi_api_reg_trace(void);
 int csi_api_switch(int sensor_id);
 void csi_api_off_ipg(void);
+#ifdef SUPPORT_CRC_CALI
+int csi_api_crc_status(void);
+#endif
 #endif
 
