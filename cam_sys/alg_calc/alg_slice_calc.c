@@ -2784,9 +2784,9 @@ void alg_slice_scaler_overlap_temp(struct alg_scaler_ovlap_temp *in_ptr)
 	struct yuvscaler_param_t *scaler2_frame_p = NULL;
 	struct alg_slice_regions *maxRegion = NULL;
 	struct alg_slice_regions *orgRegion = NULL;
-	struct thumbnailscaler_context contextThumbnailScaler;
-	struct thumbnailscaler_param_t thumbnailscaler_param;
-	struct pipe_overlap_context contextScaler;
+	struct thumbnailscaler_context contextThumbnailScaler = {0};
+	struct thumbnailscaler_param_t thumbnailscaler_param = {0};
+	struct pipe_overlap_context contextScaler = {0};
 
 	if (!in_ptr) {
 		pr_err("fail to get invalid ptr\n");

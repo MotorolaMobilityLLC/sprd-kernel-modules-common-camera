@@ -2104,7 +2104,7 @@ static int isp_init_param_for_overlap_v1(
 	uint32_t scaler1_in_height = 0;
 	uint32_t scaler2_in_width = 0;
 	uint32_t scaler2_in_height = 0;
-	struct ltm_rgb_stat_param_t ltm_param;
+	struct ltm_rgb_stat_param_t ltm_param = {0};
 	struct isp_slice_context *slc_ctx = NULL;
 	struct slice_drv_overlap_param_t *overlapParam = NULL;
 
