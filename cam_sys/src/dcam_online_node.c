@@ -1647,13 +1647,14 @@ err:
 
 static int dcamonline_dev_stop(struct dcam_online_node *node, enum dcam_stop_cmd pause)
 {
-	int ret = 0, state = 0;
+	int ret = 0, state = 0, i = 0;
 	uint32_t hw_ctx_id = DCAM_HW_CONTEXT_MAX;
 	struct dcam_hw_context *hw_ctx = NULL;
 	struct dcam_isp_k_block *pm = NULL;
 	struct cam_hw_info *hw = NULL;
 	struct dcam_online_port *dcam_port = NULL;
 	struct dcam_switch_param csi_switch = {0};
+	struct nr3_me_data *nr3_mv = NULL;
 
 	if (!node) {
 		pr_err("fail to get valid input ptr\n");
@@ -1721,7 +1722,19 @@ static int dcamonline_dev_stop(struct dcam_online_node *node, enum dcam_stop_cmd
 		hw_ctx->err_count = 0;
 		atomic_set(&hw_ctx->shadow_done_cnt, 0);
 		atomic_set(&hw_ctx->shadow_config_cnt, 0);
+
+		for (i = 0; i < DCAM_NR3_MV_MAX; i++) {
+			nr3_mv = &hw_ctx->nr3_mv_ctrl[i];
+			nr3_mv->bin_path_cnt = 0;
+			nr3_mv->full_path_cnt = 0;
+			nr3_mv->bin_path_mv_ready = 0;
+			nr3_mv->full_path_mv_ready = 0;
+		}
+
 	}
+
+
+
 	pr_info("stop dcam pipe dev[%d] state = %d!\n", hw_ctx_id, atomic_read(&node->state));
 
 	if (node->slw_type == DCAM_SLW_FMCU) {
@@ -1732,11 +1745,13 @@ static int dcamonline_dev_stop(struct dcam_online_node *node, enum dcam_stop_cmd
 		}
 	}
 
+
 	if(hw->csi_connect_type == DCAM_BIND_DYNAMIC && node->csi_connect_stat == DCAM_CSI_RESUME) {
 		/* csi disconnect(DCAM_HW_DISCONECT_CSI) is already done in the function of
 		csi_controller_disable(csi_driver). No need to do again */
 		node->csi_connect_stat = DCAM_CSI_IDLE;
 	}
+
 
 	if (node->nr3_frm) {
 		cam_queue_empty_frame_put(node->nr3_frm);
@@ -1744,6 +1759,7 @@ static int dcamonline_dev_stop(struct dcam_online_node *node, enum dcam_stop_cmd
 	}
 	if (pause != DCAM_RECOVERY)
 		dcamonline_ctx_unbind(node);
+
 	atomic_set(&node->ch_enable_cnt, 0);
 
 	return ret;
