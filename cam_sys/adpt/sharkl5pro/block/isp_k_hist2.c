@@ -35,7 +35,7 @@ static int isp_k_hist2_block(struct isp_io_param *param,
 	hist2_info = &isp_k_param->hist2_info;
 	ret = copy_from_user((void *)hist2_info,
 			param->property_param,
-			sizeof(hist2_info));
+			sizeof(*hist2_info));
 
 	/* force isp hist2 enable */
 	hist2_info->bypass = 0x0;

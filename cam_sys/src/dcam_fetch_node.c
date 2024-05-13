@@ -879,7 +879,7 @@ void *dcam_fetch_node_get(uint32_t node_id, struct dcam_fetch_node_desc *param)
 	CAM_QUEUE_INIT(&node->in_queue, DCAM_FETCH_IN_Q_LEN, dcamfetch_src_frame_ret);
 	CAM_QUEUE_INIT(&node->proc_queue, DCAM_FETCH_PROC_Q_LEN, dcamfetch_src_frame_ret);
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "dcam_fetch_node%d", node->online_node.node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "dcam_fetch_node%d", node->online_node.node_id);
 	ret = camthread_create(node, thrd, dcamfetch_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create dcam offline node thread\n");

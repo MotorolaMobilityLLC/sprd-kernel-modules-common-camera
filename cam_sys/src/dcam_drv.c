@@ -348,7 +348,7 @@ int dcam_drv_dt_parse(struct platform_device *pdev,
 			reg_res.name, ip_dcam->phy_base, ip_dcam->reg_base,
 			irq_res.name, ip_dcam->irq_no);
 
-		sprintf(dcam_name, "dcam%d_reset", i);
+		snprintf(dcam_name, ARRAY_SIZE(dcam_name), "dcam%d_reset", i);
 		if (!cam_kernel_adapt_syscon_get_args_by_name(dn, dcam_name,
 			ARRAY_SIZE(args), args)) {
 			ip_dcam->syscon.rst = args[0];

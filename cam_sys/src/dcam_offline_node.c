@@ -1563,14 +1563,14 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 		goto exit;
 
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "dcam_offline_node%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "dcam_offline_node%d", node->node_id);
 	ret = camthread_create(node, thrd, dcamoffline_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create dcam offline node thread\n");
 		return NULL;
 	}
 	thrd = &node->recovery_thread;
-	sprintf(thrd->thread_name, "dcam_offline_recovery%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "dcam_offline_recovery%d", node->node_id);
 	ret = camthread_create(node, thrd, dcamoffline_recovery);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create dcam offline node thread\n");

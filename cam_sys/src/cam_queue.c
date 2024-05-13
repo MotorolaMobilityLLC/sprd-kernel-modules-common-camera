@@ -327,7 +327,7 @@ int cam_queue_empty_frame_init(void)
 			CAM_EMP_ARRAY_LEN_MAX * CAM_EMP_ARRAT_LEN_PER(struct cam_frame),
 			NULL);
 
-		sprintf(frame_manager->delay_put_thread.thread_name, "delay_put_thread");
+		snprintf(frame_manager->delay_put_thread.thread_name, ARRAY_SIZE(frame_manager->delay_put_thread.thread_name), "delay_put_thread");
 		camthread_create(frame_manager, &frame_manager->delay_put_thread,
 			cam_queue_frame_put_thread);
 		spin_lock_init(&frame_manager->frame_lock);

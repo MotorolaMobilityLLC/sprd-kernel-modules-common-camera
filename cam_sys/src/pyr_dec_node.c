@@ -1298,7 +1298,7 @@ static int pyrdec_node_proc_init(void *handle)
 	thrd->data_cb_func = node->data_cb_func;
 	thrd->data_cb_handle = node->data_cb_handle;
 	thrd->error_type = CAM_CB_ISP_DEV_ERR;
-	sprintf(thrd->thread_name, "pyrdec%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "pyrdec%d", node->node_id);
 	ret = camthread_create(node, thrd, pyrdec_node_start_proc);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create offline thread for pyr dec\n");

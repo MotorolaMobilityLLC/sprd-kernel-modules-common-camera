@@ -3272,7 +3272,7 @@ static int camcore_open(struct inode *node, struct file *file)
 		/* create recovery thread */
 		if (grp->hw_info->ip_dcam[DCAM_ID_0]->dcamhw_abt->recovery_support) {
 			thrd = &grp->recovery_thrd;
-			sprintf(thrd->thread_name, "cam_recovery");
+			snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam_recovery");
 			ret = camthread_create(grp, thrd, camcore_recovery_proc);
 			if (ret)
 				pr_warn("warning: creat recovery thread fail\n");

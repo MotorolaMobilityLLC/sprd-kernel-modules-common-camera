@@ -1014,7 +1014,7 @@ void *isp_yuv_scaler_node_get(uint32_t node_id, struct isp_yuv_scaler_node_desc 
 	thrd->data_cb_handle = node->data_cb_handle;
 	thrd->buf_manager_handle = node->buf_manager_handle;
 	thrd->error_type = CAM_CB_ISP_DEV_ERR;
-	sprintf(thrd->thread_name, "isp scaler node %d_offline", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "isp scaler node %d_offline", node->node_id);
 	ret = camthread_create(node, thrd, ispscaler_node_start_proc);
 	if (ret) {
 		pr_err("fail to get isp scaler node proc thread.\n");

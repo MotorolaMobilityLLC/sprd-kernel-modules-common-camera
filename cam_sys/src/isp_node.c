@@ -1926,7 +1926,7 @@ void *isp_node_get(uint32_t node_id, struct isp_node_desc *param)
 	thrd->data_cb_func = node->data_cb_func;
 	thrd->data_cb_handle = node->data_cb_handle;
 	thrd->error_type = CAM_CB_ISP_DEV_ERR;
-	sprintf(thrd->thread_name, "isp_node%d_offline", node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "isp_node%d_offline", node_id);
 	ret = camthread_create(node, thrd, ispnode_start_proc);
 	if (ret) {
 		pr_err("fail to get isp node start proc.\n");

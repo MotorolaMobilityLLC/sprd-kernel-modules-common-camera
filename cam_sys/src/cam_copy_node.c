@@ -529,7 +529,7 @@ void *cam_copy_node_get(uint32_t node_id, struct cam_copy_node_desc *param)
 	node->raw_deal_switch = 0;
 
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "cam_copy_node%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam_copy_node%d", node->node_id);
 	ret = camthread_create(node, thrd, camcopy_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create cam copy node%d thread\n", node->node_id);

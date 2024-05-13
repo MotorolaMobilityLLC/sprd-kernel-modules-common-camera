@@ -142,14 +142,14 @@ int camreplace_node_image_name_get(struct cam_frame *frame, struct cam_replace_m
 	uint8_t tmp_str[40] = { '\0' };
 
 	strcat(file_name, CAM_REPLACE_NODE_PATH);
-	sprintf(tmp_str, "%d", cur_layer);
+	snprintf(tmp_str, ARRAY_SIZE(tmp_str), "%d", cur_layer);
 	strcat(file_name, tmp_str);
 	strcat(file_name1, file_name);
 
 	switch (g_dbg_replace_src) {
 	case REPLACE_IMG_MIPIRAW:
 		if (msg->is_compressed) {
-			sprintf(tmp_str, "_compress");
+			snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_compress");
 			strcat(file_name, tmp_str);
 			camreplace_node_compress_get(frame, msg, file_name);
 			return ret;
@@ -333,7 +333,7 @@ void *cam_replace_node_get(uint32_t node_id, cam_data_cb cb_func, void *priv_dat
 	node->node_id = node_id;
 
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "cam_replace_node%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam_replace_node%d", node->node_id);
 	ret = camthread_create(node, thrd, camreplace_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create cam replace node%d thread\n", node->node_id);

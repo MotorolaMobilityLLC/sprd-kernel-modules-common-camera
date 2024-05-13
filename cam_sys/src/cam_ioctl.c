@@ -1702,13 +1702,13 @@ static int camioctl_cam_res_get(struct camera_module *module,
 	}
 
 	thrd = &module->zoom_thrd;
-	sprintf(thrd->thread_name, "cam%d_zoom", module->idx);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam%d_zoom", module->idx);
 	ret = camthread_create(module, thrd, cam_zoom_start_proc);
 	if (ret)
 		goto stop_thrd;
 
 	thrd = &module->buf_thrd;
-	sprintf(thrd->thread_name, "cam%d_alloc_buf", module->idx);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam%d_alloc_buf", module->idx);
 	ret = camthread_create(module, thrd, camcore_buffers_alloc);
 	if (ret)
 		goto stop_thrd;
