@@ -156,8 +156,7 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 
 static void camnode_frame_flag_update(struct cam_node *node, struct cam_frame *pframe)
 {
-	if (node->cap_param.cap_scene == CAPTURE_HW3DNR ||
-		node->cap_param.cap_scene == CAPTURE_AINR) {
+	if (node->cap_param.cap_scene == CAPTURE_HW3DNR) {
 		pframe->common.xtm_conflict.need_ltm_map = 0;
 		pframe->common.xtm_conflict.need_ltm_hist = 0;
 		pframe->common.xtm_conflict.need_gtm_map = 0;

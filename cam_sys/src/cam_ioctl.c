@@ -21,8 +21,7 @@ extern uint32_t g_dbg_raw2frgb_switch;
 
 #define IS_XTM_CONFLICT_SCENE(scene) ({\
 	uint32_t __s = scene;          \
-	(__s == CAPTURE_HW3DNR       \
-	|| __s == CAPTURE_AINR);    \
+	(__s == CAPTURE_HW3DNR);    \
 })
 
 /* Static Variables Declaration */
