@@ -339,6 +339,9 @@ static int camcore_buffers_alloc(void *param)
 		width = grp->mul_sn_max_size.w;
 		height = grp->mul_sn_max_size.h;
 		grp->is_mul_buf_share = 1;
+	} else if (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR) {
+		width = channel->ch_uinfo.dcam_out_size.w;
+		height = channel->ch_uinfo.dcam_out_size.h;
 	} else {
 		width = channel->swap_size.w;
 		height = channel->swap_size.h;

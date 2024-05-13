@@ -872,6 +872,10 @@ static int camioctl_output_size_set(struct camera_module *module,
 			&uparam->crop_rect, sizeof(struct sprd_img_rect));
 	ret |= copy_from_user(&dst->dst_size,
 			&uparam->dst_size, sizeof(struct img_size));
+
+	ret |= copy_from_user(&dst->dcam_out_size,
+			&uparam->dcam_out_size, sizeof(struct img_size));
+
 	ret |= copy_from_user(&channel->ch_uinfo.dst_size_tmp,
 			&uparam->dst_size, sizeof(struct img_size));
 	ret |= get_user(dst->frame_sync_close, &uparam->reserved[3]);
@@ -902,10 +906,11 @@ static int camioctl_output_size_set(struct camera_module *module,
 
 	pr_info("cam_channel: ch_id %d high fps %u %u\n",
 		channel->ch_id, dst->is_high_fps, dst->high_fps_skip_num);
-	pr_info("cam_channel: zoom ratio base %d %d %d %d dst %d %d\n",
+	pr_info("cam_channel: zoom ratio base %d %d %d %d dst %d %d dcam out %d %d\n",
 		dst->zoom_ratio_base.x,dst->zoom_ratio_base.y,
 		dst->zoom_ratio_base.w,dst->zoom_ratio_base.h,
-		dst->dst_size.w, dst->dst_size.h);
+		dst->dst_size.w, dst->dst_size.h,
+		dst->dcam_out_size.w, dst->dcam_out_size.h);
 
 exit:
 	return ret;

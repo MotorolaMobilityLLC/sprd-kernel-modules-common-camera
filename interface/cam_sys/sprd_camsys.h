@@ -614,6 +614,7 @@ struct sprd_img_parm {
 	struct sprd_img_rect      crop_rect;
 	struct sprd_img_rect      total_rect;
 	struct sprd_img_size      dst_size;
+	struct sprd_img_size      dcam_out_size;
 	struct sprd_img_frm_addr  frame_addr;
 	struct sprd_img_frm_addr  frame_addr_vir;
 	struct sprd_img_frm_addr  frame_addr_array[IMG_PATH_BUFFER_COUNT];

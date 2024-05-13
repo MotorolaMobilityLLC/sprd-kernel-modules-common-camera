@@ -113,6 +113,7 @@ struct camera_uchannel {
 	uint32_t nonzsl_pre_ratio;
 	struct sprd_img_rect zoom_ratio_base;
 	struct img_size src_size;
+	struct img_size dcam_out_size;
 	struct sprd_img_rect src_crop;
 	struct sprd_img_rect total_src_crop;
 	struct img_size dst_size;
