@@ -310,6 +310,7 @@ int cam_queue_frame_put_thread(void *param)
 
 int cam_queue_empty_frame_init(void)
 {
+	int ret = 0;
 	struct cam_queue_frame_manager *frame_manager = g_frame_manager;
 	int32_t i = 0, j = 0, array_index = 0;
 	struct cam_frame *frame_array[CAM_EMP_ARRAY_INIT_LEN] = {0};
@@ -328,8 +329,12 @@ int cam_queue_empty_frame_init(void)
 			NULL);
 
 		snprintf(frame_manager->delay_put_thread.thread_name, ARRAY_SIZE(frame_manager->delay_put_thread.thread_name), "delay_put_thread");
-		camthread_create(frame_manager, &frame_manager->delay_put_thread,
+		ret = camthread_create(frame_manager, &frame_manager->delay_put_thread,
 			cam_queue_frame_put_thread);
+		if (unlikely(ret != 0)) {
+			pr_err("fail to create frame put thread\n");
+			goto proc_thrd_err;
+		}
 		spin_lock_init(&frame_manager->frame_lock);
 		g_frame_manager = frame_manager;
 	}
@@ -353,6 +358,12 @@ int cam_queue_empty_frame_init(void)
 	pr_info("frame array init,array:%d\n", frame_manager->array_num);
 	spin_unlock(&frame_manager->frame_lock);
 	return 0;
+
+proc_thrd_err:
+	cam_buf_kernel_sys_vfree(frame_manager);
+	frame_manager = NULL;
+	g_frame_manager = NULL;
+	return ret;
 }
 
 int cam_queue_empty_frame_deinit(void)

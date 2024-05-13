@@ -74,8 +74,9 @@ void camdebugger_zoom_mode_read(struct seq_file *s, uint32_t idx)
 void camdebugger_preview_full_size_write(struct cam_hw_info *hw,
 	char *name, char *param, uint32_t idx)
 {
-	g_camctrl.preview_full_size = kstrtol(param, 0, NULL);
-	pr_info("set preview_full_size: %d\n", g_camctrl.preview_full_size);
+	long val = 0;
+	g_camctrl.preview_full_size = kstrtol(param, 0, &val);
+	pr_info("set preview_full_size: %d, value %ld\n", g_camctrl.preview_full_size, val);
 }
 
 void camdebugger_preview_full_size_read(struct seq_file *s, uint32_t idx)
