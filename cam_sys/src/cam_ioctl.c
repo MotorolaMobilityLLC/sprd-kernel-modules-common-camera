@@ -2619,6 +2619,11 @@ static int camioctl_path_rect_get(struct camera_module *module,
 	struct dcam_statis_param statis_param = {0};
 	struct channel_context *ch = NULL;
 
+	if (!module) {
+		pr_err("fail to get valid param module %p\n", module);
+		return -EINVAL;
+	}
+
 	if ((atomic_read(&module->state) != CAM_CFG_CH) &&
 		(atomic_read(&module->state) != CAM_RUNNING)) {
 		pr_warn("warning: module state: %d\n", atomic_read(&module->state));
@@ -2630,8 +2635,8 @@ static int camioctl_path_rect_get(struct camera_module *module,
 		pr_debug("ch preview not enable\n");
 		return 0;
 	}
-	if (!module || !ch->pipeline_handle) {
-		pr_err("fail to get valid param %p, %p\n", module, ch->pipeline_handle);
+	if (!ch->pipeline_handle) {
+		pr_err("fail to get valid param pipeline_handle %p\n", ch->pipeline_handle);
 		return -EINVAL;
 	}
 
