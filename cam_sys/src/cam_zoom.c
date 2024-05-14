@@ -837,6 +837,10 @@ static int camzoom_channel_size_normal_calc(struct camera_module *module)
 					(dcam_out.h != max_dst_pv.h && abs(dcam_out.h - max_dst_pv.h) <= DCAM_PATH_CROP_ALIGN)) {
 					dcam_out.w = dcam_out.w > max_dst_pv.w ? max_dst_pv.w : dcam_out.w;
 					dcam_out.h = dcam_out.h > max_dst_pv.h ? max_dst_pv.h : dcam_out.h;
+					if (dcam_out.w == 0 || dcam_out.h == 0) {
+						pr_err("fail to get dcam_out.w %d dcam_out.h %d\n", dcam_out.w, dcam_out.h);
+						return 0;
+					}
 					ratio_min_w = (1 << RATIO_SHIFT) * trim_pv.size_x / dcam_out.w;
 					ratio_min_h = (1 << RATIO_SHIFT) * trim_pv.size_y / dcam_out.h;
 					pr_debug("ratio %d %d\n", ratio_min_w, ratio_min_h);
