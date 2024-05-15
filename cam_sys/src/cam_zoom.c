@@ -562,6 +562,12 @@ static int camzoom_channel_size_rds_calc(struct camera_module *module)
 		/* align bin path output size */
 		align_w = align_h = DCAM_RDS_OUT_ALIGN;
 		align_w = MAX(align_w, DCAM_OUTPUT_DEBUG_ALIGN);
+
+		if (ratio_min == 0) {
+			pr_err("fail to get ratio_min %d\n", ratio_min);
+			return 0;
+		}
+
 		dcam_out.w = camzoom_ratio16_divide(trim_pv.size_x, ratio_min);
 		dcam_out.h = camzoom_ratio16_divide(trim_pv.size_y, ratio_min);
 
@@ -575,6 +581,11 @@ static int camzoom_channel_size_rds_calc(struct camera_module *module)
 
 		dcam_out.w = ALIGN(dcam_out.w, align_w);
 		dcam_out.h = ALIGN(dcam_out.h, align_h);
+
+		if (dcam_out.w == 0 || dcam_out.h == 0) {
+			pr_err("fail to get dcam_out.w %d dcam_out.h %d\n", dcam_out.w, dcam_out.h);
+			return 0;
+		}
 
 		/* keep same ratio between width and height */
 		ratio16_w = (uint32_t)div_u64((uint64_t)trim_pv.size_x << RATIO_SHIFT, dcam_out.w);

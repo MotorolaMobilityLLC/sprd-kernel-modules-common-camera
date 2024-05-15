@@ -1109,8 +1109,8 @@ static int camscaler_rds_sinc_weight_calc(
 			<=
 			n * phase * src_size) {
 		/* (y1 <= n) */
-		dividend = (int64_t)(FILTER_WINDOW * fabs(index) *
-		dst_size + n * phase * src_size) *
+		dividend = (int64_t)(FILTER_WINDOW * fabs((int64_t)index) *
+		dst_size + (int64_t)(n * phase) * src_size) *
 		(int64_t)(ARC_32_COEF);
 
 		divisor = (int64_t)(n * phase) * src_size;
@@ -1237,8 +1237,8 @@ int cam_scaler_dcam_rds_coeff_gen(
 		uint16_t dst_width, uint16_t dst_height,
 		uint32_t *coeff_buf)
 {
-	int16_t hor_weight_table[TOTAL_PHASE * FILTER_TAP_H];
-	int16_t ver_weight_table[TOTAL_PHASE * FILTER_TAP_V];
+	int16_t hor_weight_table[TOTAL_PHASE * FILTER_TAP_H] = {0};
+	int16_t ver_weight_table[TOTAL_PHASE * FILTER_TAP_V] = {0};
 	int i = 0;
 	uint8_t hor_N = 0, hor_tap = 0;
 	uint8_t ver_N = 0, ver_tap = 0;
@@ -1290,7 +1290,6 @@ int cam_scaler_rds_phase_info_calc(struct dcam_rds_slice_ctrl *gphase)
 	uint16_t raw_output_hor = 0;
 	uint16_t raw_input_ver = 0;
 	uint16_t raw_output_ver = 0;
-	uint16_t slice_id = 0, slice_end1 = 0;
 	int32_t glb_phase_w = 0, glb_phase_h = 0;
 	int sphase_w = 0, spixel_w = 0, sphase_h = 0, spixel_h = 0;
 	uint8_t raw_tap_hor = 8;
@@ -1306,9 +1305,6 @@ int cam_scaler_rds_phase_info_calc(struct dcam_rds_slice_ctrl *gphase)
 
 	glb_phase_w = (raw_input_hor - raw_output_hor) >> 1;
 	glb_phase_h = (raw_input_ver - raw_output_ver) >> 1;
-
-	if (slice_id)
-		output_slice_start_x = (slice_end1 * raw_output_hor - 1 - glb_phase_w) / raw_input_hor + 1;
 
 	sphase_w = glb_phase_w + output_slice_start_x * gphase->rds_input_w_global;
 
