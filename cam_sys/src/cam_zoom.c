@@ -1091,7 +1091,7 @@ static void camzoom_frame_param_cfg(struct cam_zoom_desc *param, struct cam_zoom
 			continue;
 		zoom_param->zoom_node[m].node_type = graph->nodes[i].type;
 		zoom_param->zoom_node[m].node_id = graph->nodes[i].id;
-		for (j = 0; j < CAM_NODE_PORT_IN_NUM; j++) {
+		for (j = 0; j < PORT_ZOOM_CNT_MAX; j++) {
 			if (graph->nodes[i].inport[j].link_state != PORT_LINK_NORMAL)
 				continue;
 			zoom_param->zoom_node[m].zoom_port[n].port_type = graph->nodes[i].inport[j].transfer_type;
@@ -1105,7 +1105,7 @@ static void camzoom_frame_param_cfg(struct cam_zoom_desc *param, struct cam_zoom
 				break;
 		}
 
-		for (j = 0; j < CAM_NODE_PORT_OUT_NUM; j++) {
+		for (j = 0; j < PORT_ZOOM_CNT_MAX; j++) {
 			if (graph->nodes[i].outport[j].link_state != PORT_LINK_NORMAL)
 				continue;
 			zoom_param->zoom_node[m].zoom_port[n].port_type = graph->nodes[i].outport[j].transfer_type;
