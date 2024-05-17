@@ -2516,6 +2516,9 @@ static int camioctl_4in1_post_proc(struct camera_module *module,
 	ret |= get_user(pframe->common.buf.addr_vir[1],&uparam->frame_addr_vir_array[0].u);
 	ret |= get_user(pframe->common.buf.addr_vir[2],&uparam->frame_addr_vir_array[0].v);
 	pframe->common.channel_id = channel->ch_id;
+	pframe->common.link_from.node_type = CAM_NODE_TYPE_USER;
+	pframe->common.link_from.node_id = CAM_LINK_DEFAULT_NODE_ID;
+
 
 	pr_info("frame[%d] fd %d addr_vir[0]=0x%lx\n",
 		pframe->common.fid, pframe->common.buf.mfd, pframe->common.buf.addr_vir[0]);
