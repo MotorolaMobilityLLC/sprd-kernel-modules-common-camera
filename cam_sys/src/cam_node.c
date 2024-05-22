@@ -136,7 +136,8 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 		if ((cap_param->fid && pframe->common.fid >= cap_param->fid) ||
 			(!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
 			camnode_capture_skip_condition(pframe, cap_param)) ||
-			node->cap_param.offline_icap_scene || cap_param->cap_opt_frame_scene ||
+			(node->cap_param.offline_icap_scene && cap_param->fid && pframe->common.fid >= cap_param->fid ) ||
+			cap_param->cap_opt_frame_scene ||
 			(frame_cache_node->cap_param.frm_sel_mode == CAM_NODE_FRAME_NO_SEL &&
 			node_type == CAM_NODE_TYPE_FRAME_CACHE)) {
 			if (camnode_rawalg_scene_skip(pframe, cap_param, node_type) == CAM_ENABLE) {
