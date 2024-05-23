@@ -64,9 +64,9 @@ static void cal_max_dist(struct pyr_ynr_alg_cal *ynr_param, int layer_id,
 		radius = (Radius + (1 << (i - 1)) -1) >> i;
 		centerX = (CenterX + (1 << (i - 1)) - 1) >> i;
 		centerY = (CenterY + (1 << (i - 1)) - 1) >> i;
-		CLIP(centerX, layer_frame_W, 0);
-		CLIP(centerY, layer_frame_H, 0);
-		CLIP(radius, layer_frame_H, 0);
+		centerX = MIN(centerX, layer_frame_W);
+		centerY = MIN(centerY, layer_frame_H);
+		radius = MIN(radius, layer_frame_H);
 		ynr_param->imgCenterX[i] = centerX ;
 		ynr_param->imgCenterY[i]= centerY;
 
