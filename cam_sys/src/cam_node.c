@@ -159,6 +159,8 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 					camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
 					pframe->common.link_to = cap_new_link;
 					atomic_dec(&cap_param->cap_cnt);
+					if (node->node_shutoff.outport_shutoff[cur_port_id].raw_switch_en == CAM_ENABLE)
+						atomic_dec(&node->node_shutoff.outport_shutoff[cur_port_id].cap_cnt);
 					if (!atomic_read(&cap_param->cap_cnt) && cap_param->cap_scene == CAPTURE_AINR)
 						cap_param->switch_raw_sel = cap_param->ori_raw_sel;
 				} else
@@ -242,7 +244,7 @@ static int camnode_shutoff_callback(void *param, void *priv_data)
 			ret = dcam_online_update_frame_raw_sel(node->handle, port_id, raw_sel);
 			if (ret != 0)
 				return 0;
-			atomic_dec(&port_shutoff->cap_cnt);
+
 			if (!atomic_read(&port_shutoff->cap_cnt)) {
 				port_shutoff->raw_switch_type = !port_shutoff->raw_switch_type;
 				path_ctrl.raw_sel = dcamonline_shutoff_convert_to_raw_type(port_shutoff->raw_switch_type);
