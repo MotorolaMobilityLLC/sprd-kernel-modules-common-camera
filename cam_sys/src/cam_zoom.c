@@ -1101,11 +1101,9 @@ static void camzoom_frame_param_cfg(struct cam_zoom_desc *param, struct cam_zoom
 			if (!ret)
 				continue;
 			n++;
-			if (n >= PORT_ZOOM_CNT_MAX)
-				break;
+			break;
 		}
-
-		for (j = 0; j < PORT_ZOOM_CNT_MAX; j++) {
+		for (j = 0; j < PORT_ZOOM_CNT_MAX - 1; j++) {
 			if (graph->nodes[i].outport[j].link_state != PORT_LINK_NORMAL)
 				continue;
 			zoom_param->zoom_node[m].zoom_port[n].port_type = graph->nodes[i].outport[j].transfer_type;

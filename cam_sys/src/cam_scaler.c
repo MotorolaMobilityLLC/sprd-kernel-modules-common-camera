@@ -1116,7 +1116,7 @@ static int camscaler_rds_sinc_weight_calc(
 		divisor = (int64_t)(n * phase) * src_size;
 		angle1 = camscaler_rds_div64(dividend, divisor);
 
-		dividend = (int64_t)(FILTER_WINDOW * fabs(index) *
+		dividend = (int64_t)(FILTER_WINDOW * fabs((int64_t)index) *
 				dst_size) * (int64_t)ARC_32_COEF;
 
 		divisor = (int64_t)(phase) * src_size;
