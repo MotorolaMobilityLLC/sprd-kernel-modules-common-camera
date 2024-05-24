@@ -495,6 +495,7 @@ struct alg_dec_offline_overlap {
 	uint32_t slice_rows;
 	uint32_t slice_cols;
 
+	uint32_t slice_num[MAX_PYR_DEC_LAYER_NUM];
 	struct alg_region_info fecth_dec_region[ISP_PYR_DEC_LAYER_NUM][PIPE_MAX_SLICE_NUM];
 	struct alg_overlap_info fecth_dec_overlap[ISP_PYR_DEC_LAYER_NUM][PIPE_MAX_SLICE_NUM];
 	struct alg_region_info store_dec_region[MAX_PYR_DEC_LAYER_NUM][PIPE_MAX_SLICE_NUM];

@@ -854,7 +854,7 @@ void *cam_buf_kernel_sys_kzalloc(unsigned long size, gfp_t flags)
 		atomic_inc(&g_mem_dbg->mem_kzalloc_cnt);
 		pr_debug("kzalloc done: %p, mem_count %d\n", mem, atomic_read(&g_mem_dbg->mem_kzalloc_cnt));
 	} else
-		pr_err("fail to kzalloc memory\n");
+		pr_err("fail to kzalloc %ld memory\n", size);
 	return mem;
 }
 
@@ -875,7 +875,7 @@ void *cam_buf_kernel_sys_vzalloc(unsigned long size)
 		atomic_inc(&g_mem_dbg->mem_vzalloc_cnt);
 		pr_debug("vzalloc done: %p, mem_count %d\n", mem, atomic_read(&g_mem_dbg->mem_vzalloc_cnt));
 	} else
-		pr_err("fail to vzalloc memory\n");
+		pr_err("fail to vzalloc %ld memory\n", size);
 	return mem;
 }
 

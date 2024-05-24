@@ -639,10 +639,9 @@ static int pyrdec_node_calc_base_info(struct pyr_dec_node *node, struct cam_fram
 static int pyrdec_node_calc_overlap_info(struct pyr_dec_node *node)
 {
 	int ret = 0, i = 0, j = 0;
-	uint32_t slice_num, slice_w, slice_h;
+	uint32_t slice_num, slice_w;
 	uint32_t slice_max_w, max_w;
-	uint32_t linebuf_len, slice_rows, slice_cols;
-	uint32_t img_w, img_h, slice_w_org, slice_h_org;
+	uint32_t linebuf_len;
 	struct alg_dec_offline_overlap *dec_ovlap = NULL;
 	struct pyr_dec_overlap_info *cur_ovlap = NULL;
 	uint32_t dec_slice_num[MAX_PYR_DEC_LAYER_NUM] = {0};
@@ -687,17 +686,7 @@ static int pyrdec_node_calc_overlap_info(struct pyr_dec_node *node)
 	alg_slice_calc_dec_offline_overlap(dec_ovlap);
 
 	for (i = 0; i < dec_ovlap->layerNum; i++, cur_ovlap++) {
-		img_w = node->dec_layer_size[0].w >> i;
-		img_h = node->dec_layer_size[0].h >> i;
-		slice_w_org = dec_ovlap->slice_w >> i;
-		slice_h_org = dec_ovlap->slice_h >> i;
-		slice_w = ((img_w << i) * slice_w_org + node->src.w - 1) / node->src.w;
-		slice_h = ((img_h << i) * slice_h_org + node->src.h - 1) / node->src.h;
-		slice_cols = (img_w + slice_w - 1) / slice_w;
-		if(img_w <= linebuf_len)
-			slice_cols = 1;
-		slice_rows = (img_h + slice_h - 1) / slice_h;
-		cur_ovlap->slice_num = slice_cols * slice_rows;
+		cur_ovlap->slice_num = dec_ovlap->slice_num[i];
 		dec_slice_num[i] = cur_ovlap->slice_num;
 		PYR_DEC_DEBUG("layer %d num %d\n", i, cur_ovlap->slice_num);
 		if (i < node->layer_num) {
@@ -1006,6 +995,7 @@ static int pyrdec_node_irq_proc(void *handle)
 	pyrdec = (struct pyrdec_pipe_dev *)handle;
 	node = (struct pyr_dec_node *)pyrdec->pyrdec_node[pyrdec->cur_node_idx][pyrdec->cur_node_id];
 
+	pr_debug("node%d dec done\n", node->node_id);
 	pyrdec_node_hw_ts_cal(node);
 	pyrdec->in_irq_handler = 1;
 	pyrdec_node_dev_unbind(node);
@@ -1342,7 +1332,7 @@ int pyr_dec_node_request_proc(struct pyr_dec_node *node, void *param)
 	}
 	/*TBD: yuv sensor temp close pyr*/
 	cam_node = (struct cam_node *)node->data_cb_handle;
-	if ((pframe->common.width >= DCAM_64M_WIDTH) || !layer_num || node->is_yuvsensor == CAM_ENABLE ||
+	if (!layer_num || node->is_yuvsensor == CAM_ENABLE ||
 		!node->hw->ip_isp->isphw_abt->pyr_dec_support) {
 		pframe->common.pyr_status = CAM_DISABLE;
 		pframe->common.link_to.node_type = CAM_NODE_TYPE_ISP_OFFLINE;

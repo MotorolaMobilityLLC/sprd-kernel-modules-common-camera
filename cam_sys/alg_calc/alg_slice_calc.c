@@ -666,6 +666,7 @@ void alg_slice_calc_dec_offline_overlap(struct alg_dec_offline_overlap *param_pt
 	for (layer_id = 0; layer_id < param_ptr->layerNum - 1; layer_id++) {
 		rows = dec_slice_out[layer_id].rows;
 		cols = dec_slice_out[layer_id].cols;
+		param_ptr->slice_num[layer_id] = rows * cols;
 		for (i = 0; i < rows; i++) {
 			for (j=0; j < cols; j++) {
 				index = i * cols + j;

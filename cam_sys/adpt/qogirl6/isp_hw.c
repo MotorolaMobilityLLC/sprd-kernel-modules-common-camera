@@ -3231,7 +3231,10 @@ static int isphw_block_param_config(void *handle, void *arg)
 	if (blkpm_ptr->gtm_param.update_flag) {
 		memcpy(&p->gtm.gtm_info, &blkpm_ptr->gtm_param,
 			sizeof(struct dcam_dev_raw_gtm_block_info));
+		memcpy(&p->gtm_rgb_info, &blkpm_ptr->gtm_param,
+			sizeof(struct dcam_dev_raw_gtm_block_info));
 		p->gtm.gtm_info.isupdate = 1;
+		p->gtm_rgb_info.isupdate = 1;
 	}
 	if (blkpm_ptr->ltm_param.update_flag) {
 		memcpy(&p->ltm_rgb_info, &blkpm_ptr->ltm_param,
