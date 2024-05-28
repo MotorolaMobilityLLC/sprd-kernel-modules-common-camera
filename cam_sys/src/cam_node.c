@@ -60,6 +60,8 @@ static enum cam_en_status camnode_capture_skip_condition(struct cam_frame *pfram
 		pr_warn("warning: cap type[%d], fid %d skip, frame width %d %d, latest user crop %d %d, cap cnt %d\n",
 			cap_param->cap_scene, pframe->common.fid, pframe->common.width, pframe->common.height,
 			cap_param->cap_user_crop.w, cap_param->cap_user_crop.h, atomic_read(&cap_param->cap_cnt));
+		if (cap_param->offline_icap_scene)
+			return CAM_ENABLE;
 		return CAM_DISABLE;
 	}
 
