@@ -1089,6 +1089,10 @@ void thumbInitSliceInfo_forhw(struct thumbscaler_info *thumbnail_info, int col, 
 	int coltemp=0,rowtemp=0;
 	int i;
 
+	if (!aa) {
+		pr_err("fail to alloc aa\n");
+		return;
+	}
 	if (thumbnail_info->configinfo.thumbnailscaler_trim0_en == 0) {
 		thumbnail_info->configinfo.thumbnailscaler_trimstartcol = 0;
 		thumbnail_info->configinfo.thumbnailscaler_trimstartrow = 0;
@@ -1643,7 +1647,10 @@ void thumbnailscaler_calculate_region(
 	struct thumbscaler_info thumbscaler_param_temp = {0};
 	struct THUMB_SLICE_PARAM_T *sliceInfo = (struct THUMB_SLICE_PARAM_T *)
 		cam_buf_kernel_sys_vzalloc(sizeof(struct THUMB_SLICE_PARAM_T) * slicerows * slicecols);
-
+	if (!sliceInfo) {
+		pr_err("fail to alloc slice info\n");
+		return;
+	}
 	isp_drv_regions_set(r_ref,r_out);
 
 	memset(&thumbslice_param_obj,0,sizeof(struct THUMB_SLICE_PARAM_T));
