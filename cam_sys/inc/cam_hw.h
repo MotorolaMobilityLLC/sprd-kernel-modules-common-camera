@@ -1365,6 +1365,7 @@ struct isp_hw_abt {
 	enum cam_en_status nr3_compress_support;
 	enum cam_en_status pyr_rec_lay0_support;
 	enum cam_en_status static_map_support;
+	enum cam_en_status reserved_iommu_map_support;
 	uint32_t nr3_mv_alg_version;
 	uint32_t dyn_overlap_version;
 	uint32_t thumb_scaler_cal_version;

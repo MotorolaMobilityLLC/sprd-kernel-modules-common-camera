@@ -104,6 +104,7 @@ struct camera_buf {
 #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	struct dma_buf_map map;/* for k515 dambuf */
 #endif
+	enum cam_en_status reserved_iommu_map_support;
 };
 
 int cam_buf_mdbg_check(void);

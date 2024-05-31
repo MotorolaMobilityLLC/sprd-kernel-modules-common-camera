@@ -638,6 +638,7 @@ static struct isp_hw_abt isphw_ability = {
 	.max_size_w = ISP_WIDTH_MAX,
 	.max_size_h = ISP_HEIGHT_MAX,
 	.isp_scaling_path_id = ISP_SPATH_CP,
+	.reserved_iommu_map_support = CAM_DISABLE,
 	.isp_block[0] = ISP_BLOCK_GRGB,
 	.isp_block[1] = ISP_BLOCK_NLM,
 	.isp_block[2] = ISP_BLOCK_CFA,

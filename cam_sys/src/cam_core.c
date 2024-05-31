@@ -289,7 +289,10 @@ static int camcore_faceid_secbuf(uint32_t sec, struct camera_buf *buf, struct ca
 
 	if (sec) {
 		buf->buf_sec = CAM_ENABLE;
-		ret = hw->isp_ioctl(hw, ISP_HW_CFG_MMU_FACEID_RECFG, NULL);
+		buf->reserved_iommu_map_support = hw->ip_isp->isphw_abt->reserved_iommu_map_support;
+
+		if (hw->ip_isp->isphw_abt->reserved_iommu_map_support == CAM_DISABLE)
+			ret = hw->isp_ioctl(hw, ISP_HW_CFG_MMU_FACEID_RECFG, NULL);
 		if (unlikely(ret)) {
 			pr_err("fail to enable vaor bypass mode, ret %d\n", ret);
 			ret = -EFAULT;

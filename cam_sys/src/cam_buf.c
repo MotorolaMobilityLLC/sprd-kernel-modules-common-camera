@@ -558,7 +558,7 @@ int cam_buf_iommu_map(struct camera_buf *buf_info, enum cam_buf_iommudev_type ty
 
 	pr_debug("enter.\n");
 
-	if (dev_info->iommu_en && !buf_info->buf_sec) {
+	if (dev_info->iommu_en && (!buf_info->buf_sec || (buf_info->buf_sec && buf_info->reserved_iommu_map_support))) {
 		memset(&iommu_data, 0, sizeof(struct sprd_iommu_map_data));
 		iommu_data.buf = buf_info->ionbuf;
 		iommu_data.iova_size = buf_info->size;
@@ -567,7 +567,11 @@ int cam_buf_iommu_map(struct camera_buf *buf_info, enum cam_buf_iommudev_type ty
 		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
 #endif
 		pr_debug("start map buf: %p, size: %d iommu type:%d space type:%d\n", buf_info->ionbuf, (int)iommu_data.iova_size, type, buf_info->type);
-		ret = sprd_iommu_map(dev_info->dev, &iommu_data);
+
+		if (buf_info->buf_sec && buf_info->reserved_iommu_map_support)
+			ret = sprd_iommu_map_v2(dev_info->dev, &iommu_data, SPRD_IOMMU_BUFTYPE_CARVEOUT);
+		else
+			ret = sprd_iommu_map(dev_info->dev, &iommu_data);
 		if (ret) {
 			pr_err("fail to get iommu kaddr\n");
 			ret = -EFAULT;
@@ -651,7 +655,7 @@ int cam_buf_iommu_unmap(struct camera_buf *buf_info, enum cam_buf_iommudev_type 
 		return -EFAULT;
 	}
 
-	if (dev_info->iommu_en && !buf_info->buf_sec) {
+	if (dev_info->iommu_en && (!buf_info->buf_sec || (buf_info->buf_sec && buf_info->reserved_iommu_map_support))) {
 		unmap_data.iova_addr = buf_info->iova[type] - buf_info->offset[0];
 		unmap_data.iova_size = buf_info->size;
 		unmap_data.ch_type = SPRD_IOMMU_FM_CH_RW;
