@@ -134,7 +134,7 @@ struct camsys_power_info {
 
 			struct clk *isppll_clk;
 
-			struct register_gpr regs[4];
+			struct register_gpr regs[5];
 			struct regmap *ahb_map;
 		} qogirl6;
 		struct {
