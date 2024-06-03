@@ -372,6 +372,11 @@ int cam_queue_empty_frame_deinit(void)
 	int32_t i = 0;
 	uint32_t timeout = 1000;
 
+	if (frame_manager == NULL) {
+		pr_err("fail to get frame manager.\n");
+		return -EFAULT;
+	}
+
 	while (CAM_QUEUE_CNT_GET(&frame_manager->delay_put_q) != 0 && timeout != 0) {
 		os_adapt_time_udelay(500);
 		timeout--;
