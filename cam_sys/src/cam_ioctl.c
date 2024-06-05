@@ -2264,7 +2264,6 @@ static int camioctl_cam_post_proc(struct camera_module *module, unsigned long ar
 				&postproc_param.src_frm->common.zoom_data,
 				&zoom_index, &zoom_param);
 		} else {
-			
 			zoom_index.node_id = DCAM_OFFLINE_NODE_ID;
 			zoom_index.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
 			zoom_index.port_type = PORT_TRANSFER_IN;
@@ -2330,8 +2329,12 @@ static int camioctl_cam_post_proc(struct camera_module *module, unsigned long ar
 			ch->trim_dcam.size_y = postproc_param.src_frm->common.height;
 			ch->dst_dcam.w = postproc_param.src_frm->common.width;
 			ch->dst_dcam.h = postproc_param.src_frm->common.height;
+			ch->trim_isp.size_x = postproc_param.src_frm->common.width;
+			ch->trim_isp.size_y = postproc_param.src_frm->common.height;
 			module->channel[CAM_CH_VID].dst_dcam.w = postproc_param.src_frm->common.width;
 			module->channel[CAM_CH_VID].dst_dcam.h = postproc_param.src_frm->common.height;
+			module->channel[CAM_CH_VID].trim_isp.size_x = postproc_param.src_frm->common.width;
+			module->channel[CAM_CH_VID].trim_isp.size_y = postproc_param.src_frm->common.height;
 		}
 
 		ret = cam_zoom_channel_size_config(module, ch);
