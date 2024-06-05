@@ -1138,7 +1138,10 @@ static int dcamonline_done_proc(void *param, void *handle,
 		case PORT_VCH2_OUT:
 			if ((frame = dcamonline_frame_prepare(node, dcam_port, hw_ctx))) {
 				dcam_port = dcam_online_node_port_get(node, PORT_VCH2_OUT);
-				irq_proc->type = dcam_port->raw_src ? CAM_CB_DCAM_DATA_DONE : CAM_CB_DCAM_STATIS_DONE;
+				if (dcam_port->raw_src != ORI_RAW_SRC_SEL)
+					irq_proc->type = CAM_CB_DCAM_DATA_DONE;
+				else
+					irq_proc->type = CAM_CB_DCAM_STATIS_DONE;
 				irq_proc->param = frame;
 				dcamonline_frame_dispatch(irq_proc, node);
 			}
