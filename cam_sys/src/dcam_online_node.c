@@ -1570,7 +1570,7 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 
 			if ((port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR &&
 				!node->param_frame_sync) || (port->port_id == PORT_FULL_OUT &&
-				node->alg_type == ALG_TYPE_CAP_XDR &&
+				node->alg_type == ALG_TYPE_CAP_XDR && cam_node->need_fetch == CAM_DISABLE &&
 				hw->ip_dcam[0]->dcamhw_abt->bpc_raw_support == CAM_ENABLE)) {
 				if ((port->port_id != PORT_FULL_OUT) && (port->port_cfg_cb_func)) {
 					port->port_cfg_cb_func((void *)&frame, DCAM_PORT_BUFFER_CFG_GET, port);
@@ -2416,7 +2416,7 @@ int dcam_online_node_request_proc(struct dcam_online_node *node, void *param)
 		return -EFAULT;
 	}
 
-	in_ptr = (struct cam_node_cfg_param *) param;
+	in_ptr = (struct cam_node_cfg_param *)param;
 	if (in_ptr->port_id < PORT_DCAM_OUT_MAX) {
 		CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
 			if (dcam_port->port_id == in_ptr->port_id) {
