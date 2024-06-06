@@ -50,7 +50,7 @@ int isp_k_hsv_block(struct dcam_isp_k_block *isp_k_param, uint32_t idx)
 		pr_debug("idx %d, hsv_bypass!\n", idx);
 		return 0;
 	}
-	hsv_info->hsv_delta_value_en = 1;
+
 	ISP_REG_MWR(idx, ISP_HSV_PARAM, BIT_1, hsv_info->hsv_delta_value_en << 1);
 
 	val = ((hsv_info->hsv_hue_thr[2][1] & 0x1F) << 25) |
@@ -61,47 +61,31 @@ int isp_k_hsv_block(struct dcam_isp_k_block *isp_k_param, uint32_t idx)
 		(hsv_info->hsv_hue_thr[0][0] & 0x1F) ;
 	ISP_REG_WR(idx, ISP_HSV_CFG0, val);
 
-	hsv_info->hsv_param[0].hsv_curve_param.start_a = 0;
-	hsv_info->hsv_param[0].hsv_curve_param.end_a = 0;
-	hsv_info->hsv_param[0].hsv_curve_param.start_b = 1023;
 	val = (hsv_info->hsv_param[0].hsv_curve_param.start_b & 0x3FF) << 20 |
 		((hsv_info->hsv_param[0].hsv_curve_param.end_a & 0x3FF) << 10) |
 		(hsv_info->hsv_param[0].hsv_curve_param.start_a & 0x3FF);
 	ISP_REG_WR(idx, ISP_HSV_CFG1, val);
 
-	hsv_info->hsv_param[0].hsv_curve_param.end_b = 1023;
-	hsv_info->hsv_param[1].hsv_curve_param.start_a = 0;
-	hsv_info->hsv_param[1].hsv_curve_param.end_a = 0;
 	val = ((hsv_info->hsv_param[1].hsv_curve_param.end_a & 0x3FF) << 20) |
 		((hsv_info->hsv_param[1].hsv_curve_param.start_a & 0x3FF) << 10) |
 		(hsv_info->hsv_param[0].hsv_curve_param.end_b & 0x3FF);
 	ISP_REG_WR(idx, ISP_HSV_CFG2, val);
 
-	hsv_info->hsv_param[1].hsv_curve_param.start_b = 1023;
-	hsv_info->hsv_param[1].hsv_curve_param.end_b = 1023;
-	hsv_info->hsv_param[2].hsv_curve_param.start_a = 0;
 	val = ((hsv_info->hsv_param[2].hsv_curve_param.start_a & 0x3FF) << 20) |
 		((hsv_info->hsv_param[1].hsv_curve_param.end_b & 0x3FF) << 10) |
 		(hsv_info->hsv_param[1].hsv_curve_param.start_b & 0x3FF);
 	ISP_REG_WR(idx, ISP_HSV_CFG3, val);
 
-	hsv_info->hsv_param[2].hsv_curve_param.end_a = 0;
-	hsv_info->hsv_param[2].hsv_curve_param.start_b = 1023;
-	hsv_info->hsv_param[2].hsv_curve_param.end_b = 1023;
 	val = ((hsv_info->hsv_param[2].hsv_curve_param.end_b & 0x3FF) << 20) |
 		((hsv_info->hsv_param[2].hsv_curve_param.start_b & 0x3FF) << 10) |
 		(hsv_info->hsv_param[2].hsv_curve_param.end_a & 0x3FF);
 	ISP_REG_WR(idx, ISP_HSV_CFG4, val);
 
-	hsv_info->hsv_param[3].hsv_curve_param.start_a = 0;
-	hsv_info->hsv_param[3].hsv_curve_param.end_a = 0;
-	hsv_info->hsv_param[3].hsv_curve_param.start_b = 1023;
 	val = ((hsv_info->hsv_param[3].hsv_curve_param.start_b & 0x3FF) << 20) |
 		((hsv_info->hsv_param[3].hsv_curve_param.end_a & 0x3FF) << 10) |
 		(hsv_info->hsv_param[3].hsv_curve_param.start_a & 0x3FF);
 	ISP_REG_WR(idx, ISP_HSV_CFG5, val);
 
-	hsv_info->hsv_param[3].hsv_curve_param.end_b = 1023;
 	val = ((hsv_info->y_blending_factor & 0x7FF) << 16) |
 		(hsv_info->hsv_param[3].hsv_curve_param.end_b & 0x3FF);
 	ISP_REG_WR(idx, ISP_HSV_CFG6, val);
@@ -217,7 +201,7 @@ int isp_k_hsv_block(struct dcam_isp_k_block *isp_k_param, uint32_t idx)
 		pr_info("idx %d, hsv_bypass!\n", idx);
 		return 0;
 	}
-	hsv_info->hsv_delta_value_en = 1;
+
 	ISP_REG_MWR(idx, ISP_HSV_PARAM, BIT_1, hsv_info->hsv_delta_value_en << 1);
 	ISP_REG_MWR(idx, ISP_HSV_PARAM, BIT_2 | BIT_3, hsv_info->hsv_curve_mode << 2);
 
