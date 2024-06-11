@@ -44,19 +44,27 @@ static void dcamdummy_trigger_init(struct dcam_dummy_slave *dummy_slave)
 {
 	struct dcam_hw_context *hw_ctx = NULL;
 	uint32_t i = 0;
+	int val = 0;
 
 	atomic_set(&dummy_slave->status, DCAM_DUMMY_TRIGGER);
 	for (i = 0; i < DCAM_HW_CONTEXT_BIND_MAX; i++) {
 		hw_ctx = dummy_slave->hw_ctx[i];
 		if (hw_ctx->dcam_irq_cb_func) {
 			if (hw_ctx->is_offline_proc) {
-				atomic_cmpxchg(&dummy_slave->hw_status[i],
+				val = atomic_cmpxchg(&dummy_slave->hw_status[i],
 					DCAM_DUMMY_HW_IDLE, DCAM_DUMMY_HW_OFFLINE_RESET);
+				if (val != DCAM_DUMMY_HW_IDLE)
+					pr_warn("warning: hw_status is %d, not updated\n",
+						atomic_read(&dummy_slave->hw_status[i]));
 				hw_ctx->hw->dcam_ioctl(hw_ctx->hw, hw_ctx->hw_ctx_id,
 					DCAM_HW_CFG_RESET, &hw_ctx->hw_ctx_id);
-			} else
-				atomic_cmpxchg(&dummy_slave->hw_status[i],
-				DCAM_DUMMY_HW_IDLE, DCAM_DUMMY_HW_ONLINE_RUNNING);
+			} else {
+				val = atomic_cmpxchg(&dummy_slave->hw_status[i],
+					DCAM_DUMMY_HW_IDLE, DCAM_DUMMY_HW_ONLINE_RUNNING);
+				if (val != DCAM_DUMMY_HW_IDLE)
+					pr_warn("warning: hw_status is %d, not updated\n",
+						atomic_read(&dummy_slave->hw_status[i]));
+			}
 		}
 		pr_debug("hw ctx:%d, is_offline:%d, status:%d\n",
 			hw_ctx->hw_ctx_id, hw_ctx->is_offline_proc,
@@ -121,11 +129,15 @@ static int dcamdummy_senselessmode_trigger(struct dcam_dummy_slave *dummy_slave,
 static void dcamdummy_node_start(struct dcam_dummy_slave *dummy_slave)
 {
 	uint32_t i = 0;
+	int val = 0;
 
 	for (i = 0; i < DCAM_HW_CONTEXT_BIND_MAX; i++) {
-		atomic_cmpxchg(&dummy_slave->hw_status[i],
+		val = atomic_cmpxchg(&dummy_slave->hw_status[i],
 			DCAM_DUMMY_HW_ALREADY,
 			DCAM_DUMMY_HW_ONLINE_DUMMY_DONE_FIRST_FRAME);
+		if (val != DCAM_DUMMY_HW_ALREADY)
+			pr_warn("warning: hw_status is %d, not updated\n",
+				atomic_read(&dummy_slave->hw_status[i]));
 		if (atomic_read(&dummy_slave->hw_status[i]) == DCAM_DUMMY_HW_OFFLINE_RESET) {
 			dcam_core_offline_reset(dummy_slave->hw_ctx[i]);
 			atomic_set(&dummy_slave->hw_status[i], DCAM_DUMMY_HW_IDLE);
@@ -212,18 +224,25 @@ static int dcamdummy_senselessmode_addr_config(
 
 static inline int dcamdummy_frame_skipproc(struct dcam_dummy_slave *dummy_slave, void *param)
 {
+	int val = 0;
 	struct dcam_irq_proc *irq_proc = NULL;
 	struct dcam_hw_context *hw_ctx = NULL;
 
 	irq_proc = VOID_PTR_TO(param, struct dcam_irq_proc);
 	hw_ctx = VOID_PTR_TO(irq_proc->hw_ctx, struct dcam_hw_context);
 	if (dummy_slave->skip_frame_num) {
-		atomic_cmpxchg(&dummy_slave->hw_status[hw_ctx->hw_ctx_id],
+		val = atomic_cmpxchg(&dummy_slave->hw_status[hw_ctx->hw_ctx_id],
 			DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME,
 			DCAM_DUMMY_HW_ONLINE_DUMMY_SKIP_FRAME);
-		atomic_cmpxchg(&dummy_slave->hw_status[hw_ctx->hw_ctx_id],
+		if (val != DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME)
+			pr_warn("warning: hw_status is %d, not updated\n",
+				atomic_read(&dummy_slave->hw_status[hw_ctx->hw_ctx_id]));
+		val = atomic_cmpxchg(&dummy_slave->hw_status[hw_ctx->hw_ctx_id],
 			DCAM_DUMMY_HW_ONLINE_RUNNING,
 			DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME);
+		if (val != DCAM_DUMMY_HW_ONLINE_RUNNING)
+			pr_warn("warning: hw_status is %d, not updated\n",
+				atomic_read(&dummy_slave->hw_status[hw_ctx->hw_ctx_id]));
 		if (atomic_read(&dummy_slave->hw_status[hw_ctx->hw_ctx_id]) ==
 			DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME) {
 			struct dcam_irq_proc proc = {0};
@@ -237,10 +256,14 @@ static inline int dcamdummy_frame_skipproc(struct dcam_dummy_slave *dummy_slave,
 			atomic_read(&dummy_slave->hw_status[hw_ctx->hw_ctx_id]) ==
 			DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME)
 			dcamdummy_senselessmode_addr_config(dummy_slave, hw_ctx);
-		else
-			atomic_cmpxchg(&dummy_slave->hw_status[hw_ctx->hw_ctx_id],
-			DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME,
-			DCAM_DUMMY_HW_ONLINE_DUMMY_SKIP_FRAME);
+		else {
+			val = atomic_cmpxchg(&dummy_slave->hw_status[hw_ctx->hw_ctx_id],
+				DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME,
+				DCAM_DUMMY_HW_ONLINE_DUMMY_SKIP_FRAME);
+			if (val != DCAM_DUMMY_HW_ONLINE_DUMMY_FIRST_FRAME)
+				pr_warn("warning: hw_status is %d, not updated\n",
+					atomic_read(&dummy_slave->hw_status[hw_ctx->hw_ctx_id]));
+		}
 		irq_proc->of = DUMMY_RECONFIG;
 		irq_proc->dummy_cmd = DCAM_DUMMY_NODE_CFG_TIME_TAMP;
 		hw_ctx->dcam_irq_cb_func(irq_proc, hw_ctx->dcam_irq_cb_handle);
@@ -405,6 +428,7 @@ static int dcamdummy_newframemode_trigger(struct dcam_dummy_slave *dummy_slave, 
 
 static int dcamdummy_newframemode_intdone(struct dcam_dummy_slave *dummy_slave, void *param)
 {
+	int val = 0;
 	uint32_t i = 0;
 	struct dcam_hw_context *hw_ctx = NULL;
 
@@ -413,8 +437,11 @@ static int dcamdummy_newframemode_intdone(struct dcam_dummy_slave *dummy_slave, 
 		hw_ctx->hw_ctx_id, atomic_read(&dummy_slave->status));
 	atomic_set(&dummy_slave->status, DCAM_DUMMY_DONE);
 	for (i = 0; i < DCAM_HW_CONTEXT_BIND_MAX; i++) {
-		atomic_cmpxchg(&dummy_slave->hw_status[i],
+		val = atomic_cmpxchg(&dummy_slave->hw_status[i],
 			DCAM_DUMMY_HW_ALREADY, DCAM_DUMMY_HW_IDLE);
+		if (val != DCAM_DUMMY_HW_ALREADY)
+			pr_warn("warning: hw_status is %d, not updated\n",
+				atomic_read(&dummy_slave->hw_status[i]));
 		if (atomic_read(&dummy_slave->hw_status[i]) ==
 			DCAM_DUMMY_HW_OFFLINE_RESET &&
 			dummy_slave->hw_ctx[i]->dcam_irq_cb_func) {
