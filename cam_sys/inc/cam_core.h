@@ -163,6 +163,7 @@ struct camera_uinfo {
 	uint32_t buf_num;
 	uint32_t dual_cache_buf_num;
 	uint32_t ipg_skip_first_frm;
+	enum cam_en_status zoom_crop_mode;
 };
 
 struct sprd_img_flash_info {

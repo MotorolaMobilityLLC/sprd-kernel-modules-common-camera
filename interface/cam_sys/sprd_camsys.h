@@ -667,6 +667,7 @@ struct sprd_img_function_mode {
 	uint32_t rawdata_src;
 	uint32_t ipg_skip_first_frm;/* in ultra size scene, dcam skip 1st frm use ipg*/
 	uint32_t prev_full_size_enable;
+	uint32_t zoom_crop_mode;
 };
 #pragma pack(pop)
 

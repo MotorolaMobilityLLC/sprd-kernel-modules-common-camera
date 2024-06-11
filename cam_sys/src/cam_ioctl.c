@@ -512,6 +512,7 @@ static int camioctl_function_mode_set(struct camera_module *module,
 	ret |= get_user(module->cam_uinfo.dual_cache_buf_num, &uparam->dual_cache_buf_num);
 	ret |= get_user(module->cam_uinfo.ipg_skip_first_frm, &uparam->ipg_skip_first_frm);
 	ret |= get_user(module->cam_uinfo.is_pre_full_size, &uparam->prev_full_size_enable);
+	ret |= get_user(module->cam_uinfo.zoom_crop_mode, &uparam->zoom_crop_mode);
 	if (unlikely(ret)) {
 		pr_err("fail to get from user, ret %d\n", ret);
 		ret = -EFAULT;
@@ -551,6 +552,9 @@ static int camioctl_function_mode_set(struct camera_module *module,
 		module->cam_uinfo.buf_num,
 		module->cam_uinfo.dual_cache_buf_num,
 		module->cam_uinfo.ipg_skip_first_frm);
+
+	pr_info("zoom_crop %d\n", module->cam_uinfo.zoom_crop_mode);
+
 exit:
 	return ret;
 }
