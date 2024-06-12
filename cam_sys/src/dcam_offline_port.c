@@ -60,6 +60,9 @@ static int dcamoffline_port_base_cfg(struct dcam_offline_port *port,
 		port->src_sel = port_desc->src_sel;
 		atomic_set(&port->is_work, 1);
 		break;
+	case PORT_OFFLINE_GTM_HIST_OUT:
+		atomic_set(&port->is_work, 1);
+		break;
 	default:
 		pr_debug("get valid port %s\n", cam_port_dcam_offline_out_id_name_get(port->port_id));
 		ret = -EFAULT;
@@ -385,6 +388,7 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 	switch (port->port_id) {
 	case PORT_OFFLINE_RAW_OUT:
 	case PORT_OFFLINE_FULL_OUT:
+	case PORT_OFFLINE_GTM_HIST_OUT:
 		pr_info("port %s path done. in size %d %d out size %d %d fmt %d, pitch %d\n",
 			cam_port_dcam_offline_out_id_name_get(port->port_id), port->in_size.w, port->in_size.h,
 			port->out_size.w, port->out_size.h, port->out_fmt, port->out_pitch);

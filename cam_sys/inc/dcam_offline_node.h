@@ -33,6 +33,7 @@ struct dcam_offline_node_desc {
 	enum cam_en_status statis_en;
 	enum cam_en_status offline_pre_en;
 	enum cam_en_status enable_3dnr;
+	enum alg_types alg_type;
 	enum camera_slice_mode dcam_slice_mode;
 	struct img_size input_size;
 	struct img_trim input_trim;
@@ -62,7 +63,9 @@ struct dcam_offline_node {
 	enum cam_en_status statis_en;
 	enum cam_en_status offline_pre_en;
 	enum cam_en_status is_3dnr;
+	enum cam_en_status is_offline_gtm;
 	enum camera_slice_mode dcam_slice_mode;
+	enum alg_types alg_type;
 	cam_data_cb data_cb_func;
 	void *data_cb_handle;
 	void *buf_manager_handle;

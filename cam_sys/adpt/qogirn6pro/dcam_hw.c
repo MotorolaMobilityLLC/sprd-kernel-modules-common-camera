@@ -2253,6 +2253,8 @@ static int dcamhw_set_store_addr(void *handle, void *arg)
 	case DCAM_PATH_LSCM:
 		DCAM_REG_WR(idx, DCAM_LSCM_BASE_WADDR, param->frame_addr[0]);
 		break;
+	case DCAM_PATH_GTM_HIST:
+		break;
 	default:
 		pr_err("fail to get valid path id%d\n", path_id);
 		break;

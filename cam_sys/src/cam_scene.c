@@ -786,6 +786,11 @@ static void camscene_online2user2offline_pipeline_get(struct cam_pipeline_topolo
 	cur_node->id = CAM_DUMP_NODE_ID_0;
 	cur_node++;
 	cur_node->id = DCAM_OFFLINE_NODE_ID;
+	cur_node->outport[PORT_OFFLINE_GTM_HIST_OUT].id = PORT_OFFLINE_GTM_HIST_OUT;
+	cur_node->outport[PORT_OFFLINE_GTM_HIST_OUT].node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
+	cur_node->outport[PORT_OFFLINE_GTM_HIST_OUT].dump_node_id = CAM_DUMP_NODE_ID_1;
+	cur_node->outport[PORT_OFFLINE_GTM_HIST_OUT].link_state = PORT_LINK_NORMAL;
+	cur_node->outport[PORT_OFFLINE_GTM_HIST_OUT].link.node_type = CAM_NODE_TYPE_USER;
 	cur_node++;
 	cur_node->id = CAM_DUMP_NODE_ID_1;
 	cur_node++;
@@ -3064,9 +3069,9 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 	dcam_offline_desc->port_desc.src_sel = PROCESS_RAW_SRC_SEL;
 	dcam_offline_desc->port_desc.pyr_out_fmt = hw->ip_dcam[1]->dcamhw_abt->store_pyr_fmt;
 	dcam_offline_desc->enable_3dnr = (module->auto_3dnr | channel->uinfo_3dnr);
-	/* VIDEO NR 1.2 close dcam offline pyr */
-	//if (channel->ch_id != CAM_CH_CAP)
-		//dcam_offline_desc->port_desc.is_pyr_rec = module->cam_uinfo.is_pyr_rec;
+	dcam_offline_desc->alg_type = module->cam_uinfo.alg_type;
+	if (channel->ch_id != CAM_CH_CAP)
+		dcam_offline_desc->port_desc.is_pyr_rec = module->cam_uinfo.is_pyr_rec;
 
 	cam_valid_fmt_get(&channel->ch_uinfo.sensor_raw_fmt, hw->ip_dcam[0]->dcamhw_abt->sensor_raw_fmt);
 	dcam_offline_desc->fetch_fmt = channel->ch_uinfo.sensor_raw_fmt;

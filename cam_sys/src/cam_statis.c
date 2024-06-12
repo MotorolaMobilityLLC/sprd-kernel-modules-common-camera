@@ -263,6 +263,9 @@ int camstatis_dcam_port_buffer_init(
 		port_id = s_statis_port_info_all[i].port_id;
 		stats_type = s_statis_port_info_all[i].buf_type;
 		dcam_port = dcam_online_node_port_get(dcam_node, port_id);
+		if (dcam_node->alg_type == ALG_TYPE_VID_NR && stats_type == STATIS_GTMHIST)
+			continue;
+
 		if (!dcam_port || stats_type == STATIS_INIT)
 			continue;
 
@@ -377,6 +380,8 @@ int cam_statis_dcam_port_buffer_cfg(
 	dcam_node = (struct dcam_online_node *)dcam_handle;
 	statis_param = (struct dcam_statis_param *)param;
 	input = (struct isp_statis_buf_input *)statis_param->param;
+	if (dcam_node->alg_type == ALG_TYPE_VID_NR && input->type == STATIS_GTMHIST)
+		return 0;
 	if (input->type == STATIS_INIT) {
 		ret = camstatis_dcam_port_buffer_init(dcam_node, statis_param);
 		if (ret) {

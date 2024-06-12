@@ -259,6 +259,10 @@ static int camioctl_statis_buf_set(struct camera_module *module,
 			statis_param.param = statis_buf;
 			ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch_pre,
 				CAM_PIPELINE_CFG_STATIS_BUF, &statis_param);
+
+			if (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR && (statis_buf->type == STATIS_INIT || statis_buf->type == STATIS_GTMHIST))
+				ret = CAM_PIPEINE_DCAM_OFFLINE_NODE_CFG(ch_pre, CAM_PIPELINE_CFG_STATIS_BUF, &statis_param);
+
 			if (ret)
 				pr_err("fail to config dcam STATIS, statis_buf.type %d\n", statis_buf->type);
 		} else {

@@ -82,6 +82,8 @@ int camoffline_statis_dcam_port_bufferq_init(
 	for (i = 0; i < ARRAY_SIZE(s_offlinestatis_port_info_all); i++) {
 		port_id = s_offlinestatis_port_info_all[i].port_id;
 		stats_type = s_offlinestatis_port_info_all[i].buf_type;
+		if (dcam_node->alg_type == ALG_TYPE_VID_NR && port_id != PORT_OFFLINE_GTM_HIST_OUT)
+			continue;
 		dcam_port = dcam_offline_node_port_get(dcam_node, port_id);
 		if (!stats_type || !dcam_port)
 			continue;

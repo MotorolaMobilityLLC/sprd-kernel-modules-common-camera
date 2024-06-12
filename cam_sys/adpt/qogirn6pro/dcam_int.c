@@ -222,6 +222,7 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 	}
 	if (irq_info->status1 & BIT(DCAM_IF_IRQ_INT1_DEC_DONE)) {
 		dcam_hw_ctx->dec_all_done = 1;
+		irq_info->status1 &= ~BIT(DCAM_IF_IRQ_INT1_DEC_DONE);
 		if (dcam_hw_ctx->dec_layer0_done)
 			irq_info->status |= BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
 	}
@@ -232,8 +233,7 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 			dcam_hw_ctx->nr3_path_cnt++;
 	} else {
 		if (dcam_hw_ctx->is_pyr_rec && !dcam_hw_ctx->is_3dnr) {
-			irq_info->status = 0;
-			irq_info->status1 = 0;
+			irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
 			return;
 		}
 	}
@@ -256,8 +256,8 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 		pr_debug("dcam%d fid %d, mv_x %d, mv_y %d src_size=%dx%d\n", dcam_hw_ctx->hw_ctx_id, fid,
 			dcam_hw_ctx->nr3_mv_ctrl[i].mv_x, dcam_hw_ctx->nr3_mv_ctrl[i].mv_y, dcam_hw_ctx->cap_info.cap_size.size_x,
 			dcam_hw_ctx->cap_info.cap_size.size_y);
+		irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_NR3_TX_DONE);
 		if (dcam_hw_ctx->nr3_path_cnt) {
-			irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_NR3_TX_DONE);
 			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE0_PARAM) & BIT_0) == 0)
 				irq_info->status |= BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
 			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE4_PARAM) & BIT_0) == 0)
@@ -270,8 +270,10 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 		dcam_hw_ctx->nr3_path_mv_ready = 0;
 	} else {
 		if (dcam_hw_ctx->is_3dnr) {
-			irq_info->status = 0;
-			irq_info->status1 = 0;
+			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE0_PARAM) & BIT_0) == 0)
+				irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
+			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE4_PARAM) & BIT_0) == 0)
+				irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_CAPTURE_PATH_TX_DONE);
 		}
 	}
 }
@@ -765,6 +767,10 @@ int dcam_int_irq_desc_get(uint32_t index, void *param)
 	case DCAM_IF_IRQ_INT0_LSCM_TX_DONE:
 		irq_desc->dcam_cb_type = CAM_CB_DCAM_STATIS_DONE;
 		irq_desc->dcam_port_id = PORT_OFFLINE_LSCM_OUT;
+		break;
+	case DCAM_IF_IRQ_INT0_GTM_DONE:
+		irq_desc->dcam_cb_type = CAM_CB_DCAM_STATIS_DONE;
+		irq_desc->dcam_port_id = PORT_OFFLINE_GTM_HIST_OUT;
 		break;
 	default :
 		pr_err("fail to support irq index BIT%d\n", index);
