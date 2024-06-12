@@ -142,9 +142,10 @@ static int camzoom_binning_swapsize_get(struct camera_module *module, struct img
 static void camzoom_scaler_swapsize_get(struct img_size src_size, struct channel_context *ch_prev,
 	struct channel_context *ch_vid, struct img_size *max_scaler, struct img_size *max_bin)
 {
-	uint32_t ratio_p = 0, ratio_v = 0, ratio_src = 0;
+	uint32_t ratio_p = 0, ratio_v = 0, ratio_src = 0, ltm_hist_en = 0;
 	uint32_t max_dst_size = 0, min_dst_size = 0, min_dst_ratio = 0, max_dst_ratio = 0;
 	struct img_size min_swap = {0};
+	struct img_size xtm_size = {0};
 
 	/* TBD: slowmotion case dcam keep no scaler first */
 	if (ch_prev->ch_uinfo.is_high_fps ||
@@ -194,6 +195,18 @@ static void camzoom_scaler_swapsize_get(struct img_size src_size, struct channel
 		max_scaler->w = min_swap.w;
 	if (max_scaler->h < min_swap.h)
 		max_scaler->h = min_swap.h;
+	CAM_PIPEINE_ISP_NODE_CFG(ch_prev,
+		CAM_PIPELINE_CFG_XTM_EN, ISP_NODE_MODE_PRE_ID, &ltm_hist_en);
+	if (ltm_hist_en) {
+		xtm_size.w = LTM_MIN_TILE_WIDTH * 8;
+		xtm_size.h = ch_prev->ch_uinfo.dst_size.h * xtm_size.w /
+			ch_prev->ch_uinfo.dst_size.w;
+		xtm_size.w = MAX(max_scaler->w, xtm_size.w);
+		xtm_size.h = MAX(max_scaler->h, xtm_size.h);
+		xtm_size.w = ALIGN_UP(xtm_size.w, 4);
+		xtm_size.h = ALIGN_UP(xtm_size.h, 2);
+		*max_scaler = xtm_size;
+	}
 }
 
 static void camzoom_rds_swapsize_get(struct img_size src_size, struct img_size *max_rds)
@@ -894,7 +907,7 @@ static int camzoom_channel_size_normal_calc(struct camera_module *module)
 			xtm_need_size = trim_pv.size_x * trim_pv.size_y;
 		if ((dcam_out.w < LTM_MIN_TILE_WIDTH * 8)
 			&& (atomic_read(&module->state) == CAM_RUNNING) && ltm_hist_en
-			&& (ch_prev->swap_size.w * ch_prev->swap_size.h > xtm_need_size)) {
+			&& (ch_prev->swap_size.w * ch_prev->swap_size.h >= xtm_need_size)) {
 			isp_scaler_crop_need = 1;
 			if (module->zoom_solution == ZOOM_SCALER) {
 				dcam_out.h = dcam_out.h * LTM_MIN_TILE_WIDTH * 8 / dcam_out.w;

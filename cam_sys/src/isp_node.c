@@ -1191,6 +1191,8 @@ static int ispnode_blkparam_cfg(void *node, void *param)
 		}
 		if (io_param->scene_id == PM_SCENE_PRE) {
 			ret = cfg_fun_ptr(io_param, inode->isp_receive_param->isp_blk.param_block);
+			if (io_param->sub_block == ISP_BLOCK_RGB_LTM)
+				inode->ltm_hist_en = !inode->isp_receive_param->isp_blk.param_block->ltm_rgb_info.ltm_stat.bypass;
 		} else {
 			ret = cfg_fun_ptr(io_param, &inode->isp_k_param);
 			if (inode->ultra_cap_en && inode->ch_id == CAM_CH_CAP &&
@@ -1703,7 +1705,7 @@ uint32_t isp_node_config(void *node, enum isp_node_cfg_cmd cmd, void *param)
 		}
 		break;
 	case ISP_NODE_CFG_XTM_EN:
-		*((uint32_t *)param) = !inode->isp_k_param.ltm_rgb_info.ltm_stat.bypass;
+		*((uint32_t *)param) = inode->ltm_hist_en;
 		break;
 	default:
 		pr_err("fail to support vaild cmd:%d\n", cmd);
