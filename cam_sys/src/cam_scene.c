@@ -3074,7 +3074,7 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 	dcam_offline_desc->port_desc.dcam_out_fmt = channel->ch_uinfo.dcam_raw_fmt;
 
 	if ((pipeline_type == CAM_PIPELINE_ONLINEBPCRAW_2_USER_2_OFFLINEYUV) &&
-		(module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR) && module->cam_uinfo.virtualsensor)
+		(module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR))
 		dcam_offline_desc->fetch_fmt = channel->ch_uinfo.dcam_raw_fmt;
 
 	if (channel->dcam_port_id == PORT_VCH2_OUT) {
