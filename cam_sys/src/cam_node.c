@@ -71,6 +71,32 @@ static enum cam_en_status camnode_capture_skip_condition(struct cam_frame *pfram
 	return CAM_ENABLE;
 }
 
+static enum cam_en_status camnode_single_capture_switch_link_en(struct cam_frame *pframe,
+	struct cam_capture_param *cap_param, struct frame_cache_node *frame_cache_node, uint32_t node_type)
+{
+	enum cam_en_status link_en = CAM_DISABLE;
+
+	if (cap_param->fid && pframe->common.fid >= cap_param->fid)
+		link_en |= CAM_ENABLE;
+
+	if (!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp
+		&& camnode_capture_skip_condition(pframe, cap_param))
+		link_en |= CAM_ENABLE;
+
+	if (cap_param->offline_icap_scene && cap_param->fid
+		&& pframe->common.fid >= cap_param->fid)
+		link_en |= CAM_ENABLE;
+
+	if (cap_param->cap_opt_frame_scene)
+		link_en |= CAM_ENABLE;
+
+	if (node_type == CAM_NODE_TYPE_FRAME_CACHE
+		&& frame_cache_node->cap_param.frm_sel_mode == CAM_NODE_FRAME_NO_SEL)
+		link_en |= CAM_ENABLE;
+
+	return link_en;
+}
+
 static enum cam_en_status camnode_rawalg_scene_skip(struct cam_frame *pframe,
 	struct cam_capture_param *cap_param, uint32_t node_type)
 {
@@ -92,6 +118,36 @@ static enum cam_en_status camnode_rawalg_scene_skip(struct cam_frame *pframe,
 	}
 
 	return CAM_ENABLE;
+}
+
+static enum cam_en_status camnode_multi_capture_switch_link_en(struct cam_frame *pframe,
+	struct cam_capture_param *cap_param, enum cam_node_frmsel_mode mode, uint32_t node_type)
+{
+	enum cam_en_status link_en = CAM_DISABLE;
+
+	if (mode == CAM_NODE_FRAME_NO_SEL) {
+		if(atomic_read(&cap_param->cap_cnt) > 0
+			&& camnode_capture_skip_condition(pframe, cap_param))
+			link_en |= CAM_ENABLE;
+	} else {
+		if (cap_param->fid && pframe->common.fid >= cap_param->fid)
+			link_en |= CAM_ENABLE;
+
+		if (!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp
+			&& atomic_read(&cap_param->cap_cnt) > 0
+			&& camnode_capture_skip_condition(pframe, cap_param))
+			link_en |= CAM_ENABLE;
+
+		if (cap_param->offline_icap_scene)
+			link_en |= CAM_ENABLE;
+
+		if (cap_param->cap_opt_frame_scene)
+			link_en |= CAM_ENABLE;
+	}
+
+	link_en &= camnode_rawalg_scene_skip(pframe, cap_param, node_type);
+
+	return link_en;
 }
 
 static int camnode_capture_switch_link_update(struct cam_frame *pframe,
@@ -135,13 +191,7 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 	switch (node->cap_param.cap_type) {
 	case CAM_CAPTURE_START:
 	case CAM_CAPTURE_START_3DNR:
-		if ((cap_param->fid && pframe->common.fid >= cap_param->fid) ||
-			(!cap_param->fid && pframe->common.boot_sensor_time >= cap_param->cap_timestamp &&
-			camnode_capture_skip_condition(pframe, cap_param)) ||
-			(node->cap_param.offline_icap_scene && cap_param->fid && pframe->common.fid >= cap_param->fid ) ||
-			cap_param->cap_opt_frame_scene ||
-			(frame_cache_node->cap_param.frm_sel_mode == CAM_NODE_FRAME_NO_SEL &&
-			node_type == CAM_NODE_TYPE_FRAME_CACHE)) {
+		if (camnode_single_capture_switch_link_en(pframe, cap_param, frame_cache_node, node_type)) {
 			if (camnode_rawalg_scene_skip(pframe, cap_param, node_type) == CAM_ENABLE) {
 				camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
 				pframe->common.link_to = cap_new_link;
@@ -156,32 +206,22 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 	case CAM_CAPTURE_START_FROM_NEXT_SOF:
 		if (node_type == CAM_NODE_TYPE_FRAME_CACHE &&
 			frame_cache_node->cap_param.frm_sel_mode == CAM_NODE_FRAME_NO_SEL) {
-			if (atomic_read(&cap_param->cap_cnt) > 0 && camnode_capture_skip_condition(pframe, cap_param)) {
-				if (camnode_rawalg_scene_skip(pframe, cap_param, node_type) == CAM_ENABLE) {
-					camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
-					pframe->common.link_to = cap_new_link;
-					atomic_dec(&cap_param->cap_cnt);
-					if (node->node_shutoff.outport_shutoff[cur_port_id].raw_switch_en == CAM_ENABLE)
-						atomic_dec(&node->node_shutoff.outport_shutoff[cur_port_id].cap_cnt);
-					if (!atomic_read(&cap_param->cap_cnt) && cap_param->cap_scene == CAPTURE_AINR)
-						cap_param->switch_raw_sel = cap_param->ori_raw_sel;
-				} else
-					pframe->common.link_to = cap_ori_link;
+			if (camnode_multi_capture_switch_link_en(pframe, cap_param,
+				CAM_NODE_FRAME_NO_SEL, node_type)) {
+				camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
+				pframe->common.link_to = cap_new_link;
+				atomic_dec(&cap_param->cap_cnt);
+				if (node->node_shutoff.outport_shutoff[cur_port_id].raw_switch_en == CAM_ENABLE)
+					atomic_dec(&node->node_shutoff.outport_shutoff[cur_port_id].cap_cnt);
+				if (!atomic_read(&cap_param->cap_cnt) && cap_param->cap_scene == CAPTURE_AINR)
+					cap_param->switch_raw_sel = cap_param->ori_raw_sel;
 			} else
 				pframe->common.link_to = cap_ori_link;
 		} else {
-			if ((cap_param->fid && pframe->common.fid >= cap_param->fid)
-				|| ((!cap_param->fid &&
-				pframe->common.boot_sensor_time >= cap_param->cap_timestamp)
-				&& atomic_read(&cap_param->cap_cnt) > 0 &&
-				camnode_capture_skip_condition(pframe, cap_param))
-				||node->cap_param.offline_icap_scene
-				|| cap_param->cap_opt_frame_scene) {
-				if (camnode_rawalg_scene_skip(pframe, cap_param, node_type) == CAM_ENABLE) {
-					pframe->common.link_to = cap_new_link;
-					atomic_dec(&cap_param->cap_cnt);
-				} else
-					pframe->common.link_to = cap_ori_link;
+			if (camnode_multi_capture_switch_link_en(pframe, cap_param,
+				CAM_NODE_FRAME_SEL, node_type)) {
+				pframe->common.link_to = cap_new_link;
+				atomic_dec(&cap_param->cap_cnt);
 			} else
 				pframe->common.link_to = cap_ori_link;
 		}

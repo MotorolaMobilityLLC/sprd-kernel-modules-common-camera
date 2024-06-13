@@ -1975,6 +1975,13 @@ static int camioctl_capture_start(struct camera_module *module, unsigned long ar
 		module->grp->hw_info->ip_dcam[0]->dcamhw_abt->bpc_raw_support == CAM_DISABLE)
 		cap_param.rawalg_update_dcamraw_link = CAM_ENABLE;
 
+	if (module->cam_uinfo.is_dual) {
+		if (module->master_flag)
+			param.frm_sel_mode = CAM_NODE_FRAME_SEL;
+		else
+			param.frm_sel_mode = CAM_NODE_FRAME_NO_SEL;
+	}
+
 	/* recognize the capture scene */
 	switch (param.type) {
 	case DCAM_CAPTURE_START_FROM_NEXT_SOF:
