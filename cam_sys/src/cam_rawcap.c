@@ -241,6 +241,10 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 		proc_info->src_size.width > DCAM_24M_WIDTH ? CAM_OFFLINE_SLICE_HW : 0;
 	module->cam_uinfo.is_pyr_dec = hw->ip_isp->isphw_abt->pyr_dec_support;
 	raw2yuv_path_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->aux_dcam_path);
+	if (raw2yuv_path_id >= DCAM_PATH_ID_MAX) {
+		pr_err("fail to get raw2yuv path id.\n");
+		return -ENOMEM;
+	}
 	pyrdec_support = hw->ip_isp->isphw_abt->pyr_dec_support;
 	ch = &module->channel[CAM_CH_CAP];
 	ch->dcam_port_id = -1;
