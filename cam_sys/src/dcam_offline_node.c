@@ -1425,7 +1425,7 @@ int dcam_offline_node_blk_param_set(struct dcam_offline_node *node, void *param)
 	}
 	hw = node->dev->hw;
 
-	if (blk_param->sub_block == DCAM_BLOCK_GTM)
+	if (blk_param->sub_block == DCAM_BLOCK_GTM && node->alg_type == ALG_TYPE_VID_NR)
 		node->is_offline_gtm = CAM_ENABLE;
 
 	index = blk_param->sub_block;
