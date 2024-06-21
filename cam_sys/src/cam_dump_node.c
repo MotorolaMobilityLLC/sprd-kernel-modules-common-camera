@@ -125,17 +125,17 @@ static void camdump_node_port_type_get(uint8_t *type_name, struct camera_frame *
 {
 	uint8_t tmp_str[40] = { '\0' };
 
-	sprintf(tmp_str, "%s_", cam_node_name_get(frame->link_from.node_type));
+	snprintf(tmp_str, ARRAY_SIZE(tmp_str), "%s_", cam_node_name_get(frame->link_from.node_type));
 	strcat(type_name, tmp_str);
 	switch (frame->link_from.node_type) {
 	case CAM_NODE_TYPE_DCAM_ONLINE:
-		sprintf(tmp_str, "%s_", cam_port_name_get(frame->link_from.port_id));
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "%s_", cam_port_name_get(frame->link_from.port_id));
 		strcat(type_name, tmp_str);
 		break;
 	case CAM_NODE_TYPE_DCAM_OFFLINE:
 	case CAM_NODE_TYPE_DCAM_OFFLINE_RAW2FRGB:
 	case CAM_NODE_TYPE_DCAM_OFFLINE_FRGB2YUV:
-		sprintf(tmp_str, "%s_", cam_port_dcam_offline_out_id_name_get(frame->link_from.port_id));
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "%s_", cam_port_dcam_offline_out_id_name_get(frame->link_from.port_id));
 		strcat(type_name, tmp_str);
 		break;
 	default:
@@ -219,32 +219,32 @@ static void camdump_node_frame_name_get(struct camera_frame *frame,
 	strcat(file_name, tmp_str);
 
 	if (cur_layer != 0) {
-		sprintf(tmp_str, "layer%d_", cur_layer);
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "layer%d_", cur_layer);
 		strcat(file_name, tmp_str);
 	}
-	sprintf(tmp_str, "%d.", (uint32_t)frame->sensor_time.tv_sec);
+	snprintf(tmp_str, ARRAY_SIZE(tmp_str), "%d.", (uint32_t)frame->sensor_time.tv_sec);
 	strcat(file_name, tmp_str);
-	sprintf(tmp_str, "%06d", (uint32_t)(frame->sensor_time.tv_usec));
+	snprintf(tmp_str, ARRAY_SIZE(tmp_str), "%06d", (uint32_t)(frame->sensor_time.tv_usec));
 	strcat(file_name, tmp_str);
 	if (cur_layer == 0) {
-		sprintf(tmp_str, "_w%d", frame->width);
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_w%d", frame->width);
 		strcat(file_name, tmp_str);
-		sprintf(tmp_str, "_h%d", frame->height);
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_h%d", frame->height);
 		strcat(file_name, tmp_str);
 	} else {
-		sprintf(tmp_str, "_w%d", msg->align_w);
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_w%d", msg->align_w);
 		strcat(file_name, tmp_str);
-		sprintf(tmp_str, "_h%d", msg->align_h);
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_h%d", msg->align_h);
 		strcat(file_name, tmp_str);
 	}
-	sprintf(tmp_str, "_No%d", frame->fid);
+	snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_No%d", frame->fid);
 	strcat(file_name, tmp_str);
 	if (IS_STATIS_PORT(frame->link_from.port_id)) {
 		camdump_node_format_name_get(msg, frame, file_name, file_name1, frame->cam_fmt);
 		return;
 	}
 	if (msg->is_compressed) {
-		sprintf(tmp_str, "_compress");
+		snprintf(tmp_str, ARRAY_SIZE(tmp_str), "_compress");
 		strcat(file_name, tmp_str);
 		camdump_node_compress_set(frame, msg, file_name);
 		return;
@@ -268,7 +268,8 @@ static void camdump_node_frame_size_get(struct camera_frame *frame, struct cam_d
 		msg->size = outpitch * frame->height;
 	}
 
-	pr_debug("dump frame buf_size %d cal_size %d fmt %s\n", frame->buf.size, msg->size, camport_fmt_name_get(frame->cam_fmt));
+	pr_debug("dump frame buf_size %zu cal_size %d fmt %s\n",
+		frame->buf.size, msg->size, camport_fmt_name_get(frame->cam_fmt));
 }
 
 static void camdump_node_frame_file_write(struct camera_frame *frame,
@@ -401,7 +402,7 @@ int cam_dump_node_request_proc(struct cam_dump_node *node, void *param)
 	struct cam_node *cam_node = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -481,7 +482,7 @@ void *cam_dump_node_get(uint32_t node_id, cam_data_cb cb_func, void *priv_data)
 	struct cam_thread_info *thrd = NULL;
 
 	if (!cb_func || !priv_data) {
-		pr_err("fail to get valid ptr %px %px\n", cb_func, priv_data);
+		pr_err("fail to get valid ptr %p %p\n", cb_func, priv_data);
 		return NULL;
 	}
 
@@ -504,7 +505,7 @@ void *cam_dump_node_get(uint32_t node_id, cam_data_cb cb_func, void *priv_data)
 		node->dump_cnt = g_dbg_dumpcount;
 
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "cam_dump_node%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam_dump_node%d", node->node_id);
 	ret = camthread_create(node, thrd, camdump_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create cam dump node%d thread\n", node->node_id);

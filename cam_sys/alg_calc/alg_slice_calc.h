@@ -50,10 +50,10 @@ struct alg_overlap_info {
 };
 
 struct alg_region_info {
-	uint32_t sx;
-	uint32_t ex;
-	uint32_t sy;
-	uint32_t ey;
+	int32_t sx;
+	int32_t ex;
+	int32_t sy;
+	int32_t ey;
 };
 
 struct alg_slice_regions {
@@ -74,14 +74,14 @@ struct alg_fetch_region {
 };
 
 struct alg_fetch_region_context {
-	uint32_t s_row;
-	uint32_t e_row;
-	uint32_t s_col;
-	uint32_t e_col;
-	uint32_t overlap_left;
-	uint32_t overlap_right;
-	uint32_t overlap_up;
-	uint32_t overlap_down;
+	int32_t s_row;
+	int32_t e_row;
+	int32_t s_col;
+	int32_t e_col;
+	int32_t overlap_left;
+	int32_t overlap_right;
+	int32_t overlap_up;
+	int32_t overlap_down;
 };
 
 struct scaler_overlap_t {
@@ -495,6 +495,7 @@ struct alg_dec_offline_overlap {
 	uint32_t slice_rows;
 	uint32_t slice_cols;
 
+	uint32_t slice_num[MAX_PYR_DEC_LAYER_NUM];
 	struct alg_region_info fecth_dec_region[ISP_PYR_DEC_LAYER_NUM][PIPE_MAX_SLICE_NUM];
 	struct alg_overlap_info fecth_dec_overlap[ISP_PYR_DEC_LAYER_NUM][PIPE_MAX_SLICE_NUM];
 	struct alg_region_info store_dec_region[MAX_PYR_DEC_LAYER_NUM][PIPE_MAX_SLICE_NUM];

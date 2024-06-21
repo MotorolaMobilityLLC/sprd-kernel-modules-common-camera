@@ -365,7 +365,7 @@ int CSI_REG_MWR(unsigned int idx, unsigned int reg, unsigned int msk, unsigned i
 		reg_mwr(0x3000000c,  (1<<(12+idx)), (1<<(12+idx)));
 	}*/
 	unsigned int temp = ((val) & (msk)) | (CSI_REG_RD(idx, reg) & (~(msk)));
-	pr_debug("reg_base 0x%x 0x%x\n", reg_base,CSI_BASE(idx)+reg);
+	pr_debug("reg_base 0x%x 0x%lx\n", reg_base,CSI_BASE(idx)+reg);
 	writel_relaxed(temp, (volatile void __iomem *)(CSI_BASE(idx)+reg));
 	return 0;
 }
@@ -378,10 +378,10 @@ int reg_dump_rd(unsigned long reg, int len, char *reg_name)
 
 	reg_base = ioremap(reg, len);
 	if (!reg_base) {
-		pr_info("0x%x: ioremap failed\n", reg);
+		pr_info("0x%lx: ioremap failed\n", reg);
 		return -1;
 	}else
-		pr_info("0x%x: dump reg\n", reg);
+		pr_info("0x%lx: dump reg\n", reg);
 
 	for (addr = 0; addr <= len; addr += 16) {
 		pr_info("%s 0x%lx: 0x%x 0x%x 0x%x 0x%x\n",
@@ -394,6 +394,32 @@ int reg_dump_rd(unsigned long reg, int len, char *reg_name)
 	iounmap(reg_base);
 	return 0;
 }
+
+#ifdef SUPPORT_CRC_CALI
+unsigned int csi_crc_status(void)
+{
+	int idx = 0;
+	unsigned long flag = 0;
+	unsigned long reg_base = 0;
+	unsigned int crc_ret = 0;
+	unsigned int crc_status[CSI_MAX_COUNT] = {0};
+
+	for (idx = 0; idx < CSI_MAX_COUNT; idx++) {
+		spin_lock_irqsave(&csi_dump_lock[idx], flag);
+		reg_base = csi_dump_regbase[idx];
+		if (reg_base == 0) {
+			pr_info("CSI %d not used\n", idx);
+		} else {
+			crc_status[idx] = REG_RD(reg_base + 0x24) & 0x00f0;
+			pr_info("CSI %d crc status 0x%x\n", idx, crc_status[idx]);
+			crc_ret |= crc_status[idx];
+		}
+		spin_unlock_irqrestore(&csi_dump_lock[idx], flag);
+	}
+	return crc_ret;
+}
+#endif
+
 void csi_reg_trace(unsigned int idx)
 {
 	unsigned long addr = 0;
@@ -842,6 +868,7 @@ void csi_phy_power_down(struct csi_dt_node_info *csi_info,
 		ps_pd_s = BIT_6;
 		iso_sw = BIT_1;
 		reg1 = 0xa8;
+		fallthrough;
 	case PHY_2P2_M:
 	case PHY_2P2RO_M:
 		shutdownz = BIT_7;
@@ -1120,9 +1147,9 @@ void csi_phy_init(struct csi_dt_node_info *dt_info, int32_t idx)
 	}
 
 	spin_lock_irqsave(&csi_reset_lock[idx], flag);
-	if(csi_reset[idx] < 0) {
+	if (csi_reset[idx] < 0)
 		csi_reset[idx] = 0;
-	}
+
 	pr_info("csi_reset[%d] %d\n", idx, csi_reset[idx]);
 	if(csi_reset[idx] == 0){
 		csi_ahb_reset(phy, dt_info->controller_id);

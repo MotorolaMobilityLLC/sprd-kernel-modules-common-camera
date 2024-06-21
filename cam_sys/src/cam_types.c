@@ -218,17 +218,18 @@ int dcampath_bin_scaler_get(struct img_size crop, struct img_size dst,
 	int ret = 0;
 
 	if ((crop.w == dst.w) &&
-		(crop.h == dst.h))
-		*scaler_sel = DCAM_SCALER_BYPASS;
-	else if ((dst.w * 2 == crop.w) &&
+		(crop.h == dst.h)) {
+		*scaler_sel = PORT_SCALER_BYPASS;
+		pr_debug("bypass used. src %d %d, dst %d %d\n", crop.w, crop.h, dst.w, dst.h);
+	} else if ((dst.w * 2 == crop.w) &&
 		(dst.h * 2 == crop.h)) {
 		pr_debug("1/2 binning used. src %d %d, dst %d %d\n", crop.w, crop.h, dst.w, dst.h);
-		*scaler_sel = DCAM_SCALER_BINNING;
+		*scaler_sel = PORT_SCALER_BINNING;
 		*bin_ratio = 0;
 	} else if ((dst.w * 4 == crop.w) &&
 		(dst.h * 4 == crop.h)) {
 		pr_debug("1/4 binning used. src %d %d, dst %d %d\n", crop.w, crop.h, dst.w, dst.h);
-		*scaler_sel = DCAM_SCALER_BINNING;
+		*scaler_sel = PORT_SCALER_BINNING;
 		*bin_ratio = 1;
 	} else {
 		*scaler_sel = 0;
@@ -315,6 +316,25 @@ uint32_t dcamonline_pathid_convert_to_portid(uint32_t path_id)
 	}
 
 	return port_id;
+}
+
+uint32_t dcamonline_shutoff_convert_to_raw_type(uint32_t shutoff_type)
+{
+	uint32_t raw_src = MAX_RAW_SRC_SEL;
+
+	switch (shutoff_type) {
+	case SWITCH_ORI_RAW:
+		raw_src = ORI_RAW_SRC_SEL;
+		break;
+	case SWITCH_BPC_RAW:
+		raw_src = BPC_RAW_SRC_SEL;
+		break;
+	default :
+		pr_err("fail to support port id %d\n", shutoff_type);
+		break;
+	}
+
+	return raw_src;
 }
 
 /* now just add for dcam offline pathid portid convert */

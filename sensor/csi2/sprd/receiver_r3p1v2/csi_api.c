@@ -64,6 +64,7 @@ static int csi_pattern_enable = 0;
 #define CSI_CLK_SENSOR			1
 
 static struct csi_dt_node_info *s_csi_dt_info_p[SPRD_SENSOR_ID_MAX];
+static int dts_phy_cfg[SPRD_SENSOR_ID_MAX];
 
 static struct csi_dt_node_info *csi_get_dt_node_data(int sensor_id)
 {
@@ -244,7 +245,7 @@ int csi_api_mipi_phy_cfg_init(struct device_node *phy_node, int sensor_id)
 		pr_err("%s:fail to parse phyid : phyid:%u\n", __func__, phy_id);
 		return -1;
 	}
-
+	dts_phy_cfg[sensor_id] = phy_id;
 	pr_info("sensor_id %d mipi_phy:phy_id:%u\n", sensor_id, phy_id);
 
 	return phy_id;
@@ -427,11 +428,13 @@ int csi_api_open(int bps_per_lane, int phy_id, int lane_num, int sensor_id, int 
 	if (is_cphy){
 		pr_info("orign phy_id: %d\n", phy_id);
 		if (sensor_id == 0)
-			phy_id = 8;
+			phy_id = PHY_CPHY;
 		else if (sensor_id == 1)
-			phy_id = 9;
-		dt_info->phy.phy_id = phy_id;
+			phy_id = PHY_CPHY1;
+	} else {
+		phy_id = dts_phy_cfg[sensor_id];
 	}
+	dt_info->phy.phy_id = phy_id;
 /*	phy_id = (phy_id == 2) ? 4 : phy_id;
 	dt_info->phy.phy_id = phy_id;
 */
@@ -497,6 +500,17 @@ int csi_api_close(uint32_t phy_id, int sensor_id)
 
 	return ret;
 }
+
+#ifdef SUPPORT_CRC_CALI
+int csi_api_crc_status(void)
+{
+	int ret = 0;
+
+	ret = csi_crc_status();
+	ret = ret ? 1 : 0;
+	return ret;
+}
+#endif
 
 void csi_api_reg_trace(void)
 {

@@ -16,10 +16,16 @@
 
 #include "cam_hw.h"
 
+#define PI_32                                   0x3243F6A88UL
 #define ARC_32_COEF                             0x80000000
 
 int cam_scaler_coeff_calc(struct yuv_scaler_info *scaler, uint32_t scale2yuv420);
 int cam_scaler_coeff_calc_ex(struct yuv_scaler_info *scaler);
+int cam_scaler_dcam_rds_coeff_gen(
+		uint16_t src_width, uint16_t src_height,
+		uint16_t dst_width, uint16_t dst_height,
+		uint32_t *coeff_buf);
+int cam_scaler_rds_phase_info_calc(struct dcam_rds_slice_ctrl *gphase);
 unsigned char cam_scaler_isp_scale_coeff_gen_ex(short i_w, short i_h,
 		short o_w, short o_h,
 		unsigned char i_pixfmt,

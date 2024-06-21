@@ -23,6 +23,10 @@
 #define DCAM_MIPI_CAP_ALIGN             4
 /* dcam dec pyramid layer num */
 #define DCAM_PYR_DEC_LAYER_NUM          4
+/* 2-pixel align for RDS output size */
+#define DCAM_RDS_OUT_ALIGN              2
+/* 16-pixel align for debug convenience */
+#define DCAM_OUTPUT_DEBUG_ALIGN         16
 
 #define is_dcam_id(idx)                 ((idx) < DCAM_HW_CONTEXT_MAX)
 #define is_csi_id(idx)                  ((idx) < CSI_ID_MAX)

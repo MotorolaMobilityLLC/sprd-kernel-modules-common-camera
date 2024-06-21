@@ -513,10 +513,12 @@ static int pyrdec_node_afbd_get(uint32_t fmt, void *cfg_out, struct cam_frame *f
 		fbd_yuv->slice_start_pxl_xpt / ISP_FBD_TILE_WIDTH) * 16;
 	fbd_yuv->data_bits = cal_fbc.data_bits;
 
-	pr_debug("iova:%x, fetch_fbd: %u 0x%x 0x%x, 0x%x, size %u %u, channel_id:%d, tile_col:%d\n",
-		 frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP], frame->common.fid, fbd_yuv->hw_addr.addr0,
-		 fbd_yuv->hw_addr.addr1, fbd_yuv->hw_addr.addr2,
-		frame->common.width, frame->common.height, frame->common.channel_id, fbd_yuv->tile_num_pitch);
+	pr_debug("iova:%lx, fetch_fbd: %u 0x%x 0x%x, 0x%x, size %u %u, channel_id:%d, tile_col:%d\n",
+		frame->common.buf.iova[CAM_BUF_IOMMUDEV_ISP],
+		frame->common.fid, fbd_yuv->hw_addr.addr0,
+		fbd_yuv->hw_addr.addr1, fbd_yuv->hw_addr.addr2,
+		frame->common.width, frame->common.height,
+		frame->common.channel_id, fbd_yuv->tile_num_pitch);
 
 	return 0;
 }
@@ -637,10 +639,9 @@ static int pyrdec_node_calc_base_info(struct pyr_dec_node *node, struct cam_fram
 static int pyrdec_node_calc_overlap_info(struct pyr_dec_node *node)
 {
 	int ret = 0, i = 0, j = 0;
-	uint32_t slice_num, slice_w, slice_h;
+	uint32_t slice_num, slice_w;
 	uint32_t slice_max_w, max_w;
-	uint32_t linebuf_len, slice_rows, slice_cols;
-	uint32_t img_w, img_h, slice_w_org, slice_h_org;
+	uint32_t linebuf_len;
 	struct alg_dec_offline_overlap *dec_ovlap = NULL;
 	struct pyr_dec_overlap_info *cur_ovlap = NULL;
 	uint32_t dec_slice_num[MAX_PYR_DEC_LAYER_NUM] = {0};
@@ -685,17 +686,7 @@ static int pyrdec_node_calc_overlap_info(struct pyr_dec_node *node)
 	alg_slice_calc_dec_offline_overlap(dec_ovlap);
 
 	for (i = 0; i < dec_ovlap->layerNum; i++, cur_ovlap++) {
-		img_w = node->dec_layer_size[0].w >> i;
-		img_h = node->dec_layer_size[0].h >> i;
-		slice_w_org = dec_ovlap->slice_w >> i;
-		slice_h_org = dec_ovlap->slice_h >> i;
-		slice_w = ((img_w << i) * slice_w_org + node->src.w - 1) / node->src.w;
-		slice_h = ((img_h << i) * slice_h_org + node->src.h - 1) / node->src.h;
-		slice_cols = (img_w + slice_w - 1) / slice_w;
-		if(img_w <= linebuf_len)
-			slice_cols = 1;
-		slice_rows = (img_h + slice_h - 1) / slice_h;
-		cur_ovlap->slice_num = slice_cols * slice_rows;
+		cur_ovlap->slice_num = dec_ovlap->slice_num[i];
 		dec_slice_num[i] = cur_ovlap->slice_num;
 		PYR_DEC_DEBUG("layer %d num %d\n", i, cur_ovlap->slice_num);
 		if (i < node->layer_num) {
@@ -887,7 +878,7 @@ static int pyrdec_node_ts_cal(struct pyr_dec_node *node, struct pyrdec_pipe_dev 
 	if ((sec * USEC_PER_SEC + usec) > DEC_NODE_TIME)
 		pr_warn("Warning: pyrdec node process too long. consume_time %d.%06d\n", sec, usec);
 
-	PERFORMANCE_DEBUG("pyrdec_node: cur_time %d.%06d, consume_time %d.%06d\n",
+	PERFORMANCE_DEBUG("pyrdec_node: cur_time %lld.%06ld, consume_time %lld.%06ld\n",
 		node->end_ts.tv_sec, node->end_ts.tv_nsec / NSEC_PER_USEC,
 		consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 
@@ -910,9 +901,9 @@ static int pyrdec_node_hw_ts_cal(struct pyr_dec_node *node)
 	size = node->src.w * node->src.h;
 	time_ratio = div_s64(TIME_SIZE_RATIO * (sec * USEC_PER_SEC + usec), size);
 	if ((sec * USEC_PER_SEC + usec) > DEC_HW_TIME && time_ratio > DEC_HW_TIME_RATIO)
-		pr_warn("Warning: pyrdec hw process too long. consume_time %d.%06d\n", sec, usec);
+		pr_warn("Warning: pyrdec hw process too long. consume_time %lld.%06lld\n", sec, usec);
 
-	PERFORMANCE_DEBUG("pyrdec_hw: cur_time %d.%06d, consume_time %d.%06d\n",
+	PERFORMANCE_DEBUG("pyrdec_hw: cur_time %lld.%06ld, consume_time %lld.%06ld\n",
 		cur_ts.tv_sec, cur_ts.tv_nsec / NSEC_PER_USEC,
 		consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 
@@ -977,7 +968,7 @@ static uint32_t pyrdec_node_dev_unbind(void *node)
 
 	if (pnode == dec_dev->node) {
 		if (atomic_dec_return(&dec_dev->user_cnt) == 0) {
-			pr_debug("pnode dec unbind success node:%x \n", pnode);
+			pr_debug("pnode dec unbind success node:%p\n", pnode);
 			dec_dev->node = NULL;
 			pnode->is_bind = 0;
 		}
@@ -1004,6 +995,7 @@ static int pyrdec_node_irq_proc(void *handle)
 	pyrdec = (struct pyrdec_pipe_dev *)handle;
 	node = (struct pyr_dec_node *)pyrdec->pyrdec_node[pyrdec->cur_node_idx][pyrdec->cur_node_id];
 
+	pr_debug("node%d dec done\n", node->node_id);
 	pyrdec_node_hw_ts_cal(node);
 	pyrdec->in_irq_handler = 1;
 	pyrdec_node_dev_unbind(node);
@@ -1052,6 +1044,8 @@ static int pyrdec_node_irq_proc(void *handle)
 			out_frame->common.link_from.node_type = CAM_NODE_TYPE_PYR_DEC;
 			out_frame->common.link_from.node_id = node->node_id;
 			out_frame->common.link_from.port_id = PORT_DEC_OUT;
+
+			pr_debug("dec irq proc done\n");
 			if (node->data_cb_func)
 				node->data_cb_func(CAM_CB_ISP_RET_PYR_DEC_BUF, out_frame, node->data_cb_handle);
 			else
@@ -1061,7 +1055,7 @@ static int pyrdec_node_irq_proc(void *handle)
 			pr_err("fail to get out frame\n");
 		}
 	}else
-		pr_err("fail to get src frame 0x%x\n", pframe);
+		pr_err("fail to get src frame 0x%px\n", pframe);
 
 	pyrdec->in_irq_handler = 0;
 
@@ -1100,7 +1094,7 @@ static int pyrdec_node_start_proc(void *handle)
 	}
 
 	os_adapt_time_get_ts(&node->start_ts);
-	PERFORMANCE_DEBUG("node_start_time %d.%06d", node->start_ts.tv_sec, node->start_ts.tv_nsec / NSEC_PER_USEC);
+	PERFORMANCE_DEBUG("node_start_time %lld.%06ld", node->start_ts.tv_sec, node->start_ts.tv_nsec / NSEC_PER_USEC);
 
 	pframe = cam_buf_manager_buf_dequeue(&node->fetch_unprocess_pool, NULL, node->buf_manager_handle);
 	if (pframe == NULL) {
@@ -1296,7 +1290,7 @@ static int pyrdec_node_proc_init(void *handle)
 	thrd->data_cb_func = node->data_cb_func;
 	thrd->data_cb_handle = node->data_cb_handle;
 	thrd->error_type = CAM_CB_ISP_DEV_ERR;
-	sprintf(thrd->thread_name, "pyrdec%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "pyrdec%d", node->node_id);
 	ret = camthread_create(node, thrd, pyrdec_node_start_proc);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create offline thread for pyr dec\n");
@@ -1324,7 +1318,7 @@ int pyr_dec_node_request_proc(struct pyr_dec_node *node, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -1338,11 +1332,12 @@ int pyr_dec_node_request_proc(struct pyr_dec_node *node, void *param)
 	}
 	/*TBD: yuv sensor temp close pyr*/
 	cam_node = (struct cam_node *)node->data_cb_handle;
-	if ((pframe->common.width >= DCAM_64M_WIDTH) || !layer_num || node->is_yuvsensor == CAM_ENABLE ||
+	if (!layer_num || node->is_yuvsensor == CAM_ENABLE ||
 		!node->hw->ip_isp->isphw_abt->pyr_dec_support) {
 		pframe->common.pyr_status = CAM_DISABLE;
 		pframe->common.link_to.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-		pframe->common.link_to.node_id = cam_node->node_graph->outport[PORT_DEC_OUT].link.node_id;
+		pframe->common.link_to.node_id =
+			cam_node->node_graph->outport[PORT_DEC_OUT].link.node_id;
 		if (node->data_cb_func)
 			node->data_cb_func(CAM_CB_ISP_RET_PYR_DEC_BUF, pframe, node->data_cb_handle);
 		return 0;
@@ -1382,7 +1377,7 @@ int pyr_dec_node_blk_param_set(void *handle, void *param)
 	struct isp_pipe_dev *dev = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1429,7 +1424,7 @@ int pyr_dec_node_ctxid_cfg(void *handle, void *param)
 	struct pyr_dec_node *node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1446,7 +1441,7 @@ int pyr_dec_node_base_cfg(void *handle, void *param)
 	struct pyr_dec_node *node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1478,7 +1473,7 @@ int pyr_dec_node_param_buf_cfg(void *handle, void *param)
 	struct isp_pipeline_param_n6pro *blkpm_ptr = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1491,17 +1486,22 @@ int pyr_dec_node_param_buf_cfg(void *handle, void *param)
 			decblk_frame = CAM_QUEUE_DEQUEUE(&node->param_buf_queue, struct cam_frame, list);
 			mutex_unlock(&node->blkpm_q_lock);
 			if (decblk_frame)
-				pr_debug("pyr dec node deq param fid %d\n", decblk_frame->dec_blk.fid);
+				pr_debug("pyr dec node %d deq param fid %d\n", node->node_id, decblk_frame->dec_blk.fid);
 		}
 
 		if (decblk_frame) {
 			decblk_frame->dec_blk.fid = param_status->frame_id;
 			if (decblk_frame->dec_blk.decblk_pm) {
 				if (param_status->blkpm_ptr) {
-					blkpm_ptr = (struct isp_pipeline_param_n6pro *)param_status->blkpm_ptr;
-					memcpy(&decblk_frame->dec_blk.decblk_pm->dct_info, &blkpm_ptr->dct_param, sizeof(struct isp_dev_dct_info));
+					blkpm_ptr =
+						(struct isp_pipeline_param_n6pro *)
+							param_status->blkpm_ptr;
+					memcpy(&decblk_frame->dec_blk.decblk_pm->dct_info,
+						&blkpm_ptr->dct_param,
+						sizeof(struct isp_dev_dct_info));
 				} else
-					memcpy(decblk_frame->dec_blk.decblk_pm, &node->decblk_param, sizeof(struct dcam_isp_k_block));
+					memcpy(decblk_frame->dec_blk.decblk_pm,
+					&node->decblk_param, sizeof(struct dcam_isp_k_block));
 				ret = CAM_QUEUE_ENQUEUE(&node->param_buf_queue, &decblk_frame->list);
 				if (ret) {
 					pr_err("fail to enquene dec param_buf_queue:state:%d, cnt:%d\n", node->param_buf_queue.state, node->param_buf_queue.cnt);
@@ -1525,7 +1525,7 @@ int pyr_dec_node_postproc_param_cfg(void *handle, void *param)
 	struct cam_postproc_param *postproc_param = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid param %px %px\n", handle, param);
+		pr_err("fail to get valid param %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1537,7 +1537,8 @@ int pyr_dec_node_postproc_param_cfg(void *handle, void *param)
 		/* Temp get param from mw by do offset on base addr, need to discuss
 			param & image buf share set way in offline proc scene. */
 		blkpm_addr = blkpm_addr + sizeof(struct isp_dev_post_cnr_h_info) +
-					sizeof(struct isp_dev_ynr_info_v3) + sizeof(struct isp_dev_cnr_h_info);
+					sizeof(struct isp_dev_ynr_info_v3) +
+					sizeof(struct isp_dev_cnr_h_info);
 		ret = copy_from_user((void *)&decblk_frame->dec_blk.decblk_pm->dct_info,
 			(void __user *)blkpm_addr, sizeof(struct isp_dev_dct_info));
 		if (ret)
@@ -1625,7 +1626,7 @@ void *pyr_dec_node_get(uint32_t node_id, struct pyr_dec_node_desc *param)
 		return NULL;
 	}
 
-	pr_info("node id %d node_dev %px\n", node_id, *param->node_dev);
+	pr_info("node id %d node_dev %p\n", node_id, *param->node_dev);
 	if (*param->node_dev == NULL) {
 		node = cam_buf_kernel_sys_vzalloc(sizeof(struct pyr_dec_node));
 		if (!node) {

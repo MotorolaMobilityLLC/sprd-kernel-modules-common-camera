@@ -1019,6 +1019,20 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 			DCAM_REG_MWR(idx, DCAM_CAM_BIN_CFG, BIT_1, 0 << 1);
 		}
 
+		if (sizearg->scaler_sel == PORT_SCALER_RAW_DOWNSISER) {
+			uint32_t cnt = 0;
+			uint32_t *ptr = (uint32_t *)sizearg->rds_coeff_buf;
+			unsigned long addr = RDS_COEF_TABLE_START;
+
+			for (cnt = 0; cnt < sizearg->rds_coeff_size;
+				cnt += 4, addr += 4)
+				DCAM_REG_WR(idx, addr, *ptr++);
+
+			reg_val = ((sizearg->out_size.h & 0xfff) << 16) |
+						(sizearg->out_size.w & 0x1fff);
+			DCAM_REG_WR(idx, DCAM_RDS_DES_SIZE, reg_val);
+		}
+
 		/* 3dnr reset when zoom */
 		if (sizearg->size_x == 0 || sizearg->size_y == 0)
 			break;
@@ -1121,11 +1135,7 @@ static int dcamhw_blocks_setstatis(void *handle, void *arg)
 	if (p->idx == DCAM_HW_CONTEXT_MAX)
 		return 0;
 
-	p->aem.update = 0xff;
-	dcam_k_aem_bypass(p);
-	dcam_k_aem_mode(p);
-	dcam_k_aem_skip_num(p);
-	dcam_k_aem_rgb_thr(p);
+	dcam_k_aem_block(p);
 	dcam_k_aem_win(p);
 
 	dcam_k_afm_block(p);
@@ -1254,7 +1264,7 @@ static int dcamhw_block_param_config(void *handle, void *arg)
 	struct isp_pipeline_param_l3 *blkpm_ptr = NULL;
 
 	if (!handle || !arg) {
-		pr_err("fail to get input arg :%px, %px.\n", handle, arg);
+		pr_err("fail to get input arg :%p, %p.\n", handle, arg);
 		return -EFAULT;
 	}
 
@@ -1262,25 +1272,31 @@ static int dcamhw_block_param_config(void *handle, void *arg)
 	blkpm_ptr = (struct isp_pipeline_param_l3 *)handle;
 
 	if (blkpm_ptr->lsc_param.update_flag) {
-		memcpy(&pm_ctx->lsc.lens_info, &blkpm_ptr->lsc_param, sizeof(struct dcam_dev_lsc_info));
+		memcpy(&pm_ctx->lsc.lens_info, &blkpm_ptr->lsc_param,
+			sizeof(struct dcam_dev_lsc_info));
 		ret = dcam_k_lsc_block(pm_ctx);
 		if (ret)
 			pm_ctx->lsc.lens_info.bypass = 1;
 	}
 	if (blkpm_ptr->awbc_param.update_flag) {
-		memcpy(&pm_ctx->awbc.awbc_info, &blkpm_ptr->awbc_param, sizeof(struct dcam_dev_awbc_info));
+		memcpy(&pm_ctx->awbc.awbc_info, &blkpm_ptr->awbc_param,
+			sizeof(struct dcam_dev_awbc_info));
 	}
 	if (blkpm_ptr->blc_param.update_flag) {
-		memcpy(&pm_ctx->blc.blc_info, &blkpm_ptr->blc_param, sizeof(struct dcam_dev_blc_info));
+		memcpy(&pm_ctx->blc.blc_info, &blkpm_ptr->blc_param,
+			sizeof(struct dcam_dev_blc_info));
 	}
 	if (blkpm_ptr->bpc_param.update_flag) {
-		memcpy(&pm_ctx->bpc.bpc_param.bpc_info_l3, &blkpm_ptr->bpc_param, sizeof(struct dcam_dev_bpc_info_l3));
+		memcpy(&pm_ctx->bpc.bpc_param.bpc_info_l3, &blkpm_ptr->bpc_param,
+			sizeof(struct dcam_dev_bpc_info_l3));
 	}
 	if (blkpm_ptr->gain_param.update_flag) {
-		memcpy(&pm_ctx->rgb.gain_info, &blkpm_ptr->gain_param, sizeof(struct dcam_dev_rgb_gain_info));
+		memcpy(&pm_ctx->rgb.gain_info, &blkpm_ptr->gain_param,
+			sizeof(struct dcam_dev_rgb_gain_info));
 	}
 	if (blkpm_ptr->dither_param.update_flag) {
-		memcpy(&pm_ctx->rgb.rgb_dither, &blkpm_ptr->dither_param, sizeof(struct dcam_dev_rgb_dither_info));
+		memcpy(&pm_ctx->rgb.rgb_dither, &blkpm_ptr->dither_param,
+			sizeof(struct dcam_dev_rgb_dither_info));
 	}
 
 	return 0;

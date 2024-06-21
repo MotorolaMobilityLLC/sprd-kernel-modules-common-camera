@@ -18,15 +18,23 @@
 #include <linux/mutex.h>
 #include <linux/of.h>
 #include <linux/slab.h>
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
-
+#endif
 #include "cam_queue.h"
 
 #ifdef pr_fmt
 #undef pr_fmt
 #endif
 #define pr_fmt(fmt) "CAM_BUF: %d %d %s : " fmt, current->pid, __LINE__, __func__
+
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+MODULE_IMPORT_NS(DMA_BUF);
+#endif
 
 static struct cam_mem_dbg_info s_mem_dbg;
 struct cam_mem_dbg_info *g_mem_dbg = &s_mem_dbg;
@@ -60,16 +68,6 @@ static struct iommudev_info *cambuf_iommudev_get(enum cam_buf_iommudev_type type
 	}
 
 	return NULL;
-}
-
-struct dma_buf * cambuf_adapt_ion_alloc(size_t len, unsigned int heap_id_mask,
-					unsigned int flags)
-{
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
-	return ion_alloc(len, heap_id_mask, flags);
-#else
-	return ion_new_alloc(len, heap_id_mask, flags);
-#endif
 }
 
 static void cambuf_adapt_ion_free(struct dma_buf *dmabuf)
@@ -110,6 +108,19 @@ static int cambuf_adapt_buffer_alloc(struct camera_buf *buf_info,
 	}
 	buf_info->dmabuf_p = dma_heap_buffer_alloc(dmaheap, size, O_RDWR | O_CLOEXEC, 0);
 	return ret;
+#elif (KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE)
+	int ret = 0;
+	int heap_type = 0;
+
+	if (buf_info->buf_sec)
+		heap_type = ION_HEAP_ID_MASK_CAM;
+	else
+		heap_type = iommu_enable ?
+				ION_HEAP_ID_MASK_SYSTEM :
+				ION_HEAP_ID_MASK_MM;
+
+	buf_info->dmabuf_p = ion_alloc(size, heap_type, flag);
+	return ret;
 #else
 	int ret = 0;
 	int heap_type = 0;
@@ -121,7 +132,7 @@ static int cambuf_adapt_buffer_alloc(struct camera_buf *buf_info,
 				ION_HEAP_ID_MASK_SYSTEM :
 				ION_HEAP_ID_MASK_MM;
 
-	buf_info->dmabuf_p = cambuf_adapt_ion_alloc(size, heap_type, flag);
+	buf_info->dmabuf_p = ion_new_alloc(size, heap_type, flag);
 	return ret;
 #endif
 }
@@ -218,9 +229,12 @@ int cam_buf_mdbg_check(void)
 	val[7] = atomic_read(&g_mem_dbg->mem_vzalloc_cnt);
 	val[8] = atomic_read(&g_mem_dbg->ion_alloc_size);
 
-	pr_info("mdbg info: k_alloc_cnt: %d, k_map_cnt: %d, u_ion_cnt: %d, frm_cnt: %d, isp_map_cnt: %d, "
-			"dcam_map_cnt: %d, kzalloc_cnt: %d, vzalloc_cnt: %d, k_alloc_size: %d, Bytes\n",
-			val[0], val[1], val[2], val[3], val[4], val[5], val[6], val[7], val[8]);
+	pr_info("mdbg info1: k_alloc: %d, k_map: %d, u_ion: %d, frm: %d, isp_map: %d\n",
+		val[0], val[1], val[2], val[3], val[4]);
+
+	pr_info("mdbg info2: dcam_map: %d, kzalloc: %d, vzalloc: %d, k_alloc_size: %d\n",
+		val[5], val[6], val[7], val[8]);
+
 	return 0;
 }
 
@@ -235,7 +249,7 @@ int cam_buf_alloc(struct camera_buf *buf_info, size_t size, unsigned int iommu_e
 	}
 
 	if (iommu_enable & CAM_BUF_CAHCED)
-		flag = ION_FLAG_CACHED;
+		flag = 1;
 	iommu_enable &= ~CAM_BUF_CAHCED;
 
 #ifdef TEST_ON_HAPS
@@ -333,7 +347,7 @@ int cam_buf_kmap(struct camera_buf *buf_info)
 	}
 
 	if ((buf_info->size <= 0) || (buf_info->dmabuf_p == NULL)) {
-		pr_err("fail to kmap, size %d, dmabuf %p\n", buf_info->size, buf_info->dmabuf_p);
+		pr_err("fail to kmap, size %zu, dmabuf %p\n", buf_info->size, buf_info->dmabuf_p);
 		return -EFAULT;
 	}
 
@@ -371,7 +385,7 @@ int cam_buf_kunmap(struct camera_buf *buf_info)
 	}
 
 	if ((buf_info->size <= 0) || (buf_info->dmabuf_p == NULL)) {
-		pr_err("fail to kunmap, size %d, dmabuf %p\n", buf_info->size, buf_info->dmabuf_p);
+		pr_err("fail to kunmap, size %zu, dmabuf %p\n", buf_info->size, buf_info->dmabuf_p);
 		return -EFAULT;
 	}
 
@@ -452,13 +466,14 @@ int cam_buf_ionbuf_get(struct camera_buf *buf_info)
 			}
 			buf_info->attachment[type] = dma_buf_attach(buf_info->dmabuf_p, dev_info->dev);
 			if (IS_ERR_OR_NULL(buf_info->attachment[type])) {
-				pr_err("fail to attach dmabuf %px\n", (void *)buf_info->dmabuf_p);
+				pr_err("fail to attach dmabuf %p\n", (void *)buf_info->dmabuf_p);
 				ret = -EINVAL;
 				goto failed;
 			}
 			buf_info->table[type] = dma_buf_map_attachment(buf_info->attachment[type], DMA_BIDIRECTIONAL);
 			if (IS_ERR_OR_NULL(buf_info->table[type])) {
-				pr_err("fail to map attachment %px\n", (void *)buf_info->attachment[type]);
+				pr_err("fail to map attachment %p\n",
+					(void *)buf_info->attachment[type]);
 				ret = -EINVAL;
 				goto map_attachment_failed;
 			}
@@ -543,13 +558,20 @@ int cam_buf_iommu_map(struct camera_buf *buf_info, enum cam_buf_iommudev_type ty
 
 	pr_debug("enter.\n");
 
-	if (dev_info->iommu_en && !buf_info->buf_sec) {
+	if (dev_info->iommu_en && (!buf_info->buf_sec || (buf_info->buf_sec && buf_info->reserved_iommu_map_support))) {
 		memset(&iommu_data, 0, sizeof(struct sprd_iommu_map_data));
 		iommu_data.buf = buf_info->ionbuf;
 		iommu_data.iova_size = buf_info->size;
 		iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 		pr_debug("start map buf: %p, size: %d iommu type:%d space type:%d\n", buf_info->ionbuf, (int)iommu_data.iova_size, type, buf_info->type);
-		ret = sprd_iommu_map(dev_info->dev, &iommu_data);
+
+		if (buf_info->buf_sec && buf_info->reserved_iommu_map_support)
+			ret = sprd_iommu_map_v2(dev_info->dev, &iommu_data, SPRD_IOMMU_BUFTYPE_CARVEOUT);
+		else
+			ret = sprd_iommu_map(dev_info->dev, &iommu_data);
 		if (ret) {
 			pr_err("fail to get iommu kaddr\n");
 			ret = -EFAULT;
@@ -558,9 +580,11 @@ int cam_buf_iommu_map(struct camera_buf *buf_info, enum cam_buf_iommudev_type ty
 
 		buf_info->iova[type] = iommu_data.iova_addr;
 		buf_info->iova[type] += buf_info->offset[0];
-		pr_debug("buf_info %p, mfd %d, dmap %px, addr_k %px, iova: 0x%08x, off 0x%lx, size 0x%x\n",
+
+		pr_debug("buf_info %p, mfd 0x%x, dmap %px, addr_k %px, iova: 0x%08x, off 0x%lx, size 0x%x\n",
 			buf_info, buf_info->mfd, (void *)buf_info->dmabuf_p, (void *)buf_info->addr_k,
-			(uint32_t)buf_info->iova[type], (uint32_t)buf_info->offset[0], (uint32_t)buf_info->size);
+			(uint32_t)buf_info->iova[type], (uint32_t)buf_info->offset[0],
+			(uint32_t)buf_info->size);
 
 		if (g_mem_dbg)
 			atomic_inc(&g_mem_dbg->iommu_map_cnt[type]);
@@ -572,7 +596,7 @@ int cam_buf_iommu_map(struct camera_buf *buf_info, enum cam_buf_iommudev_type ty
 			goto failed;
 		}
 		buf_info->iova[type] += buf_info->offset[0];
-		pr_debug("mfd %d, kaddr %p, iova: 0x%08x, off 0x%lx, size 0x%x\n",
+		pr_debug("mfd %d, kaddr %p, iova: 0x%08x, off 0x%x, size 0x%x\n",
 				buf_info->mfd, (void *)buf_info->addr_k,(uint32_t)buf_info->iova[type],
 				(uint32_t)buf_info->offset[0], (uint32_t)buf_info->size);
 	}
@@ -627,18 +651,20 @@ int cam_buf_iommu_unmap(struct camera_buf *buf_info, enum cam_buf_iommudev_type 
 	}
 
 	if (buf_info->size <= 0 || buf_info->iova[type] == 0) {
-		pr_err("fail to unmap, size %d, iova 0x%08x\n", buf_info->size, (uint32_t)buf_info->iova[type]);
+		pr_err("fail to unmap, size %zu, iova 0x%08x\n", buf_info->size, (uint32_t)buf_info->iova[type]);
 		return -EFAULT;
 	}
 
-	if (dev_info->iommu_en && !buf_info->buf_sec) {
+	if (dev_info->iommu_en && (!buf_info->buf_sec || (buf_info->buf_sec && buf_info->reserved_iommu_map_support))) {
 		unmap_data.iova_addr = buf_info->iova[type] - buf_info->offset[0];
 		unmap_data.iova_size = buf_info->size;
 		unmap_data.ch_type = SPRD_IOMMU_FM_CH_RW;
 		unmap_data.table = NULL;
 		unmap_data.buf = NULL;
-		pr_debug("upmap buf %p addr: %lx, iova 0x%lx, iommu type:%d, size 0x%lx\n",
-			buf_info->ionbuf, unmap_data.iova_addr, buf_info->iova[type], type, buf_info->size);
+
+		pr_debug("upmap buf %p, mfd 0x%x, addr: %lx, iova 0x%lx, iommu type:%d, size 0x%lx\n",
+			buf_info->ionbuf, buf_info->mfd, unmap_data.iova_addr,
+			buf_info->iova[type], type, buf_info->size);
 		ret = sprd_iommu_unmap(dev_info->dev, &unmap_data);
 		if (ret) {
 			pr_err("fail to free iommu\n");
@@ -706,7 +732,7 @@ int cam_buf_iommu_single_page_map(struct camera_buf *buf_info, enum cam_buf_iomm
 			ret = -EFAULT;
 			goto failed;
 		}
-		pr_debug("mfd %d, kaddr %p, iova: 0x%08x, off 0x%lx, size 0x%x\n",
+		pr_debug("mfd %d, kaddr %p, iova: 0x%08x, off 0x%x, size 0x%x\n",
 				buf_info->mfd, (void *)buf_info->addr_k,(uint32_t)buf_info->iova[type],
 				(uint32_t)buf_info->offset[0], (uint32_t)buf_info->size);
 	}
@@ -826,9 +852,9 @@ void *cam_buf_kernel_sys_kzalloc(unsigned long size, gfp_t flags)
 	mem = kzalloc(size, flags);
 	if (mem && g_mem_dbg) {
 		atomic_inc(&g_mem_dbg->mem_kzalloc_cnt);
-		pr_debug("kzalloc done: %p, mem_count %d\n", mem, g_mem_dbg->mem_kzalloc_cnt);
+		pr_debug("kzalloc done: %p, mem_count %d\n", mem, atomic_read(&g_mem_dbg->mem_kzalloc_cnt));
 	} else
-		pr_err("fail to kzalloc memory\n");
+		pr_err("fail to kzalloc %ld memory\n", size);
 	return mem;
 }
 
@@ -837,7 +863,7 @@ void cam_buf_kernel_sys_kfree(const void *mem)
 	kfree(mem);
 	if (g_mem_dbg)
 		atomic_dec(&g_mem_dbg->mem_kzalloc_cnt);
-	pr_debug("kfree done. mem_count %d mem %p\n", g_mem_dbg->mem_kzalloc_cnt, mem);
+	pr_debug("kfree done. mem_count %d mem %p\n", atomic_read(&g_mem_dbg->mem_kzalloc_cnt), mem);
 }
 
 void *cam_buf_kernel_sys_vzalloc(unsigned long size)
@@ -847,9 +873,9 @@ void *cam_buf_kernel_sys_vzalloc(unsigned long size)
 	mem = vzalloc(size);
 	if (mem && g_mem_dbg) {
 		atomic_inc(&g_mem_dbg->mem_vzalloc_cnt);
-		pr_debug("vzalloc done: %p, mem_count %d\n", mem, g_mem_dbg->mem_vzalloc_cnt);
+		pr_debug("vzalloc done: %p, mem_count %d\n", mem, atomic_read(&g_mem_dbg->mem_vzalloc_cnt));
 	} else
-		pr_err("fail to vzalloc memory\n");
+		pr_err("fail to vzalloc %ld memory\n", size);
 	return mem;
 }
 
@@ -858,5 +884,5 @@ void cam_buf_kernel_sys_vfree(const void *mem)
 	vfree(mem);
 	if (g_mem_dbg)
 		atomic_dec(&g_mem_dbg->mem_vzalloc_cnt);
-	pr_debug("vfree done. mem_count %d mem %p\n", g_mem_dbg->mem_vzalloc_cnt, mem);
+	pr_debug("vfree done. mem_count %d mem %p\n", atomic_read(&g_mem_dbg->mem_vzalloc_cnt), mem);
 }

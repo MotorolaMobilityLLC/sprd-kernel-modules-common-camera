@@ -484,7 +484,7 @@ static int ispslice_slice_num_check(struct slice_cfg_input *in_ptr,
 {
 	uint32_t num = 0, new_slice_w = 0, max_slice_out_w = 0, slice_align_w = 0;
 
-	if (in_ptr->calc_dyn_ov.verison == ALG_ISP_OVERLAP_VER_2 &&
+	if (in_ptr->calc_dyn_ov.version == ALG_ISP_OVERLAP_VER_2 &&
 		scaler_ratio > 1 && (input_w == LTM_MIN_TILE_WIDTH * 8) && slice_num > 2) {
 		slice_align_w = ALIGN_UP(slice_w, 16);
 		max_slice_out_w = slice_align_w * scaler_ratio;
@@ -541,7 +541,8 @@ static void ispslice_slice_size_info_get(
 		output = in_ptr->frame_out_size[j];
 		if (output && (output->w > max_w)) {
 			max_w = output->w;
-			scaler_ratio = in_ptr->frame_scaler[j]->scaler_factor_out / in_ptr->frame_scaler[j]->scaler_factor_in;
+			scaler_ratio = in_ptr->frame_scaler[j]->scaler_factor_out /
+				in_ptr->frame_scaler[j]->scaler_factor_in;
 			pr_debug("scaler ratio %d\n", scaler_ratio);
 		}
 	}
@@ -563,7 +564,8 @@ static void ispslice_slice_size_info_get(
 	*h = input->h / SLICE_H_NUM_MAX;
 
 	slice_tmp_w = (*w + RAW_OVERLAP_RIGHT) * max_w / input->w;
-	if (in_ptr->calc_dyn_ov.verison == ALG_ISP_DYN_OVERLAP_NONE && slice_tmp_w > linebuf_len) {
+	if (in_ptr->calc_dyn_ov.version == ALG_ISP_DYN_OVERLAP_NONE &&
+		slice_tmp_w > linebuf_len) {
 		slice_num = slice_num + 1;
 		*w = (input->w + slice_num - 1) / slice_num;
 		pr_debug("slice_num %d, slice_w %d\n", slice_num, *w);
@@ -622,7 +624,7 @@ static int ispslice_slice_base_info_cfg_ex(struct slice_cfg_input *in_ptr,
 	frame_fbd_yuv = in_ptr->frame_fbd_yuv;
 	ispslice_slice_size_info_get(in_ptr, &slice_width, &slice_height);
 	if (slice_width == 0 || slice_height == 0) {
-		pr_err("fail to get slice info w %d, h%\n", slice_width, slice_height);
+		pr_err("fail to get slice info w %d, h%d\n", slice_width, slice_height);
 		return -EINVAL;
 	}
 
@@ -916,7 +918,6 @@ static int ispslice_slice_nr_info_cfg(
 		cur_slc->slice_nlm.center_x_relative = in_ptr->nlm_center_x - start_col;
 		cur_slc->slice_nlm.center_y_relative = in_ptr->nlm_center_y - start_row;
 
-		/* IMBLANCE */
 		cur_slc->slice_imblance.global_x_start = start_col;
 		cur_slc->slice_imblance.global_y_start = start_row;
 
@@ -1101,66 +1102,111 @@ static int ispslice_slice_scaler_info_cfg_ex(
 					end_row = cur_slc->slice_pos.end_row;
 					cur_slc->slice_scaler[j].trim0_start_x = 0;
 					cur_slc->slice_scaler[j].trim0_start_y = 0;
-					cur_slc->slice_scaler[j].trim0_size_x = end_col - start_col + 1;
-					cur_slc->slice_scaler[j].trim0_size_y = end_row - start_row + 1;
+					cur_slc->slice_scaler[j].trim0_size_x =
+						end_col - start_col + 1;
+					cur_slc->slice_scaler[j].trim0_size_y =
+						end_row - start_row + 1;
 					if (cur_slc->x == 0) {
-						cur_slc->slice_scaler[j].trim0_start_x = frm_trim0->start_x;
-						cur_slc->slice_scaler[j].trim0_size_x = end_col - frm_trim0->start_x + 1;
+						cur_slc->slice_scaler[j].trim0_start_x =
+							frm_trim0->start_x;
+						cur_slc->slice_scaler[j].trim0_size_x =
+							end_col - frm_trim0->start_x + 1;
 						start_col += frm_trim0->start_x;
 					}
 					if (cur_slc->y == 0) {
-						cur_slc->slice_scaler[j].trim0_start_y = frm_trim0->start_y;
-						cur_slc->slice_scaler[j].trim0_size_y = end_row + 1 - frm_trim0->start_y;
+						cur_slc->slice_scaler[j].trim0_start_y =
+							frm_trim0->start_y;
+						cur_slc->slice_scaler[j].trim0_size_y =
+							end_row + 1 - frm_trim0->start_y;
 						start_row += frm_trim0->start_y;
 					}
 					if (cur_slc->x == (slice_ctx->slice_col_num - 1))
-						cur_slc->slice_scaler[j].trim0_size_x = frm_trim0->start_x + frm_trim0->size_x - start_col;
+						cur_slc->slice_scaler[j].trim0_size_x =
+						frm_trim0->start_x + frm_trim0->size_x - start_col;
 					if (cur_slc->y == (slice_ctx->slice_row_num - 1))
-						cur_slc->slice_scaler[j].trim0_size_y = frm_trim0->start_y + frm_trim0->size_y - start_row;
+						cur_slc->slice_scaler[j].trim0_size_y =
+						frm_trim0->start_y + frm_trim0->size_y - start_row;
 					cur_slc->slice_scaler[j].trim1_start_x = 0;
 					cur_slc->slice_scaler[j].trim1_start_y = 0;
-					cur_slc->slice_scaler[j].trim1_size_x = cur_slc->slice_scaler[j].trim0_size_x;
-					cur_slc->slice_scaler[j].trim1_size_y = cur_slc->slice_scaler[j].trim0_size_y;
-					cur_slc->slice_scaler[j].src_size_x = end_col - start_col + 1;
-					cur_slc->slice_scaler[j].src_size_y = end_row - start_row + 1;
-					cur_slc->slice_scaler[j].dst_size_x = cur_slc->slice_scaler[j].trim0_size_x;
-					cur_slc->slice_scaler[j].dst_size_y = cur_slc->slice_scaler[j].trim0_size_y;
-					pr_debug("start %d %d end %d %d, frm trim0 %d %d %d %d\n", start_col, start_row,
-						end_col, end_row, frm_trim0->start_x, frm_trim0->start_y, frm_trim0->size_x,
+					cur_slc->slice_scaler[j].trim1_size_x =
+						cur_slc->slice_scaler[j].trim0_size_x;
+					cur_slc->slice_scaler[j].trim1_size_y =
+						cur_slc->slice_scaler[j].trim0_size_y;
+					cur_slc->slice_scaler[j].src_size_x =
+						end_col - start_col + 1;
+					cur_slc->slice_scaler[j].src_size_y =
+						end_row - start_row + 1;
+					cur_slc->slice_scaler[j].dst_size_x =
+						cur_slc->slice_scaler[j].trim0_size_x;
+					cur_slc->slice_scaler[j].dst_size_y =
+						cur_slc->slice_scaler[j].trim0_size_y;
+					pr_debug("start %d %d end %d %d, frm trim0 %d %d %d %d\n",
+						start_col, start_row,
+						end_col, end_row, frm_trim0->start_x,
+						frm_trim0->start_y, frm_trim0->size_x,
 						frm_trim0->size_y);
-					pr_debug("x:%d, y:%d, col num:%d, %d.\n", cur_slc->x, cur_slc->y, slice_ctx->slice_col_num,
+					pr_debug("x:%d, y:%d, col num:%d, %d.\n",
+						cur_slc->x, cur_slc->y, slice_ctx->slice_col_num,
 						slice_ctx->slice_row_num);
 					pr_debug("scaler_bypass: path %d, slice_id %d, trim0 start %d %d size_x %d, size_y %d\n",
-						j, i, cur_slc->slice_scaler[j].trim0_start_x, cur_slc->slice_scaler[j].trim0_start_y,
-						cur_slc->slice_scaler[j].trim0_size_x, cur_slc->slice_scaler[j].trim0_size_y);
+						j, i, cur_slc->slice_scaler[j].trim0_start_x,
+						cur_slc->slice_scaler[j].trim0_start_y,
+						cur_slc->slice_scaler[j].trim0_size_x,
+						cur_slc->slice_scaler[j].trim0_size_y);
 					pr_debug("scaler_bypass: path %d, slice_id %d, trim1 start %d %d size_x %d, size_y %d\n",
-						j, i, cur_slc->slice_scaler[j].trim1_start_x, cur_slc->slice_scaler[j].trim1_start_y,
-						cur_slc->slice_scaler[j].trim1_size_x, cur_slc->slice_scaler[j].trim1_size_y);
+						j, i, cur_slc->slice_scaler[j].trim1_start_x,
+						cur_slc->slice_scaler[j].trim1_start_y,
+						cur_slc->slice_scaler[j].trim1_size_x,
+						cur_slc->slice_scaler[j].trim1_size_y);
 				} else {
-					cur_slc->slice_scaler[j].trim0_start_x = slice_param[j][i].trim0_start_x;
-					cur_slc->slice_scaler[j].trim0_start_y = slice_param[j][i].trim0_start_y;
-					cur_slc->slice_scaler[j].trim0_size_x = slice_param[j][i].trim0_size_x;
-					cur_slc->slice_scaler[j].trim0_size_y = slice_param[j][i].trim0_size_y;
-					cur_slc->slice_scaler[j].trim1_start_x = slice_param[j][i].trim1_start_x;
-					cur_slc->slice_scaler[j].trim1_start_y = slice_param[j][i].trim1_start_y;
-					cur_slc->slice_scaler[j].trim1_size_x = slice_param[j][i].trim1_size_x;
-					cur_slc->slice_scaler[j].trim1_size_y = slice_param[j][i].trim1_size_y;
-					cur_slc->slice_scaler[j].scaler_ip_int = slice_param[j][i].scaler_ip_int;
-					cur_slc->slice_scaler[j].scaler_ip_rmd = slice_param[j][i].scaler_ip_rmd;
-					cur_slc->slice_scaler[j].scaler_cip_int = slice_param[j][i].scaler_cip_int;
-					cur_slc->slice_scaler[j].scaler_cip_rmd = slice_param[j][i].scaler_cip_rmd;
-					cur_slc->slice_scaler[j].scaler_ip_int_ver = slice_param[j][i].scaler_ip_int_ver;
-					cur_slc->slice_scaler[j].scaler_ip_rmd_ver = slice_param[j][i].scaler_ip_rmd_ver;
-					cur_slc->slice_scaler[j].scaler_cip_int_ver = slice_param[j][i].scaler_cip_int_ver;
-					cur_slc->slice_scaler[j].scaler_cip_rmd_ver = slice_param[j][i].scaler_cip_rmd_ver;
-					cur_slc->slice_scaler[j].scaler_factor_in = slice_param[j][i].scaler_factor_in;
-					cur_slc->slice_scaler[j].scaler_factor_out = slice_param[j][i].scaler_factor_out;
-					cur_slc->slice_scaler[j].scaler_factor_in_ver = slice_param[j][i].scaler_factor_in_ver;
-					cur_slc->slice_scaler[j].scaler_factor_out_ver = slice_param[j][i].scaler_factor_out_ver;
-					cur_slc->slice_scaler[j].src_size_x = slice_param[j][i].src_size_x;
-					cur_slc->slice_scaler[j].src_size_y = slice_param[j][i].src_size_y;
-					cur_slc->slice_scaler[j].dst_size_x = slice_param[j][i].dst_size_x;
-					cur_slc->slice_scaler[j].dst_size_y = slice_param[j][i].dst_size_y;
+					cur_slc->slice_scaler[j].trim0_start_x =
+						slice_param[j][i].trim0_start_x;
+					cur_slc->slice_scaler[j].trim0_start_y =
+						slice_param[j][i].trim0_start_y;
+					cur_slc->slice_scaler[j].trim0_size_x =
+						slice_param[j][i].trim0_size_x;
+					cur_slc->slice_scaler[j].trim0_size_y =
+						slice_param[j][i].trim0_size_y;
+					cur_slc->slice_scaler[j].trim1_start_x =
+						slice_param[j][i].trim1_start_x;
+					cur_slc->slice_scaler[j].trim1_start_y =
+						slice_param[j][i].trim1_start_y;
+					cur_slc->slice_scaler[j].trim1_size_x =
+						slice_param[j][i].trim1_size_x;
+					cur_slc->slice_scaler[j].trim1_size_y =
+						slice_param[j][i].trim1_size_y;
+					cur_slc->slice_scaler[j].scaler_ip_int =
+						slice_param[j][i].scaler_ip_int;
+					cur_slc->slice_scaler[j].scaler_ip_rmd =
+						slice_param[j][i].scaler_ip_rmd;
+					cur_slc->slice_scaler[j].scaler_cip_int =
+						slice_param[j][i].scaler_cip_int;
+					cur_slc->slice_scaler[j].scaler_cip_rmd =
+						slice_param[j][i].scaler_cip_rmd;
+					cur_slc->slice_scaler[j].scaler_ip_int_ver =
+						slice_param[j][i].scaler_ip_int_ver;
+					cur_slc->slice_scaler[j].scaler_ip_rmd_ver =
+						slice_param[j][i].scaler_ip_rmd_ver;
+					cur_slc->slice_scaler[j].scaler_cip_int_ver =
+						slice_param[j][i].scaler_cip_int_ver;
+					cur_slc->slice_scaler[j].scaler_cip_rmd_ver =
+						slice_param[j][i].scaler_cip_rmd_ver;
+					cur_slc->slice_scaler[j].scaler_factor_in =
+						slice_param[j][i].scaler_factor_in;
+					cur_slc->slice_scaler[j].scaler_factor_out =
+						slice_param[j][i].scaler_factor_out;
+					cur_slc->slice_scaler[j].scaler_factor_in_ver =
+						slice_param[j][i].scaler_factor_in_ver;
+					cur_slc->slice_scaler[j].scaler_factor_out_ver =
+						slice_param[j][i].scaler_factor_out_ver;
+					cur_slc->slice_scaler[j].src_size_x =
+						slice_param[j][i].src_size_x;
+					cur_slc->slice_scaler[j].src_size_y =
+						slice_param[j][i].src_size_y;
+					cur_slc->slice_scaler[j].dst_size_x =
+						slice_param[j][i].dst_size_x;
+					cur_slc->slice_scaler[j].dst_size_y =
+						slice_param[j][i].dst_size_y;
 
 					pr_debug("path %d, slice_id %d, trim0( %d, %d, %d, %d), trim1( %d, %d, %d, %d)\n",
 						j, i, slice_param[j][i].trim0_start_x, slice_param[j][i].trim0_start_y, slice_param[j][i].trim0_size_x, slice_param[j][i].trim0_size_y,
@@ -2608,7 +2654,7 @@ static int ispslice_ltm_info_cfg(struct isp_ltm_ctx_desc *ltm_ctx,
 		slc_ltm_map->mem_addr = map->mem_init_addr +
 			prtl->tile_index_xs * 128 * 2;
 		pr_debug("ltm slice info: tile_num_x[%d], tile_num_y[%d], tile_right_flag[%d] \
-			tile_left_flag[%d], tile_start_x[%d], tile_start_y[%d], mem_addr[0x%x]\n",
+			tile_left_flag[%d], tile_start_x[%d], tile_start_y[%d], mem_addr[0x%lx]\n",
 			slc_ltm_map->tile_num_x, slc_ltm_map->tile_num_y,
 			slc_ltm_map->tile_right_flag, slc_ltm_map->tile_left_flag,
 			slc_ltm_map->tile_start_x, slc_ltm_map->tile_start_y,
@@ -2648,9 +2694,12 @@ static int ispslice_ltm_info_cfg(struct isp_ltm_ctx_desc *ltm_ctx,
 			}
 		}
 		pr_debug("ltm hist slice info: roi startx [%d], roi_starty [%d], tile num x minus [%d], \
-			tile width [%d], total tile num x minus [%d], crop left [%d], slice start x [%d], addr [%x]\n",
-			slice_ltm_hist->roi_startx, slice_ltm_hist->roi_starty, slice_ltm_hist->tile_num_x_minus1,
-			hist->tile_width, hist->tile_num_x_minus, hist->roi_start_x, cur_slc->slice_pos.start_col, slice_ltm_hist->mem_addr);
+			tile width [%d], total tile num x minus [%d], crop left [%d], \
+			slice start x [%d], addr [%lx]\n",
+			slice_ltm_hist->roi_startx, slice_ltm_hist->roi_starty,
+			slice_ltm_hist->tile_num_x_minus1,
+			hist->tile_width, hist->tile_num_x_minus, hist->roi_start_x,
+			cur_slc->slice_pos.start_col, slice_ltm_hist->mem_addr);
 	}
 
 	return ret;
@@ -2789,7 +2838,7 @@ int isp_slice_store_info_cfg(void *cfg_in, struct isp_slice_context *slc_ctx)
 					(cur_slc->x + 1) < SLICE_W_NUM_MAX)
 					start_col_out[j][cur_slc->x + 1] = slc_store->size.w + start_col_out[j][cur_slc->x];
 			} else if (slc_scaler->scaler_bypass == 0) {
-				if (in_ptr->calc_dyn_ov.verison == ALG_ISP_DYN_OVERLAP_NONE) {
+				if (in_ptr->calc_dyn_ov.version == ALG_ISP_DYN_OVERLAP_NONE) {
 					slc_store->size.w = slc_scaler->trim1_size_x;
 					slc_store->size.h = slc_scaler->trim1_size_y;
 				} else {
@@ -3165,7 +3214,7 @@ static void ispslice_hist2_info_cfg(struct isp_slice_context *slc_ctx)
 	struct slice_hist2_info *slice_hist2 = NULL;
 	uint32_t i = 0;
 
-	for(i = 0; i < SLICE_NUM_MAX; i++) {
+	for (i = 0; i < SLICE_NUM_MAX; i++) {
 		cur_slc = &slc_ctx->slices[i];
 		slice_hist2 = &cur_slc->slice_hist2;
 		if (cur_slc->valid == 0)
@@ -3176,10 +3225,13 @@ static void ispslice_hist2_info_cfg(struct isp_slice_context *slc_ctx)
 			slice_hist2->memory_clear_dis = 1;
 		slice_hist2->slice_roi.start_col = cur_slc->slice_overlap.overlap_left;
 		slice_hist2->slice_roi.start_row = cur_slc->slice_overlap.overlap_up;
-		slice_hist2->slice_roi.end_col = slice_hist2->slice_roi.start_col + cur_slc->slice_pos_orig.end_col - cur_slc->slice_pos_orig.start_col;
-		slice_hist2->slice_roi.end_row = slice_hist2->slice_roi.start_row + cur_slc->slice_pos_orig.end_row - cur_slc->slice_pos_orig.start_row;
+		slice_hist2->slice_roi.end_col = slice_hist2->slice_roi.start_col +
+			cur_slc->slice_pos_orig.end_col - cur_slc->slice_pos_orig.start_col;
+		slice_hist2->slice_roi.end_row = slice_hist2->slice_roi.start_row +
+			cur_slc->slice_pos_orig.end_row - cur_slc->slice_pos_orig.start_row;
 		slice_hist2->hist2_enable = 1;
-		pr_debug("hist2 slice%d,roi start:%d %d end:%d %d.\n", i, slice_hist2->slice_roi.start_col, slice_hist2->slice_roi.start_row,
+		pr_debug("hist2 slice%d,roi start:%d %d end:%d %d.\n",
+			i, slice_hist2->slice_roi.start_col, slice_hist2->slice_roi.start_row,
 			slice_hist2->slice_roi.end_col, slice_hist2->slice_roi.end_row);
 	}
 }
@@ -3226,7 +3278,7 @@ int isp_slice_base_cfg(void *cfg_in, void *slice_ctx,
 
 	memset(slc_ctx, 0, sizeof(struct isp_slice_context));
 
-	switch (in_ptr->calc_dyn_ov.verison) {
+	switch (in_ptr->calc_dyn_ov.version) {
 		case ALG_ISP_DYN_OVERLAP_NONE:
 			isp_slice_base_info_cfg(in_ptr, slc_ctx);
 			isp_slice_scaler_info_cfg(in_ptr, slc_ctx);
@@ -3256,7 +3308,7 @@ int isp_slice_base_cfg(void *cfg_in, void *slice_ctx,
 	return ret;
 }
 
-void *isp_slice_ctx_get()
+void *isp_slice_ctx_get(void)
 {
 	struct isp_slice_context *ptr;
 

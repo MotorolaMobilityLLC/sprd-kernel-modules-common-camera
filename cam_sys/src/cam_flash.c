@@ -238,7 +238,7 @@ struct cam_flash_task_info *cam_flash_handle_get(uint32_t cam_idx)
 
 	flash_ctx->is_flash_thread_stop = 0;
 	init_completion(&flash_ctx->flash_thread_com);
-	sprintf(thread_name, "cam%d_flash_thread", flash_ctx->cam_idx);
+	snprintf(thread_name, ARRAY_SIZE(thread_name), "cam%d_flash_thread", flash_ctx->cam_idx);
 	flash_ctx->flash_thread = kthread_run(camflash_thread_loop,
 		flash_ctx, "%s", thread_name);
 	if (IS_ERR_OR_NULL(flash_ctx->flash_thread)) {

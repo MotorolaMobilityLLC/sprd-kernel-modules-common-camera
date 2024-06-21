@@ -14,9 +14,14 @@
 #ifndef _CAM_BUF_H_
 #define _CAM_BUF_H_
 
+#include <linux/version.h>
 #include <linux/types.h>
 #include <linux/device.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
+#endif
 
 #include "cam_types.h"
 
@@ -94,9 +99,12 @@ struct camera_buf {
 	struct sg_table *table[CAM_BUF_IOMMUDEV_MAX];
 	enum cam_buf_status status;
 	enum cam_en_status bypass_iova_ops;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+	struct iosys_map map;
+#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	struct dma_buf_map map;/* for k515 dambuf */
 #endif
+	enum cam_en_status reserved_iommu_map_support;
 };
 
 int cam_buf_mdbg_check(void);

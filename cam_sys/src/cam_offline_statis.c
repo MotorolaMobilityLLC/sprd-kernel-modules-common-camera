@@ -11,6 +11,7 @@
  * GNU General Public License for more details.
  */
 
+#define __NO_FORTIFY
 #include <linux/slab.h>
 
 #include "cam_offline_statis.h"
@@ -81,6 +82,8 @@ int camoffline_statis_dcam_port_bufferq_init(
 	for (i = 0; i < ARRAY_SIZE(s_offlinestatis_port_info_all); i++) {
 		port_id = s_offlinestatis_port_info_all[i].port_id;
 		stats_type = s_offlinestatis_port_info_all[i].buf_type;
+		if (dcam_node->alg_type == ALG_TYPE_VID_NR && port_id != PORT_OFFLINE_GTM_HIST_OUT)
+			continue;
 		dcam_port = dcam_offline_node_port_get(dcam_node, port_id);
 		if (!stats_type || !dcam_port)
 			continue;
@@ -126,7 +129,7 @@ int camoffline_statis_dcam_port_bufferq_init(
 				cam_queue_empty_frame_put(pframe);
 			}
 
-			pr_debug("statis %d buf_mfd %d offset %d kaddr 0x%lx iova 0x%08x size %x\n",
+			pr_debug("statis %d buf_mfd %d offset %ld kaddr 0x%lx iova 0x%08x size %zu\n",
 				stats_type, ion_buf->mfd, ion_buf->offset[0], ion_buf->addr_k,
 				(uint32_t)ion_buf->iova[CAM_BUF_IOMMUDEV_DCAM], ion_buf->size);
 			if (ion_buf->size > res_buf_size)
@@ -163,7 +166,7 @@ int cam_offline_statis_dcam_port_bufferq_deinit(void *dcam_handle)
 			if (mfd <= 0)
 				continue;
 
-			pr_debug("stats %d,  j %d,  mfd %d, offset %d\n",
+			pr_debug("stats %d,  j %d,  mfd %d, offset %ld\n",
 				stats_type, j, mfd, ion_buf->offset[0]);
 			cam_buf_manager_buf_status_cfg(ion_buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_DCAM);
 			ion_buf->iova[CAM_BUF_IOMMUDEV_DCAM] = 0UL;

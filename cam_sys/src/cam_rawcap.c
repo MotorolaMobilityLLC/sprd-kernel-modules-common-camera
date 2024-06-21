@@ -16,7 +16,7 @@
 #ifdef CAM_RAWCAP
 
 static int camrawcap_raw_buf_cfg(struct camera_module *module,
-		struct isp_raw_proc_info *proc_info, struct cam_pipeline_desc *param)
+		struct isp_raw_proc_info *proc_info)
 {
 	int ret = 0;
 	uint32_t ratio = 0, bin_width = 0, bin_height = 0, bin_size = 0;
@@ -32,6 +32,7 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 	struct cam_node_cfg_param node_param = {0};
 	struct cam_hw_info *hw = NULL;
 	struct channel_context *ch = NULL;
+	enum cam_format dcam_out_fmt;
 
 	pr_debug("src size:%d, %d.\n", proc_info->src_size.width, proc_info->src_size.height);
 	isp_node = module->nodes_dev.isp_node_dev[ISP_NODE_MODE_CAP_ID];
@@ -40,9 +41,19 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 	ratio = ch->ch_uinfo.nonzsl_pre_ratio;
 
 	/* dcam offline bin buf cfg*/
+
+	dcam_out_fmt = ch->ch_uinfo.dcam_raw_fmt;
+	if (hw->ip_dcam[0]->dcamhw_abt->sensor_raw_path_id == DCAM_PATH_VCH2 &&
+		proc_info->src_size.height > ISP_SLCIE_HEIGHT_MAX)
+		dcam_out_fmt = CAM_RAW_PACK_10;
+	if (module->cam_uinfo.dcam_slice_mode && hw->ip_dcam[0]->dcamhw_abt->save_band_for_bigsize)
+		dcam_out_fmt = CAM_RAW_PACK_10;
+	if (hw->ip_isp->isphw_abt->fetch_raw_support == 0)
+		dcam_out_fmt = CAM_YVU420_2FRAME_MIPI;
+
 	bin_width = ch->dst_dcam.w / ratio;
 	bin_height = ch->dst_dcam.h / ratio;
-	bin_size = cal_sprd_size(bin_width, bin_height, param->dcam_offline_desc.port_desc.dcam_out_fmt);
+	bin_size = cal_sprd_size(bin_width, bin_height, dcam_out_fmt);
 	bin_size = ALIGN(bin_size, CAM_BUF_ALIGN_SIZE);
 
 	dcam_offline_bin_frame = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
@@ -54,7 +65,8 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 	dcam_offline_bin_frame->common.nonzsl_xtm.full_size.h = proc_info->src_size.height;
 	dcam_offline_bin_frame->common.width = proc_info->src_size.width / ratio;
 	dcam_offline_bin_frame->common.height = proc_info->src_size.height / ratio;
-	ret = cam_buf_alloc(&dcam_offline_bin_frame->common.buf, (size_t)bin_size, module->iommu_enable);
+	ret = cam_buf_alloc(&dcam_offline_bin_frame->common.buf,
+		(size_t)bin_size, module->iommu_enable);
 	if (ret) {
 		pr_err("fail to alloc bin buf\n");
 		goto dcam_offline_buf_cfg_fail;
@@ -65,10 +77,13 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 	param_cfg.node_param.port_type = PORT_TRANSFER_OUT;
 	param_cfg.node_param.port_id = PORT_OFFLINE_BIN_OUT;
 	param_cfg.node_id = DCAM_OFFLINE_NODE_ID;
-	cam_buf_manager_buf_status_cfg(&dcam_offline_bin_frame->common.buf, CAM_BUF_STATUS_GET_IOVA, CAM_BUF_IOMMUDEV_DCAM);
-	cam_buf_manager_buf_status_cfg(&dcam_offline_bin_frame->common.buf, CAM_BUF_STATUS_GET_IOVA, CAM_BUF_IOMMUDEV_ISP);
+	cam_buf_manager_buf_status_cfg(&dcam_offline_bin_frame->common.buf,
+		CAM_BUF_STATUS_GET_IOVA, CAM_BUF_IOMMUDEV_DCAM);
+	cam_buf_manager_buf_status_cfg(&dcam_offline_bin_frame->common.buf,
+		CAM_BUF_STATUS_GET_IOVA, CAM_BUF_IOMMUDEV_ISP);
 	dcam_offline_bin_frame->common.buf.bypass_iova_ops = CAM_ENABLE;
-	ret = ch->pipeline_handle->ops.cfg_param(ch->nonzsl_pre_pipeline, CAM_PIPELINE_CFG_BUF, &param_cfg);
+	ret = ch->pipeline_handle->ops.cfg_param(ch->nonzsl_pre_pipeline,
+		CAM_PIPELINE_CFG_BUF, &param_cfg);
 	if (ret) {
 		pr_err("fail to cfg dcam out buffer.\n");
 		goto dcam_offline_buf_cfg_fail;
@@ -79,7 +94,7 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 	isp_pre_frame->common.channel_id = CAM_CH_PRE;
 	isp_pre_frame->common.buf.type = CAM_BUF_KERNEL;
 
-	bin_size = cal_sprd_size(bin_width, bin_height, param->isp_node_description.port_desc.out_fmt);
+	bin_size = cal_sprd_size(bin_width, bin_height, CAM_YVU420_2FRAME);
 	bin_size = ALIGN(bin_size, CAM_BUF_ALIGN_SIZE);
 
 	ret = cam_buf_alloc(&isp_pre_frame->common.buf, bin_size, module->iommu_enable);
@@ -92,7 +107,8 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 	param_cfg.node_param.port_type = PORT_TRANSFER_OUT;
 	param_cfg.node_param.port_id = PORT_PRE_OUT;
 	param_cfg.node_id = ISP_NODE_MODE_PRE_ID;
-	ret = ch->pipeline_handle->ops.cfg_param(ch->nonzsl_pre_pipeline, CAM_PIPELINE_CFG_BUF, &param_cfg);
+	ret = ch->pipeline_handle->ops.cfg_param(ch->nonzsl_pre_pipeline,
+		CAM_PIPELINE_CFG_BUF, &param_cfg);
 	if (ret) {
 		pr_err("fail to set yuv buf to isp\n");
 		goto isp_buf_cfg_fail;
@@ -116,20 +132,25 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 				return -1;
 			}
 			for (i = 0; i < ISP_LTM_BUF_NUM; i++) {
-				ret = cam_buf_alloc(&rgb_ltm->ltm_frame[i].buf, size, module->iommu_enable);
+				ret = cam_buf_alloc(&rgb_ltm->ltm_frame[i].buf,
+					size, module->iommu_enable);
 				if (ret) {
-					pr_err("fail to alloc ltm buf: %d ch %d\n", i, isp_node->ch_id);
+					pr_err("fail to alloc ltm buf: %d ch %d\n", i,
+						isp_node->ch_id);
 					return -1;
 				}
 
-				ret = cam_buf_manager_buf_status_cfg(&rgb_ltm->ltm_frame[i].buf, CAM_BUF_STATUS_GET_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_ISP);
+				ret = cam_buf_manager_buf_status_cfg(&rgb_ltm->ltm_frame[i].buf,
+					CAM_BUF_STATUS_GET_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_ISP);
 				if (ret) {
 					pr_err("fail to map isp ltm iommu buf.\n");
 					cam_buf_free(&rgb_ltm->ltm_frame[i].buf);
 					return -1;
 				}
 				rgb_ltm->ltm_frame[i].buf.bypass_iova_ops = CAM_ENABLE;
-				pr_debug("ctx id %d, LTM CFGB[%d][0x%p] = 0x%lx\n", rgb_ltm->ctx_id, i, rgb_ltm->ltm_frame[i], rgb_ltm->ltm_frame[i].buf.iova);
+				pr_debug("ctx id %d, LTM CFGB[%d][0x%p] = 0x%lx\n",
+					rgb_ltm->ctx_id, i, &rgb_ltm->ltm_frame[i],
+					rgb_ltm->ltm_frame[i].buf.iova[CAM_BUF_IOMMUDEV_ISP]);
 			}
 		}
 	}
@@ -142,6 +163,29 @@ static int camrawcap_raw_buf_cfg(struct camera_module *module,
 		alloc_param.ch_id = ch->ch_id;
 		alloc_param.width = proc_info->src_size.width;
 		alloc_param.height = proc_info->src_size.height;
+		alloc_param.iommu_enable = module->iommu_enable;
+		alloc_param.is_pyr_dec = module->cam_uinfo.is_pyr_dec;
+		alloc_param.pyr_out_fmt =
+			hw->ip_dcam[0]->dcampath_abt[DCAM_BIN_OUT_PATH]->format[0];
+		alloc_param.pyr_layer_num = ISP_PYR_DEC_LAYER_NUM;
+
+		node_param.port_id = PORT_DEC_OUT;
+		node_param.param = &alloc_param;
+		pyrdec_node->port_cfg_cb_func(&node_param,
+			PORT_CFG_BUFFER_ALLOC, pyrdec_node->port_cfg_cb_handle);
+		ret = isp_pyr_rec_buffer_alloc(rec_ctx, &alloc_param, isp_node->buf_manager_handle);
+		if (ret) {
+			pr_err("fail to alloc rec buffer.\n");
+			goto isp_buf_cfg_fail;
+		}
+
+		pyrdec_node = module->nodes_dev.pyr_dec_node_dev[PYR_DEC_OFFLINE_CAP_NODE_ID];
+		isp_node = module->nodes_dev.isp_node_dev[ISP_NODE_MODE_PRE_ID];
+		rec_ctx = (struct isp_rec_ctx_desc *)isp_node->rec_handle;
+
+		alloc_param.ch_id = CAM_CH_PRE;
+		alloc_param.width = bin_width;
+		alloc_param.height = bin_height;
 		alloc_param.iommu_enable = module->iommu_enable;
 		alloc_param.is_pyr_dec = module->cam_uinfo.is_pyr_dec;
 		alloc_param.pyr_out_fmt = hw->ip_dcam[0]->dcampath_abt[DCAM_BIN_OUT_PATH]->format[0];
@@ -184,13 +228,17 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 	struct dcam_offline_node_desc *dcam_offline_desc = NULL;
 	struct sprd_img_rect crop = {0};
 
-	pr_debug("cam%d in. module:%px, fd:%x, endian:%d\n", module->idx, module, proc_info->fd_pm, proc_info->src_y_endian);
+	pr_debug("cam%d in. module:%p, fd:%x, endian:%d\n",
+		module->idx, module, proc_info->fd_pm, proc_info->src_y_endian);
 	pr_debug("src:%d, %d, dst:%d, %d, trim: [%d %d %d %d] pm offset:%d. partten:%d\n",
-		proc_info->src_size.width, proc_info->src_size.height, proc_info->dst_size.width, proc_info->dst_size.height,
-		proc_info->crop.x, proc_info->crop.y, proc_info->crop.w, proc_info->crop.h, proc_info->pm_offset, proc_info->src_pattern);
+		proc_info->src_size.width, proc_info->src_size.height,
+		proc_info->dst_size.width, proc_info->dst_size.height,
+		proc_info->crop.x, proc_info->crop.y, proc_info->crop.w,
+		proc_info->crop.h, proc_info->pm_offset, proc_info->src_pattern);
 	hw = module->grp->hw_info;
 	module->capture_type = CAM_CAPTURE_RAWPROC;
-	module->cam_uinfo.dcam_slice_mode = proc_info->src_size.width > DCAM_24M_WIDTH ? CAM_OFFLINE_SLICE_HW : 0;
+	module->cam_uinfo.dcam_slice_mode =
+		proc_info->src_size.width > DCAM_24M_WIDTH ? CAM_OFFLINE_SLICE_HW : 0;
 	module->cam_uinfo.is_pyr_dec = hw->ip_isp->isphw_abt->pyr_dec_support;
 	raw2yuv_path_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->aux_dcam_path);
 	pyrdec_support = hw->ip_isp->isphw_abt->pyr_dec_support;
@@ -232,7 +280,8 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 	dcam_offline_desc->port_desc.src_sel = PROCESS_RAW_SRC_SEL;
 	dcam_offline_desc->statis_en = 1;
 	dcam_offline_desc->fetch_fmt = proc_info->src_format;
-	cam_valid_fmt_get(&ch->ch_uinfo.dcam_raw_fmt, hw->ip_dcam[0]->dcampath_abt[raw2yuv_path_id]->format[0]);
+	cam_valid_fmt_get(&ch->ch_uinfo.dcam_raw_fmt,
+		hw->ip_dcam[0]->dcampath_abt[raw2yuv_path_id]->format[0]);
 	dcam_offline_desc->port_desc.dcam_out_fmt = ch->ch_uinfo.dcam_raw_fmt;
 	if (hw->ip_dcam[0]->dcamhw_abt->sensor_raw_path_id == DCAM_PATH_VCH2 &&
 		proc_info->src_size.height > ISP_SLCIE_HEIGHT_MAX) {
@@ -334,9 +383,12 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 		dcam_offline_desc->offline_pre_en = CAM_ENABLE;
 		isp_node_description->ch_id = CAM_CH_PRE;
 		isp_node_description->mode_ltm = MODE_LTM_PRE;
-		isp_node_description->port_desc.output_size.w = crop.w / ch->ch_uinfo.nonzsl_pre_ratio;
-		isp_node_description->port_desc.output_size.h = crop.h / ch->ch_uinfo.nonzsl_pre_ratio;
-		pipeline_desc->pipeline_graph = &module->static_topology->pipeline_list[statis_pipe_type];
+		isp_node_description->port_desc.output_size.w =
+			crop.w / ch->ch_uinfo.nonzsl_pre_ratio;
+		isp_node_description->port_desc.output_size.h =
+			crop.h / ch->ch_uinfo.nonzsl_pre_ratio;
+		pipeline_desc->pipeline_graph = &
+			module->static_topology->pipeline_list[statis_pipe_type];
 		ch->nonzsl_pre_pipeline = cam_pipeline_creat(pipeline_desc);
 		ch->nonzsl_statis_pipeline_type = statis_pipe_type;
 		if (!ch->nonzsl_pre_pipeline) {
@@ -360,7 +412,8 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 	param_frame->common.buf.status = CAM_BUF_ALLOC;
 	param_frame->common.buf.type = CAM_BUF_USER;
 	param_frame->common.buf.mfd = proc_info->fd_pm;
-	ret = cam_buf_manager_buf_status_cfg(&param_frame->common.buf, CAM_BUF_STATUS_GET_K_ADDR, CAM_BUF_IOMMUDEV_MAX);
+	ret = cam_buf_manager_buf_status_cfg(&param_frame->common.buf,
+		CAM_BUF_STATUS_GET_K_ADDR, CAM_BUF_IOMMUDEV_MAX);
 	if (ret) {
 		pr_err("fail to change non zsl param buf status.\n");
 		goto fail;
@@ -374,15 +427,9 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 	if (cfg_param.blkpm_ptr)
 		CAM_PIPEINE_DCAM_OFFLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, &cfg_param);
 	if (pyrdec_support)
-		CAM_PIPEINE_PYR_DEC_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, &cfg_param);
+		CAM_PIPEINE_PYR_DEC_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, PYR_DEC_NODE_ID, &cfg_param);
 	CAM_PIPELINE_NONZSL_ISP_PRE_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_PRE_ID, &cfg_param);
 	cam_queue_empty_frame_put(param_frame);
-
-	ret = camrawcap_raw_buf_cfg(module, proc_info, pipeline_desc);
-	if (ret) {
-		pr_err("fail to config buf.\n");
-		goto fail;
-	}
 
 	atomic_set(&module->state, CAM_CFG_CH);
 fail:
@@ -419,6 +466,13 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 		return -EFAULT;
 	}
 
+	if (proc_info->scene != CAMRAW_POSTPROC_PIPELINE_ISP_PROCESS) {
+		ret = camrawcap_raw_buf_cfg(module, proc_info);
+		if (ret) {
+			pr_err("fail to config buf.\n");
+			return -EFAULT;
+		}
+	}
 	isp_node = module->nodes_dev.isp_node_dev[ISP_NODE_MODE_CAP_ID];
 	pr_debug("postproc scene:%d, src 0x%x 0x%x, dst 0x%x, 0x%x, param 0x%x, 0x%x\n",
 		proc_info->scene, proc_info->fd_src, proc_info->src_offset,
@@ -439,6 +493,8 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 	src_frame->common.boot_sensor_time = os_adapt_time_get_boottime();
 	src_frame->common.buf.status = CAM_BUF_ALLOC;
 	src_frame->common.xtm_conflict.need_ltm_map = 1;
+	src_frame->common.xtm_conflict.need_gtm_map = 1;
+	src_frame->common.xtm_conflict.gtm_mod_en = 1;
 	dst_frame = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
 	dst_frame->common.buf.type = CAM_BUF_USER;
 	dst_frame->common.buf.mfd = proc_info->fd_dst;
@@ -452,7 +508,8 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 	dst_frame->common.buf.status = CAM_BUF_ALLOC;
 
 	if (proc_info->scene == CAMRAW_POSTPROC_PIPELINE_PROCESS) {
-		ret = CAM_PIPEINE_ISP_OUT_PORT_CFG(ch, ch->isp_port_id, CAM_PIPELINE_CFG_BUF, ISP_NODE_MODE_CAP_ID, dst_frame);
+		ret = CAM_PIPEINE_ISP_OUT_PORT_CFG(ch, ch->isp_port_id,
+			CAM_PIPELINE_CFG_BUF, ISP_NODE_MODE_CAP_ID, dst_frame);
 		if (ret) {
 			pr_err("fail to cfg isp out buffer.\n");
 			goto dstbuf_cfg_fail;
@@ -475,7 +532,8 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 		mid_frame->common.sensor_time = src_frame->common.sensor_time;
 		mid_frame->common.boot_sensor_time = src_frame->common.boot_sensor_time;
 		CAM_QUEUE_FRAME_FLAG_RESET(&mid_frame->common);
-		ret = CAM_PIPEINE_DCAM_OFFLINE_OUT_PORT_CFG(ch, ch->dcam_port_id, CAM_PIPELINE_CFG_BUF,
+		ret = CAM_PIPEINE_DCAM_OFFLINE_OUT_PORT_CFG(ch,
+			ch->dcam_port_id, CAM_PIPELINE_CFG_BUF,
 			mid_frame, CAM_NODE_TYPE_DCAM_OFFLINE);
 		if (ret) {
 			pr_err("fail to cfg dcam out buffer.\n");
@@ -483,7 +541,8 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 		}
 		node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
 	} else if (proc_info->scene == CAMRAW_POSTPROC_PIPELINE_DCAM_PROCESS) {
-		ret = CAM_PIPEINE_DCAM_OFFLINE_OUT_PORT_CFG(ch, ch->dcam_port_id, CAM_PIPELINE_CFG_BUF,
+		ret = CAM_PIPEINE_DCAM_OFFLINE_OUT_PORT_CFG(ch,
+			ch->dcam_port_id, CAM_PIPELINE_CFG_BUF,
 			dst_frame, CAM_NODE_TYPE_DCAM_OFFLINE);
 		if (ret) {
 			pr_err("fail to cfg isp out buffer.\n");
@@ -492,7 +551,8 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 		node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
 	} else if (proc_info->scene == CAMRAW_POSTPROC_PIPELINE_ISP_PROCESS) {
 		complete(&isp_node->ultra_cap_com);
-		ret = CAM_PIPEINE_ISP_OUT_PORT_CFG(ch, ch->isp_port_id, CAM_PIPELINE_CFG_BUF, ISP_NODE_MODE_CAP_ID, dst_frame);
+		ret = CAM_PIPEINE_ISP_OUT_PORT_CFG(ch, ch->isp_port_id,
+			CAM_PIPELINE_CFG_BUF, ISP_NODE_MODE_CAP_ID, dst_frame);
 		if (ret) {
 			pr_err("fail to cfg isp out buffer.\n");
 			goto dstbuf_cfg_fail;
@@ -501,7 +561,8 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 		param_frame->common.buf.status = CAM_BUF_ALLOC;
 		param_frame->common.buf.type = CAM_BUF_USER;
 		param_frame->common.buf.mfd = proc_info->fd_pm;
-		ret = cam_buf_manager_buf_status_cfg(&param_frame->common.buf, CAM_BUF_STATUS_GET_K_ADDR, CAM_BUF_IOMMUDEV_MAX);
+		ret = cam_buf_manager_buf_status_cfg(&param_frame->common.buf,
+			CAM_BUF_STATUS_GET_K_ADDR, CAM_BUF_IOMMUDEV_MAX);
 		if (ret) {
 			pr_err("fail to change non zsl param buf status.\n");
 			goto dstbuf_cfg_fail;
@@ -512,32 +573,40 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 		cfg_param.frame_id = proc_info->frame_id;
 		cfg_param.update = 1;
 		cfg_param.blkpm_ptr = (struct dcam_isp_k_block *)param_frame->common.buf.addr_k;
-		CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
-		CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
-		CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
-		CAM_PIPEINE_ISP_NODE_CFG(ch, CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
+		CAM_PIPEINE_ISP_NODE_CFG(ch,
+			CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
+		CAM_PIPEINE_ISP_NODE_CFG(ch,
+			CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
+		CAM_PIPEINE_ISP_NODE_CFG(ch,
+			CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
+		CAM_PIPEINE_ISP_NODE_CFG(ch,
+			CAM_PIPELINE_CFG_PARAM_SWITCH, ISP_NODE_MODE_CAP_ID, &cfg_param);
 		cam_queue_empty_frame_put(param_frame);
 		node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-		ret = cam_buf_manager_buf_status_cfg(&src_frame->common.buf, CAM_BUF_STATUS_GET_IOVA, CAM_BUF_IOMMUDEV_ISP);
+		ret = cam_buf_manager_buf_status_cfg(&src_frame->common.buf,
+			CAM_BUF_STATUS_GET_IOVA, CAM_BUF_IOMMUDEV_ISP);
 		if (ret) {
 			pr_err("fail to change dst buf status.\n");
 			goto dstbuf_cfg_fail;
 		}
 		if (module->cam_uinfo.is_pyr_dec) {
 			node_type = CAM_NODE_TYPE_PYR_DEC;
-			memset(&src_frame->common.zoom_data, 0 , sizeof(struct cam_zoom_frame));
-			camcore_zoom_param_get_callback(ch->pipeline_type, module, &src_frame->common.zoom_data);
+			memset(&src_frame->common.zoom_data, 0, sizeof(struct cam_zoom_frame));
+			camcore_zoom_param_get_callback(ch->pipeline_type,
+				module, &src_frame->common.zoom_data);
 		} else {
 			if (proc_info->src_size.height > ISP_SLCIE_HEIGHT_MAX) {
 				src_frame->common.width = proc_info->src_size.width;
 				src_frame->common.height = proc_info->src_size.height;
 				src_frame->common.link_to.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-				src_frame->common.nonzsl_xtm.full_size.h = proc_info->src_size.height;
+				src_frame->common.nonzsl_xtm.full_size.h =
+					proc_info->src_size.height;
 				ret = camcore_nonzsl_frame_slice(src_frame, module);
 				return ret;
 			}
-			memset(&src_frame->common.zoom_data, 0 , sizeof(struct cam_zoom_frame));
-			camcore_zoom_param_get_callback(ch->pipeline_type, module, &src_frame->common.zoom_data);
+			memset(&src_frame->common.zoom_data, 0, sizeof(struct cam_zoom_frame));
+			camcore_zoom_param_get_callback(ch->pipeline_type,
+				module, &src_frame->common.zoom_data);
 		}
 	}
 
@@ -547,10 +616,11 @@ int camrawcap_raw_post_proc(struct camera_module *module,
 	if (ret) {
 		pr_err("fail to start dcam/isp for raw proc\n");
 		goto dstbuf_cfg_fail;
+
 	}
 
 	atomic_set(&module->timeout_flag, 1);
-	ret = camcore_timer_start(&module->cam_timer, CAMERA_TIMEOUT);
+	camcore_timer_start(&module->cam_timer, CAMERA_TIMEOUT);
 
 	return ret;
 

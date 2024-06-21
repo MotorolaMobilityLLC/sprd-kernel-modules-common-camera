@@ -666,6 +666,7 @@ void alg_slice_calc_dec_offline_overlap(struct alg_dec_offline_overlap *param_pt
 	for (layer_id = 0; layer_id < param_ptr->layerNum - 1; layer_id++) {
 		rows = dec_slice_out[layer_id].rows;
 		cols = dec_slice_out[layer_id].cols;
+		param_ptr->slice_num[layer_id] = rows * cols;
 		for (i = 0; i < rows; i++) {
 			for (j=0; j < cols; j++) {
 				index = i * cols + j;
@@ -1089,6 +1090,10 @@ void thumbInitSliceInfo_forhw(struct thumbscaler_info *thumbnail_info, int col, 
 	int coltemp=0,rowtemp=0;
 	int i;
 
+	if (!aa) {
+		pr_err("fail to alloc aa\n");
+		return;
+	}
 	if (thumbnail_info->configinfo.thumbnailscaler_trim0_en == 0) {
 		thumbnail_info->configinfo.thumbnailscaler_trimstartcol = 0;
 		thumbnail_info->configinfo.thumbnailscaler_trimstartrow = 0;
@@ -1643,7 +1648,10 @@ void thumbnailscaler_calculate_region(
 	struct thumbscaler_info thumbscaler_param_temp = {0};
 	struct THUMB_SLICE_PARAM_T *sliceInfo = (struct THUMB_SLICE_PARAM_T *)
 		cam_buf_kernel_sys_vzalloc(sizeof(struct THUMB_SLICE_PARAM_T) * slicerows * slicecols);
-
+	if (!sliceInfo) {
+		pr_err("fail to alloc slice info\n");
+		return;
+	}
 	isp_drv_regions_set(r_ref,r_out);
 
 	memset(&thumbslice_param_obj,0,sizeof(struct THUMB_SLICE_PARAM_T));
@@ -2784,9 +2792,9 @@ void alg_slice_scaler_overlap_temp(struct alg_scaler_ovlap_temp *in_ptr)
 	struct yuvscaler_param_t *scaler2_frame_p = NULL;
 	struct alg_slice_regions *maxRegion = NULL;
 	struct alg_slice_regions *orgRegion = NULL;
-	struct thumbnailscaler_context contextThumbnailScaler;
-	struct thumbnailscaler_param_t thumbnailscaler_param;
-	struct pipe_overlap_context contextScaler;
+	struct thumbnailscaler_context contextThumbnailScaler = {0};
+	struct thumbnailscaler_param_t thumbnailscaler_param = {0};
+	struct pipe_overlap_context contextScaler = {0};
 
 	if (!in_ptr) {
 		pr_err("fail to get invalid ptr\n");

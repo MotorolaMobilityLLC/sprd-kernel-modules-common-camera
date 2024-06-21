@@ -29,8 +29,8 @@
 #endif
 #define pr_fmt(fmt) "CAMDEBUGGER_ZOOM_MODE: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
-static char zoom_mode_strings[4][8] = {
-	"bypass", "bin2", "bin4", "scaler"
+static char zoom_mode_strings[5][8] = {
+	"bypass", "bin2", "bin4", "scaler", "rds"
 };
 
 void camdebugger_zoom_mode_write(struct cam_hw_info *hw, char *name, char *param, uint32_t idx)
@@ -46,6 +46,8 @@ void camdebugger_zoom_mode_write(struct cam_hw_info *hw, char *name, char *param
 		g_camctrl.dcam_zoom_mode = ZOOM_DEBUG_BINNING4;
 	else if (val == 3)
 		g_camctrl.dcam_zoom_mode = ZOOM_DEBUG_SCALER;
+	else if (val == 4)
+		g_camctrl.dcam_zoom_mode = ZOOM_DEBUG_RDS;
 	else
 		pr_err("fail to get valid zoom mode: %d\n", val);
 
@@ -59,7 +61,7 @@ void camdebugger_zoom_mode_write(struct cam_hw_info *hw, char *name, char *param
 
 void camdebugger_zoom_mode_read(struct seq_file *s, uint32_t idx)
 {
-	const char *desc = "0: bypass, 1: bin2, 2: bin4, 3: scaler";
+	const char *desc = "0: bypass, 1: bin2, 2: bin4, 3: scaler, 4: rds";
 
 	if (g_camctrl.dcam_zoom_mode >= ZOOM_DEBUG_DEFAULT)
 		seq_printf(s, "%d(%s)\n%s\n", g_camctrl.dcam_zoom_mode - ZOOM_DEBUG_DEFAULT,
@@ -69,13 +71,27 @@ void camdebugger_zoom_mode_read(struct seq_file *s, uint32_t idx)
 			zoom_mode_strings[g_camctrl.dcam_zoom_mode], desc);
 }
 
-void camdebugger_preview_full_size_write(struct cam_hw_info *hw, char *name, char *param, uint32_t idx)
+void camdebugger_preview_full_size_write(struct cam_hw_info *hw,
+	char *name, char *param, uint32_t idx)
 {
-	g_camctrl.preview_full_size = simple_strtol(param, NULL, 0);
-	pr_info("set preview_full_size: %d\n", g_camctrl.preview_full_size);
+	long val = 0;
+	g_camctrl.preview_full_size = kstrtol(param, 0, &val);
+	pr_info("set preview_full_size: %d, value %ld\n", g_camctrl.preview_full_size, val);
 }
 
 void camdebugger_preview_full_size_read(struct seq_file *s, uint32_t idx)
 {
 	seq_printf(s, "preview_full_size: %d\n", g_camctrl.preview_full_size);
 }
+
+void camdebugger_rds_limit_write(struct cam_hw_info *hw, char *name, char *param, uint32_t idx)
+{
+	g_camctrl.dcam_rds_limit = simple_strtol(param, NULL, 0);
+	pr_info("set rds limit %d\n", g_camctrl.dcam_rds_limit);
+}
+
+void camdebugger_rds_limit_read(struct seq_file *s, uint32_t idx)
+{
+	seq_printf(s, "rds limit %d\n", g_camctrl.dcam_rds_limit);
+}
+

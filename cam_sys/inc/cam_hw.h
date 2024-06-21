@@ -203,6 +203,7 @@ enum dcam_hw_cfg_cmd {
 	DCAM_HW_CFG_SLICE_IMBLANCE_SET,
 	DCAM_HW_CFG_NONZSL_BLOCK_PARAM,
 	DCAM_HW_CFG_MIPI_CAP_FETCH_RESET,
+	DCAM_HW_CFG_PATH_SRC_SEL,
 	DCAM_HW_CFG_MAX
 };
 
@@ -588,6 +589,17 @@ struct cam_cfg_block {
 	uint32_t block_type;
 };
 
+struct dcam_rds_slice_ctrl {
+	uint32_t rds_input_h_global;
+	uint32_t rds_input_w_global;
+	uint32_t rds_output_h_global;
+	uint32_t rds_output_w_global;
+	uint32_t rds_init_phase_int1;
+	uint32_t rds_init_phase_int0;
+	uint32_t rds_init_phase_rdm1;
+	uint32_t rds_init_phase_rdm0;
+};
+
 struct dcam_hw_gtm_hist {
 	uint32_t idx;
 	uint32_t *value;
@@ -658,12 +670,12 @@ struct dcam_hw_path_size {
 	struct img_deci_info deci;
 	struct dcam_compress_info compress_info;
 	struct yuv_scaler_info *scaler_info;
-};
-
-struct dcam_hw_path_src_sel {
-	uint32_t src_sel;
-	uint32_t idx;
-	uint32_t fmt;
+	uint32_t rds_coeff_size;
+	void *rds_coeff_buf;
+	uint32_t rds_init_phase_int1;
+	uint32_t rds_init_phase_int0;
+	uint32_t rds_init_phase_rdm1;
+	uint32_t rds_init_phase_rdm0;
 };
 
 struct dcam_hw_auto_copy {
@@ -775,6 +787,7 @@ struct coeff_arg {
 struct dcam_hw_path_ctrl {
 	uint32_t path_id;
 	uint32_t idx;
+	uint32_t raw_sel;
 	enum dcam_path_ctrl type;
 };
 
@@ -1352,6 +1365,7 @@ struct isp_hw_abt {
 	enum cam_en_status nr3_compress_support;
 	enum cam_en_status pyr_rec_lay0_support;
 	enum cam_en_status static_map_support;
+	enum cam_en_status reserved_iommu_map_support;
 	uint32_t nr3_mv_alg_version;
 	uint32_t dyn_overlap_version;
 	uint32_t thumb_scaler_cal_version;

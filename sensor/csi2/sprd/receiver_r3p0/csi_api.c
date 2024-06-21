@@ -11,8 +11,14 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <dt-bindings/soc/sprd,ums512-regs.h>
+#include <dt-bindings/soc/sprd,ums512-mask.h>
+#else
 #include <dt-bindings/soc/sprd,sharkl5pro-regs.h>
 #include <dt-bindings/soc/sprd,sharkl5pro-mask.h>
+#endif
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/io.h>
@@ -64,6 +70,7 @@ static int csi_pattern_enable = 0;
 #define CSI_CLK_SENSOR			1
 
 static struct csi_dt_node_info *s_csi_dt_info_p[SPRD_SENSOR_ID_MAX];
+static int dts_phy_cfg[SPRD_SENSOR_ID_MAX];
 
 static struct csi_dt_node_info *csi_get_dt_node_data(int sensor_id)
 {
@@ -189,7 +196,7 @@ int csi_api_mipi_phy_cfg_init(struct device_node *phy_node, int sensor_id)
 		pr_err("%s:fail to parse phyid : phyid:%u\n", __func__, phy_id);
 		return -1;
 	}
-
+	dts_phy_cfg[sensor_id] = phy_id;
 	pr_info("sensor_id %d mipi_phy:phy_id:%u\n", sensor_id, phy_id);
 
 	return phy_id;
@@ -361,9 +368,11 @@ int csi_api_open(int bps_per_lane, int phy_id, int lane_num, int sensor_id, int 
 		return -EINVAL;
 	}
 	if (is_cphy){
-		phy_id = 5;
-		dt_info->phy.phy_id = 5;
+		phy_id = PHY_CPHY;
+	} else {
+		phy_id = dts_phy_cfg[sensor_id];
 	}
+	dt_info->phy.phy_id = phy_id;
 	dt_info->lane_seq = lane_seq;
 	ret = csi_ahb_reset(&dt_info->phy, dt_info->controller_id);
 	if (unlikely(ret))

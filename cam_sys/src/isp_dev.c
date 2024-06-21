@@ -1,14 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (C) 2021-2022 UNISOC Communications Inc.
+ * Copyright 2022-2023 Unisoc(Shanghai) Technologies Co.Ltd
  *
- * This software is licensed under the terms of the GNU General Public
- * License version 2, as published by the Free Software Foundation, and
- * may be copied, distributed, and modified under those terms.
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
 #include "isp_cfg.h"
@@ -346,6 +351,7 @@ static int ispdev_reset(void *isp_handle, void *param)
 		fmcu = (struct isp_fmcu_ctx_desc *)pctx_hw->fmcu_handle;
 		if (fmcu) {
 			struct isp_hw_fmcu_sel fmcu_sel = {0};
+
 			fmcu_sel.fmcu_id = fmcu->fid;
 			fmcu_sel.hw_idx = i;
 			hw->isp_ioctl(hw, ISP_HW_CFG_FMCU_VALID_GET, &fmcu_sel);
@@ -371,7 +377,7 @@ static void *ispnode_context_bind(void *node, int slice_need, isp_irq_postproc p
 		pr_err("fail to get node");
 		return NULL;
 	}
-	inode = (struct isp_node*)node;
+	inode = (struct isp_node *)node;
 	dev = inode->dev;
 	spin_lock_irqsave(&dev->ctx_lock, flag);
 
@@ -440,11 +446,13 @@ static uint32_t ispnode_context_unbind(void *node)
 	struct isp_hw_context *pctx_hw = NULL;
 	struct isp_node *inode = NULL;
 	unsigned long flag = 0;
+
 	inode = VOID_PTR_TO(node, struct isp_node);
 	dev = inode->dev;
 	spin_lock_irqsave(&dev->ctx_lock, flag);
 	if (!inode->is_bind) {
-		pr_debug("binding sw ctx %d to any hw ctx, is_bind:%d\n", inode->node_id, inode->is_bind);
+		pr_debug("binding sw ctx %d to any hw ctx, is_bind:%d\n",
+			inode->node_id, inode->is_bind);
 		spin_unlock_irqrestore(&dev->ctx_lock, flag);
 		return 0;
 	}
@@ -456,7 +464,7 @@ static uint32_t ispnode_context_unbind(void *node)
 			continue;
 
 		if (atomic_dec_return(&pctx_hw->user_cnt) == 0) {
-			pr_debug("sw_id=%d, hw_id=%d unbind success node:%x \n",
+			pr_debug("sw_id=%d, hw_id=%d unbind success node:%p\n",
 				inode->node_id, pctx_hw->hw_ctx_id, inode);
 			pctx_hw->node = NULL;
 			pctx_hw->postproc_func = NULL;
@@ -470,7 +478,7 @@ static uint32_t ispnode_context_unbind(void *node)
 			pr_debug("sw id=%d, hw_id=%d, cnt=%d\n",
 				inode->node_id, pctx_hw->hw_ctx_id, cnt);
 		} else {
-			pr_debug("should not be here: sw id=%d, hw id=%d, cnt=%d node:%d\n",
+			pr_debug("should not be here: sw id=%d, hw id=%d, cnt=%d node:%p\n",
 				inode->node_id, pctx_hw->hw_ctx_id, cnt, inode);
 			spin_unlock_irqrestore(&dev->ctx_lock, flag);
 			return -EINVAL;
@@ -487,6 +495,7 @@ static int ispdev_ioctl(void *isp_handle, enum isp_ioctrl_cmd cmd, void *param)
 	int ret = 0, cfg_id = 0;
 	struct isp_pipe_dev *dev = NULL;
 	struct isp_cfg_ctx_desc *cfg_desc = NULL;
+
 	if (!isp_handle) {
 		pr_err("fail to get valid input ptr\n");
 		return -EFAULT;

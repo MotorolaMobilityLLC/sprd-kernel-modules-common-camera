@@ -275,7 +275,8 @@ int dcam_update_lsc(void *in)
 	gain_tab = (uint16_t *)param->buf.addr_k;
 	hw_addr = (uint32_t)param->buf.iova[CAM_BUF_IOMMUDEV_DCAM];
 	if (!w_buff || !gain_tab || !hw_addr || info->grid_width >= LSC_WEI_TABLE_MAX_NUM) {
-		pr_err("fail to get buf %px %px %x grid_width %x\n", w_buff, gain_tab, hw_addr, info->grid_width);
+		pr_err("fail to get buf %p %p %x grid_width %x\n",
+			w_buff, gain_tab, hw_addr, info->grid_width);
 		ret = -EPERM;
 		goto exit;
 	}

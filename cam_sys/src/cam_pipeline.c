@@ -64,7 +64,8 @@ static struct cam_node *campipeline_linked_node_get(
 		cur_node = pipeline->node_list[i];
 		if (cur_node && cur_node->node_graph->type == link.node_type
 				&& cur_node->node_graph->id == link.node_id) {
-			pr_debug("pipeline:%d, node: %s, node id:%d\n", pipeline->pipeline_graph->type, cam_node_name_get(link.node_type),
+			pr_debug("pipeline:%d, node: %s, node id:%d\n",
+				pipeline->pipeline_graph->type, cam_node_name_get(link.node_type),
 				link.node_id);
 			return pipeline->node_list[i];
 		}
@@ -152,6 +153,8 @@ static int campipeline_callback(enum cam_cb_type type, void *param, void *priv_d
 			} else {
 				node_param.param = pframe;
 				node_param.port_id = pframe->common.link_to.port_id;
+				pr_debug("pipeline:%d, node: %s, node id:%d\n", pipeline->pipeline_graph->type,
+					cam_node_name_get(link_node->node_graph->type), link_node->node_graph->id);
 				ret = link_node->ops.request_proc(link_node, &node_param);
 			}
 			if (ret) {
@@ -199,7 +202,7 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	struct cam_node *cur_node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -215,13 +218,13 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 		cur_node = pipeline->node_list[i];
 		if (cur_node && cur_node->node_graph->type == in_ptr->node_type
 			&& cur_node->node_graph->id == in_ptr->node_id) {
-			pr_debug("node: %s\n", cam_node_name_get(in_ptr->node_type));
+			pr_debug("node: %s node_id %d\n", cam_node_name_get(in_ptr->node_type), in_ptr->node_id);
 			is_valid_node = 1;
 			break;
 		}
 	}
 	if (!is_valid_node || !cur_node) {
-		pr_err("fail to get node invalid %d cur_node %px cmd %d need_node %s in pipeline %s\n",
+		pr_err("fail to get node invalid %d cur_node %p cmd %d need_node %s in pipeline %s\n",
 			is_valid_node, cur_node, cmd, cam_node_name_get(in_ptr->node_type),
 			pipeline->pipeline_graph->name);
 		return -EFAULT;
@@ -233,6 +236,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 		break;
 	case CAM_PIPELINE_CFG_FETCH_BUF:
 		node_cmd = CAM_NODE_CFG_FETCH_BUF;
+		break;
+	case CAM_PIPELINE_CFG_FETCH_PARAM:
+		node_cmd = CAM_NODE_CFG_FETCH_PARAM;
 		break;
 	case CAM_PIPELINE_CFG_BUF_CLR:
 		node_cmd = CAM_NODE_CFG_BUF_CLR;
@@ -260,6 +266,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 		break;
 	case CAM_PIPELINE_CFG_PRE_FRAME_STATUS:
 		node_cmd = CAM_NODE_CFG_PRE_FRAME_STATUS;
+		break;
+	case CAM_PIPELINE_CFG_PRE_OUT_MODE:
+		node_cmd = CAM_NODE_CFG_PRE_OUT_MODE;
 		break;
 	case CAM_PIPELINE_CFG_BLK_PARAM:
 		node_cmd = CAM_NODE_CFG_BLK_PARAM;
@@ -336,6 +345,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	case CAM_PIPELINE_CFG_REG_MIPICAP_RESET:
 		node_cmd = CAM_NODE_CFG_REG_MIPICAP_RESET;
 		break;
+	case CAM_PIPELINE_CFG_PORT_RAW_SEL:
+		node_cmd = CAM_NODE_CFG_PORT_RAW_SEL;
+		break;
 	default:
 		pr_err("fail to support cfg cmd %d\n", cmd);
 		ret = -EFAULT;
@@ -355,7 +367,7 @@ static int campipeline_stream_on(void *handle, void *param)
 	struct cam_node *cur_node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -394,7 +406,7 @@ static int campipeline_stream_off(void *handle, void *param)
 	struct cam_node *cur_node = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -434,7 +446,7 @@ static int campipeline_cfg_shutoff(void *handle, enum cam_node_type node_type,vo
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -555,7 +567,7 @@ int cam_pipeline_have_node_id(struct cam_pipeline *pipe, uint32_t node_type, uin
 	if (!pipe)
 		return 0;
 
-	for (i = 0; i < CAM_PIPELINE_NODE_NUM; i++) {
+	for (i = 0; i < pipe->pipeline_graph->node_cnt; i++) {
 		if (!pipe->node_list[i])
 			continue;
 		if (pipe->node_list[i]->node_graph->type == node_type &&

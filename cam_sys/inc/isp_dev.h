@@ -1,23 +1,30 @@
-/*
- * Copyright (C) 2021-2022 UNISOC Communications Inc.
+/* SPDX-License-Identifier: GPL-2.0-only
  *
- * This software is licensed under the terms of the GNU General Public
- * License version 2, as published by the Free Software Foundation, and
- * may be copied, distributed, and modified under those terms.
+ * Copyright 2022-2023 Unisoc(Shanghai) Technologies Co.Ltd
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
 #ifndef _ISP_DEV_H_
 #define _ISP_DEV_H_
 
+#include <linux/version.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#if (KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE)
 #include <linux/sprd_ion.h>
-
+#endif
 #include "sprd_cam.h"
 #include "isp_hwctx.h"
 #include "cam_hw.h"
@@ -36,7 +43,7 @@
 /*
  * Before N6pro all use ISP_THUMB_SCL_VER_0
  * N6pro use ISP_THUMB_SCL_VER_1.
-*/
+ */
 enum isp_thumb_scaler_version {
 	ISP_THUMB_SCL_VER_0,
 	ISP_THUMB_SCL_VER_1,

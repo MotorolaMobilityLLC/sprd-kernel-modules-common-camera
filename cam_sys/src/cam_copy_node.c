@@ -23,6 +23,7 @@
 static int camcopy_node_copy_frame(struct cam_copy_node *node, int loop_num)
 {
 	int i = 0, ret = 0;
+	uint32_t buf_size = 0;
 	struct cam_frame *in_frame = NULL, *out_frame = NULL;
 
 	for (i = 0; i < loop_num; i++) {
@@ -55,10 +56,11 @@ static int camcopy_node_copy_frame(struct cam_copy_node *node, int loop_num)
 			switch (node->scene_id) {
 			case CAM_COPY_NORMAL_SCENE:
 			case CAM_COPY_OPT_SCENE:
+				buf_size = in_frame->common.buf.size;
 				if (in_frame->common.buf.size > out_frame->common.buf.size) {
-					pr_err("fail to out buff is small, in buf size %d and out buf size %d\n",
+					pr_err("warning: out buff is smaller, in buf size %d and out buf size %d\n",
 						in_frame->common.buf.size, out_frame->common.buf.size);
-					goto out_buffer_smaller_fail;
+					buf_size = out_frame->common.buf.size;
 				}
 				if (cam_buf_manager_buf_status_cfg(&in_frame->common.buf, CAM_BUF_STATUS_GET_K_ADDR, CAM_BUF_IOMMUDEV_MAX)) {
 					pr_err("fail to kmap in buf\n");
@@ -68,7 +70,7 @@ static int camcopy_node_copy_frame(struct cam_copy_node *node, int loop_num)
 					pr_err("fail to kmap out buf\n");
 					goto out_frame_kmap_fail;
 				}
-				memcpy((char *)out_frame->common.buf.addr_k, (char *)in_frame->common.buf.addr_k, in_frame->common.buf.size);
+				memcpy((char *)out_frame->common.buf.addr_k, (char *)in_frame->common.buf.addr_k, buf_size);
 				/* use SOF time instead of ISP time for better accuracy */
 				out_frame->common.width = in_frame->common.width;
 				out_frame->common.height = in_frame->common.height;
@@ -133,7 +135,6 @@ static int camcopy_node_copy_frame(struct cam_copy_node *node, int loop_num)
 out_frame_kmap_fail:
 	cam_buf_manager_buf_status_cfg(&in_frame->common.buf, CAM_BUF_STATUS_PUT_K_ADDR, CAM_BUF_IOMMUDEV_MAX);
 in_frame_kmap_fail:
-out_buffer_smaller_fail:
 	in_frame->common.copy_en = 0;
 	node->copy_cb_func(CAM_CB_COPY_SRC_BUFFER, in_frame, node->copy_cb_handle);
 	CAM_QUEUE_ENQUEUE(&node->out_queue, &out_frame->list);
@@ -175,7 +176,8 @@ static int camcopy_node_frame_start(void *param)
 			} else if (atomic_read(&node->opt_frame_done) == 0 && node->pre_raw_flag == PRE_RAW_DEAL) {
 				if (node->in_queue.cnt < node->opt_buffer_num) {
 					node->pre_cache_done = CAM_DISABLE;
-					node->pre_frame_status(node->pre_cache_done, node->private_cb_data);
+					node->pre_frame_status(node->pre_cache_done,
+						node->private_cb_data);
 					return ret;
 				}
 				atomic_set(&node->opt_frame_done, 1);
@@ -196,18 +198,23 @@ static int camcopy_node_frame_start(void *param)
 		}
 		break;
 	case CAM_COPY_ICAP_SCENE:
-		if (node->cap_param.cap_type == DCAM_CAPTURE_STOP || atomic_read(&node->icap_cap_num) == 0) {
-			pr_debug("current condition cap_type %d and icap_cap_num %d\n", node->cap_param.cap_type, atomic_read(&node->icap_cap_num));
+		if (node->cap_param.cap_type == DCAM_CAPTURE_STOP ||
+			atomic_read(&node->icap_cap_num) == 0) {
+			pr_debug("current condition cap_type %d and icap_cap_num %d\n",
+				node->cap_param.cap_type, atomic_read(&node->icap_cap_num));
 			pframe = CAM_QUEUE_DEQUEUE(&node->in_queue, struct cam_frame, list);
 			if (pframe) {
 				pframe->common.copy_en = 0;
 				if (node->raw_deal_switch)
-					node->copy_cb_func(CAM_CB_ICAP_COPY_SRC_BUFFER, pframe, node->copy_cb_handle);
+					node->copy_cb_func(CAM_CB_ICAP_COPY_SRC_BUFFER,
+						pframe, node->copy_cb_handle);
 				else {
 					pframe->common.link_to = pframe->common.link_from;
-					ret = node->copy_cb_func(CAM_CB_COPY_SRC_BUFFER, pframe, node->copy_cb_handle);
+					ret = node->copy_cb_func(CAM_CB_COPY_SRC_BUFFER,
+						pframe, node->copy_cb_handle);
 				}
 				return ret;
+
 			} else {
 				pr_err("fail to dequeue frame for node %d\n", node->node_id);
 				return -EFAULT;
@@ -259,7 +266,7 @@ int cam_copy_node_buffers_alloc(void *handle, struct cam_buf_alloc_desc *param)
 	struct cam_frame *pframe = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);;
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -1;
 	}
 
@@ -327,7 +334,7 @@ int cam_copy_outbuf_back(void *handle, void *param)
 	struct cam_frame *pframe = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -346,7 +353,7 @@ int cam_copy_cfg_param(void *handle, void *param)
 	struct cam_capture_param *cap_param = NULL;
 
 	if (!handle) {
-		pr_err("fail to get valid input ptr %px\n", handle);
+		pr_err("fail to get valid input ptr %p\n", handle);
 		return -EFAULT;
 	}
 
@@ -451,7 +458,7 @@ int cam_copy_node_request_proc(struct cam_copy_node *node, void *param)
 	struct cam_node *cam_node = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 	node_param = (struct cam_node_cfg_param *)param;
@@ -494,7 +501,7 @@ void *cam_copy_node_get(uint32_t node_id, struct cam_copy_node_desc *param)
 	struct cam_thread_info *thrd = NULL;
 
 	if (!param) {
-		pr_err("fail to get valid ptr %px\n", param);
+		pr_err("fail to get valid ptr %p\n", param);
 		return NULL;
 	}
 
@@ -523,7 +530,7 @@ void *cam_copy_node_get(uint32_t node_id, struct cam_copy_node_desc *param)
 	node->raw_deal_switch = 0;
 
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "cam_copy_node%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "cam_copy_node%d", node->node_id);
 	ret = camthread_create(node, thrd, camcopy_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create cam copy node%d thread\n", node->node_id);

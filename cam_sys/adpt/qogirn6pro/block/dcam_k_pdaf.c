@@ -597,8 +597,7 @@ int dcam_k_cfg_pdaf(struct isp_io_param *param, struct dcam_isp_k_block *p)
 		ret = dcam_k_ppe_ppc_param(param, p);
 		break;
 	default:
-		pr_err("fail to support cmd id = %d\n",
-			param->property);
+		pr_err("fail to support cmd id = %d\n", param->property);
 		break;
 	}
 	pr_debug("idx %d, Sub %d, ret %d\n", p->idx, param->property, ret);

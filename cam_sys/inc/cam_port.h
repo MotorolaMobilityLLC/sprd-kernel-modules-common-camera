@@ -174,6 +174,7 @@ enum cam_port_cfg_cmd {
 	PORT_CFG_BUFFER_CLR,
 	PORT_CFG_FMT_SET,
 	PORT_CFG_FLASH_SKIP_FID,
+	PORT_CFG_PRE_OUT_MODE,
 	PORT_CFG_PARAM_MAX,
 };
 
@@ -185,6 +186,7 @@ enum cam_port_link_state {
 
 enum cam_port_scaler_type {
 	PORT_SCALER_BINNING = 0,
+	PORT_SCALER_RAW_DOWNSISER,
 	PORT_SCALER_BY_YUVSCALER,
 	PORT_SCALER_BYPASS,
 	PORT_SCALER_MAX,
@@ -200,6 +202,8 @@ struct cam_port_shutoff_ctrl {
 	uint32_t port_id;
 	enum shutoff_scene shutoff_scene;
 	enum shutoff_type shutoff_type;
+	enum cam_en_status raw_switch_en;
+	enum raw_switch_type raw_switch_type;
 };
 
 struct cam_port_topology {
@@ -218,6 +222,7 @@ struct cam_port_topology {
 	enum export_type depend_type;
 	struct cam_port_linkage link;
 	struct cam_port_linkage switch_link;
+	struct cam_port_linkage normal_link;
 };
 
 struct cam_port_desc {

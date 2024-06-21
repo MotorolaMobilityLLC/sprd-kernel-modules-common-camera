@@ -1,14 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (C) 2021-2022 UNISOC Communications Inc.
+ * Copyright 2022-2023 Unisoc(Shanghai) Technologies Co.Ltd
  *
- * This software is licensed under the terms of the GNU General Public
- * License version 2, as published by the Free Software Foundation, and
- * may be copied, distributed, and modified under those terms.
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
 #include "cam_offline_statis.h"
@@ -29,38 +34,14 @@
 
 #define pr_fmt(fmt) "DCAM_OFFLINE_NODE: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
-#define dcamoffline_statis_work_set(bypass, node, port_id) ( { \
+#define dcamoffline_statis_work_set(bypass, node, port_id) ({ \
 	struct dcam_offline_port *__port = NULL; \
 	if ((bypass) == 0) { \
 		__port = dcam_offline_node_port_get(node, port_id); \
 		if (__port) \
 			atomic_set(&__port->is_work, 1); \
-	}\
+	} \
 })
-
-static int dcamoffline_node_size_update(struct dcam_offline_node *node,
-	struct dcam_offline_port *port, struct cam_frame *pframe)
-{
-	int ret = 0;
-	struct cam_zoom_base zoom_base = {0};
-	struct cam_zoom_index zoom_index = {0};
-
-	memset(&pframe->common.zoom_data, 0 , sizeof(struct cam_zoom_frame));
-	ret = port->zoom_cb_func(port->zoom_cb_handle, &pframe->common.zoom_data);
-	if (!ret) {
-		zoom_index.node_type = node->node_type;
-		zoom_index.node_id = node->node_id;
-		zoom_index.port_type = port->type;
-		zoom_index.port_id = port->port_id;
-		zoom_index.zoom_data = &pframe->common.zoom_data;
-		ret = cam_zoom_frame_base_get(&zoom_base, &zoom_index);
-		if (!ret) {
-			dcam_offline_port_size_cfg(port, &zoom_base);
-		}
-	}
-
-	return ret;
-}
 
 static int dcamoffline_node_ts_cal(struct dcam_offline_node *node)
 {
@@ -88,21 +69,22 @@ static int dcamoffline_node_ts_cal(struct dcam_offline_node *node)
 		sec = consume_ts.tv_sec;
 		usec = consume_ts.tv_nsec / NSEC_PER_USEC;
 		if ((sec * USEC_PER_SEC + usec) > DCAMOFFLINE_NODE_TIME)
-			pr_warn("Warning: dcamoffline node process too long. consume_time %d.%06d\n", sec, usec);
+			pr_warn("Warning: dcamoffline node too long. consume_time %d.%06d\n",
+				sec, usec);
 
-		PERFORMANCE_DEBUG("dcamoffline_node: cur_time %d.%06d, consume_time %d.%06d\n",
+		PERFORMANCE_DEBUG("node: cur_time %lld.%06ld, consume_time %lld.%06ld\n",
 			node_end_ts.tv_sec, node_end_ts.tv_nsec / NSEC_PER_USEC,
 			consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 	}
 	return 0;
 }
 
- static int dcamoffline_hw_ts_cal(struct dcam_offline_node *node)
- {
+static int dcamoffline_hw_ts_cal(struct dcam_offline_node *node)
+{
 	uint32_t  size = 0;
 	int64_t sec = 0, usec = 0, time_ratio = 0;
 	int cur_slice_count = 0;
- 	timespec consume_ts = {0};
+	timespec consume_ts = {0};
 	timespec slice_end_ts = {0};
 	timespec slice_start_ts = {0};
 	struct dcam_offline_slice_info *slice = NULL;
@@ -117,33 +99,37 @@ static int dcamoffline_node_ts_cal(struct dcam_offline_node *node)
 	slice_end_ts = slice->slice_end_ts[tsid(cur_slice_count)];
 
 	consume_ts = os_adapt_time_timespec_sub(slice_end_ts, slice_start_ts);
- 	sec = consume_ts.tv_sec;
- 	usec = consume_ts.tv_nsec / NSEC_PER_USEC;
+	sec = consume_ts.tv_sec;
+	usec = consume_ts.tv_nsec / NSEC_PER_USEC;
 
-	size = slice->slice_trim[cur_slice_count].size_x * slice->slice_trim[cur_slice_count].size_y;
+	size = slice->slice_trim[cur_slice_count].size_x *
+		slice->slice_trim[cur_slice_count].size_y;
 	time_ratio = div_s64(TIME_SIZE_RATIO * (sec * USEC_PER_SEC + usec), size);
 	if (time_ratio > DCAMOFFLINE_HW_TIME_RATIO)
-		pr_warn("Warning: slice%d process too long. consume_time %d.%06d.\n", cur_slice_count, sec, usec);
+		pr_warn("Warning: slice%d process too long. consume_time %lld.%06lld.\n",
+			cur_slice_count, sec, usec);
 
-	PERFORMANCE_DEBUG("dcamoffline_hw: slice%d, cur_time %d.%06d, consume_time %d.%06d\n",
+	PERFORMANCE_DEBUG("dcamoffline_hw: slice%d, cur_time %lld.%06ld, consume_time %lld.%06ld\n",
 		cur_slice_count, slice_end_ts.tv_sec, slice_end_ts.tv_nsec / NSEC_PER_USEC,
- 		consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
+		consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 
 	if (slice->slice_count - 1 == 0) {
-		consume_ts = os_adapt_time_timespec_sub(slice_end_ts, slice->slice_start_ts[tsid(0)]);
+		consume_ts = os_adapt_time_timespec_sub(
+			slice_end_ts, slice->slice_start_ts[tsid(0)]);
 		sec = consume_ts.tv_sec;
 		usec = consume_ts.tv_nsec / NSEC_PER_USEC;
 		size =  node->fetch.size.w * node->fetch.size.h;
 		time_ratio = div_s64(TIME_SIZE_RATIO * (sec * USEC_PER_SEC + usec), size);
 		if (time_ratio > DCAMOFFLINE_HW_TIME_RATIO)
-			pr_warn("Warning: dcamoffline hw process too long. consume_time %d.%06d\n", sec, usec);
+			pr_warn("Warning: dcamoffline hw too long. consume_time %lld.%06lld\n",
+				sec, usec);
 
-		PERFORMANCE_DEBUG("dcamoffline_hw: id %d, cur_time %d.%06d, consume_time %d.%06d\n",
+		PERFORMANCE_DEBUG("hw: id %d, cur_t %lld.%06ld, consume_time %lld.%06ld\n",
 			node->hw_ctx_id, slice_end_ts.tv_sec, slice_end_ts.tv_nsec / NSEC_PER_USEC,
 			consume_ts.tv_sec, consume_ts.tv_nsec / NSEC_PER_USEC);
 	}
- 	return 0;
- }
+	return 0;
+}
 
 static int dcamoffline_ctx_unbind(struct dcam_offline_node *node)
 {
@@ -171,7 +157,8 @@ static int dcamoffline_ctx_unbind(struct dcam_offline_node *node)
 	if (node->hw_ctx->dummy_slave) {
 		dummy_param.hw_ctx_id = node->hw_ctx->hw_ctx_id;
 		dummy_param.enable = CAM_DISABLE;
-		node->hw_ctx->dummy_slave->dummy_ops->dummy_enable(node->hw_ctx->dummy_slave, &dummy_param);
+		node->hw_ctx->dummy_slave->dummy_ops->dummy_enable(
+			node->hw_ctx->dummy_slave, &dummy_param);
 	}
 	node->hw_ctx->dcam_slice_mode = CAM_SLICE_NONE;
 	node->hw_ctx->is_offline_proc = 0;
@@ -181,6 +168,7 @@ static int dcamoffline_ctx_unbind(struct dcam_offline_node *node)
 	node->hw_ctx->dcam_irq_cb_func = NULL;
 	node->hw_ctx->dcam_irq_cb_handle = NULL;
 	node->hw_ctx_id = DCAM_HW_CONTEXT_MAX;
+	node->hw_ctx->node_type = CAM_NODE_TYPE_MAX;
 	for (i = 0; i < DCAM_PATH_MAX; i++) {
 		node->hw_ctx->hw_path[i].need_update = 0;
 		node->hw_ctx->relative_offset[i] = 0;
@@ -222,12 +210,23 @@ static int dcamoffline_data_callback(struct dcam_offline_node *node,
 {
 	int ret = 0;
 	struct cam_frame *frame = NULL, *frame1 = NULL;
+	struct dcam_hw_context *hw_ctx = NULL;
+	struct cam_hw_info *hw = NULL;
 	struct dcam_offline_port *port = NULL;
+	struct dcam_pipe_dev *dcam_dev = NULL;
 	struct camera_buf_get_desc buf_desc = {0};
+	uint32_t *buf = NULL;
+	uint32_t sum = 0, w = 0, h = 0;
+	struct dcam_hw_gtm_hist gtm_hist = {0};
 	uint32_t is_frm_port = 0;
 
 	port = dcam_offline_node_port_get(node, port_id);
-	is_frm_port = (port_id == PORT_OFFLINE_FULL_OUT || port_id == PORT_OFFLINE_BIN_OUT || port_id == PORT_OFFLINE_RAW_OUT);
+	hw_ctx = node->hw_ctx;
+	hw = hw_ctx->hw;
+	is_frm_port = (port_id == PORT_OFFLINE_FULL_OUT ||
+		port_id == PORT_OFFLINE_BIN_OUT ||
+		port_id == PORT_OFFLINE_RAW_OUT ||
+		port_id == PORT_OFFLINE_GTM_HIST_OUT);
 
 	if (!port) {
 		pr_err("fail to get port %s\n", cam_port_dcam_offline_out_id_name_get(port_id));
@@ -236,7 +235,8 @@ static int dcamoffline_data_callback(struct dcam_offline_node *node,
 
 	frame = cam_buf_manager_buf_dequeue(&port->result_pool, NULL, port->buf_manager_handle);
 	if (frame == NULL) {
-		pr_err("fail to available dcamoffline result buf %s\n", cam_port_dcam_offline_out_id_name_get(port_id));
+		pr_err("fail to available dcamoffline result buf %s\n",
+			cam_port_dcam_offline_out_id_name_get(port_id));
 		return -EFAULT;
 	}
 
@@ -247,20 +247,58 @@ static int dcamoffline_data_callback(struct dcam_offline_node *node,
 	frame->common.link_from.node_id = node->node_id;
 	frame->common.link_from.port_id = port->port_id;
 	if (is_frm_port && port->zoom_cb_func) {
-		cam_buf_manager_buf_status_cfg(&frame->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
-		memset(&frame->common.zoom_data, 0 , sizeof(struct cam_zoom_frame));
-		ret = port->zoom_cb_func(port->zoom_cb_handle, &frame->common.zoom_data);
+		cam_buf_manager_buf_status_cfg(
+			&frame->common.buf,
+			CAM_BUF_STATUS_PUT_IOVA,
+			CAM_BUF_IOMMUDEV_DCAM);
 
 		buf_desc.q_ops_cmd = CAM_QUEUE_DEQ_PEEK;
-		frame1 = cam_buf_manager_buf_dequeue(&node->proc_pool, &buf_desc, node->buf_manager_handle);
+		frame1 = cam_buf_manager_buf_dequeue(
+			&node->proc_pool, &buf_desc, node->buf_manager_handle);
 		if (frame1) {
 			frame->common.fid = frame1->common.fid;
 			frame->common.sensor_time.tv_sec = frame1->common.sensor_time.tv_sec;
 			frame->common.sensor_time.tv_usec = frame1->common.sensor_time.tv_usec;
 			frame->common.boot_sensor_time = frame1->common.boot_sensor_time;
-			pr_debug("src fid %d time %06d.%06d\n", frame1->common.fid, frame1->common.sensor_time.tv_sec, frame1->common.sensor_time.tv_usec);
-		} else
-			pr_warn("warning: src frame is NULL, sensor_time lost\n");
+			pr_debug("src fid %d time %06ld.%06ld\n",
+				frame1->common.fid, frame1->common.sensor_time.tv_sec,
+				frame1->common.sensor_time.tv_usec);
+			} else
+				pr_warn("warning: src frame is NULL, sensor_time lost\n");
+		}
+
+	if (port_id == PORT_OFFLINE_GTM_HIST_OUT) {
+		pr_debug("dcam offline gtm hw ctx id %d, frame mfd %d\n", node->hw_ctx_id, frame->common.buf.mfd);
+		buf = (uint32_t *)frame->common.buf.addr_k;
+		if (!buf) {
+			pr_err("fail to get frame buf\n");
+			ret = -EFAULT;
+			return ret;
+		}
+
+		dcam_dev = node->dev;
+		if (!dcam_dev) {
+			pr_err("fail to get dev, hw ctx id%d\n", node->hw_ctx_id);
+			ret = -EFAULT;
+			return ret;
+		}
+
+		gtm_hist.idx = hw_ctx->hw_ctx_id;
+		gtm_hist.value = buf;
+		hw->dcam_ioctl(hw, gtm_hist.idx, DCAM_HW_CFG_GTM_HIST_GET, &gtm_hist);
+
+		sum = buf[GTM_HIST_ITEM_NUM];
+		w = hw_ctx->cap_info.cap_size.size_x;
+		h = hw_ctx->cap_info.cap_size.size_y;
+		if (sum != (w * h)) {
+			pr_debug("pixel num check wrong, fid %d, sum %d, should be %d\n", frame->common.fid, sum, (w * h));
+			ret = cam_buf_manager_buf_enqueue(&port->unprocess_pool, frame, NULL, node->buf_manager_handle);
+			if (ret)
+				pr_err("fail to enqueue unprocess_pool\n");
+			return ret;
+		}
+		buf[GTM_HIST_ITEM_NUM + 1] = frame->common.fid;
+
 	}
 	if (port->data_cb_func)
 		port->data_cb_func(data_type, frame, port->data_cb_handle);
@@ -281,7 +319,7 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 	struct cam_node *cam_node = NULL, *cam_lsc_node = NULL;
 
 	if (!param || !handle) {
-		pr_err("fail to get valid param %px %px\n", param, handle);
+		pr_err("fail to get valid param %p %p\n", param, handle);
 		return -EFAULT;
 	}
 
@@ -293,12 +331,15 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 	slice_info = &node->hw_ctx->slice_info;
 	hw = node->dev->hw;
 	if (irq_desc->dcam_cb_type == CAM_CB_DCAM_DEV_ERR) {
-		hw->dcam_ioctl(hw, node->hw_ctx->hw_ctx_id, DCAM_HW_CFG_RESET, &node->hw_ctx->hw_ctx_id);
+		hw->dcam_ioctl(hw, node->hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_RESET, &node->hw_ctx->hw_ctx_id);
 		complete(&node->recovery_thread.thread_com);
 		return 0;
 	}
 	port_id = irq_desc->dcam_port_id;
-	is_frm_port = (port_id == PORT_OFFLINE_FULL_OUT || port_id == PORT_OFFLINE_BIN_OUT || port_id == PORT_OFFLINE_RAW_OUT);
+	is_frm_port = (port_id == PORT_OFFLINE_FULL_OUT ||
+		port_id == PORT_OFFLINE_BIN_OUT ||
+		port_id == PORT_OFFLINE_RAW_OUT);
 
 	node->in_irq_proc = 1;
 	pr_debug("dcam offline irq proc\n");
@@ -308,16 +349,17 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 		if (irq_desc->dcam_cb_type == CAM_CB_DCAM_DATA_DONE)
 			dcamoffline_hw_ts_cal(node);
 
-		for(i = DCAM_PATH_FULL; i <= DCAM_PATH_RAW; i++)
+		for (i = DCAM_PATH_FULL; i <= DCAM_PATH_RAW; i++)
 			path_done[i] = atomic_read(&node->hw_ctx->path_done[i]);
 		if ((node->offline_pre_en && path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN])
-			|| (!node->offline_pre_en)){
+			|| (!node->offline_pre_en)) {
 			slice_info->slice_count--;
 			complete(&node->slice_done);
 			slice_info->slice_valid_num_static--;
 		}
 		wait_time_flag = WAIT_IN_INTERRUPT_SCENE;
-		hw->dcam_ioctl(&wait_time_flag, node->hw_ctx_id, DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx_id);
+		hw->dcam_ioctl(&wait_time_flag, node->hw_ctx_id,
+			DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx_id);
 		if (path_done[DCAM_PATH_FULL] != atomic_read(&slice_info->slice_valid_cnt)
 			&& path_done[DCAM_PATH_BIN] != atomic_read(&slice_info->slice_valid_cnt)
 			&& path_done[DCAM_PATH_RAW] != atomic_read(&slice_info->slice_valid_cnt))
@@ -326,14 +368,22 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 
 	ret = dcamoffline_data_callback(node, irq_desc->dcam_cb_type, port_id);
 	if (ret)
-		pr_err("fail to data cb, slice_num %d, port %s\n", slice_info->slice_num, cam_port_dcam_offline_out_id_name_get(port_id));
+		pr_err("fail to data cb, slice_num %d, port %s\n",
+			slice_info->slice_num, cam_port_dcam_offline_out_id_name_get(port_id));
 
-	if (is_frm_port && slice_info->slice_valid_num_static == 0) {
-		frame = cam_buf_manager_buf_dequeue(&node->proc_pool, NULL, node->buf_manager_handle);
+	if ((!node->is_offline_gtm && is_frm_port && slice_info->slice_valid_num_static == 0) ||
+		(node->is_offline_gtm && atomic_read(&node->hw_ctx->path_done[DCAM_PATH_BIN]) &&
+				atomic_read(&node->hw_ctx->path_done[DCAM_PATH_GTM_HIST]))) {
+		frame = cam_buf_manager_buf_dequeue(
+			&node->proc_pool, NULL, node->buf_manager_handle);
 		if (frame) {
-			cam_buf_manager_buf_status_cfg(&frame->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
+			cam_buf_manager_buf_status_cfg(
+				&frame->common.buf,
+				CAM_BUF_STATUS_PUT_IOVA,
+				CAM_BUF_IOMMUDEV_DCAM);
 			if (node->data_cb_func)
-				node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, frame, node->data_cb_handle);
+				node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF,
+					frame, node->data_cb_handle);
 		}
 		if (!node->is_3dnr) {
 			ret = dcam_hwctx_offline_reset(node->hw_ctx);
@@ -341,12 +391,14 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 				pr_err("fail to reset dcam%d\n", node->hw_ctx_id);
 		}
 		dcamoffline_ctx_unbind(node);
-		if (pipeline->pipeline_graph->type == CAM_PIPELINE_ONLINERAW_2_COPY_2_USER_2_OFFLINEYUV)
+		if (pipeline->pipeline_graph->type ==
+			CAM_PIPELINE_ONLINERAW_2_COPY_2_USER_2_OFFLINEYUV)
 			if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW)
 				pr_debug("Icap Scene First Statge No Set Complete\n");
 			else if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE) {
 				for (i = 0; i < pipeline->pipeline_graph->node_cnt; i++) {
-					if (pipeline->pipeline_graph->nodes[i].type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW)
+					if (pipeline->pipeline_graph->nodes[i].type ==
+						CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW)
 						break;
 				}
 				cam_lsc_node = pipeline->node_list[i];
@@ -385,6 +437,7 @@ static int dcamoffline_ctx_bind(struct dcam_offline_node *node)
 	node->hw_ctx = &node->dev->hw_ctx[node->hw_ctx_id];
 	node->pm_ctx.blk_pm.idx = node->hw_ctx_id;
 	node->hw_ctx->dcam_slice_mode = node->dcam_slice_mode;
+	node->hw_ctx->node_type = node->node_type;
 	node->hw_ctx->is_offline_proc = 1;
 	node->hw_ctx->is_3dnr = node->is_3dnr;
 	node->hw_ctx->nr3_path_cnt = 0;
@@ -401,9 +454,8 @@ exit:
 
 static struct cam_frame *dcamoffline_cycle_frame(struct dcam_offline_node *node)
 {
-	int ret = 0, loop = 0, cnt = 0;
+	int ret = 0, loop = 0;
 	struct cam_frame *pframe = NULL;
-	struct dcam_offline_port *port = NULL;
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!node) {
@@ -418,19 +470,16 @@ static struct cam_frame *dcamoffline_cycle_frame(struct dcam_offline_node *node)
 	}
 
 	pr_debug("frame %p, dcam%d ch_id %d, buf_fd %d, size %d %d\n", pframe, node->hw_ctx_id,
-		pframe->common.channel_id, pframe->common.buf.mfd, pframe->common.width, pframe->common.height);
-	CAM_QUEUE_FOR_EACH_ENTRY(port, &node->port_queue.head, list) {
-		cnt = atomic_read(&port->is_work);
-		if (port->type == PORT_TRANSFER_OUT && atomic_read(&port->user_cnt) > 0)
-			dcamoffline_node_size_update(node, port, pframe);
-	}
+		pframe->common.channel_id, pframe->common.buf.mfd,
+		pframe->common.width, pframe->common.height);
 
 	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
 	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
 
 	loop = 0;
 	do {
-		ret = cam_buf_manager_buf_enqueue(&node->proc_pool, pframe, &buf_desc, node->buf_manager_handle);
+		ret = cam_buf_manager_buf_enqueue(
+			&node->proc_pool, pframe, &buf_desc, node->buf_manager_handle);
 		if (ret == 0)
 			break;
 		pr_info_ratelimited("wait for proc queue. loop %d\n", loop);
@@ -493,13 +542,19 @@ static int dcamoffline_hw_statis_work_set(struct dcam_offline_node *node)
 		dcamoffline_statis_work_set(pm->afm.bypass, node, PORT_OFFLINE_AFM_OUT);
 		dcamoffline_statis_work_set(pm->pdaf.bypass, node, PORT_OFFLINE_PDAF_OUT);
 		dcamoffline_statis_work_set(pm->afl.afl_info.bypass, node, PORT_OFFLINE_AFL_OUT);
-		dcamoffline_statis_work_set(pm->hist.bayerHist_info.hist_bypass, node, PORT_OFFLINE_BAYER_HIST_OUT);
+		dcamoffline_statis_work_set(
+			pm->hist.bayerHist_info.hist_bypass,
+			node, PORT_OFFLINE_BAYER_HIST_OUT);
 		dcamoffline_statis_work_set(pm->lscm.bypass, node, PORT_OFFLINE_LSCM_OUT);
-		if(hw->ip_isp->isphw_abt->frbg_hist_support)
-			dcamoffline_statis_work_set(pm->hist_roi.hist_roi_info.bypass, node, PORT_OFFLINE_FRGB_HIST_OUT);
-		if ((pm->gtm.gtm_calc_mode == GTM_SW_CALC) && (hw_ctx->hw->ip_isp->isphw_abt->rgb_gtm_support == 0))
+		if (hw->ip_isp->isphw_abt->frbg_hist_support)
+			dcamoffline_statis_work_set(
+				pm->hist_roi.hist_roi_info.bypass,
+				node, PORT_OFFLINE_FRGB_HIST_OUT);
+		if ((pm->gtm.gtm_calc_mode == GTM_SW_CALC)
+			&& (hw_ctx->hw->ip_isp->isphw_abt->rgb_gtm_support == 0))
 			dcamoffline_statis_work_set(0, node, PORT_OFFLINE_GTM_HIST_OUT);
-		if ((pm->rgb_gtm.gtm_calc_mode == GTM_SW_CALC) && (hw_ctx->hw->ip_isp->isphw_abt->rgb_gtm_support == 0))
+		if ((pm->rgb_gtm.gtm_calc_mode == GTM_SW_CALC)
+			&& (hw_ctx->hw->ip_isp->isphw_abt->rgb_gtm_support == 0))
 			dcamoffline_statis_work_set(0, node, PORT_OFFLINE_GTM_HIST_OUT);
 	} else {
 		pm->aem.bypass = 1;
@@ -554,18 +609,22 @@ static int dcamoffline_slice_proc(struct dcam_offline_node *node, struct dcam_is
 	for (i = 0; i < slice->slice_num; i++) {
 		if (slice->slice_valid_num[i] == CAM_DISABLE)
 			continue;
-		ret = wait_for_completion_interruptible_timeout(&node->slice_done, DCAM_OFFLINE_TIMEOUT);
+		ret = wait_for_completion_interruptible_timeout(
+			&node->slice_done, DCAM_OFFLINE_TIMEOUT);
 		if (ret <= 0) {
-			pr_err("fail to wait as dcam%d offline timeout. ret: %d\n", hw_ctx->hw_ctx_id, ret);
+			pr_err("fail to wait as dcam%d offline timeout. ret: %d\n",
+				hw_ctx->hw_ctx_id, ret);
 			trace.type = ABNORMAL_REG_TRACE;
 			trace.idx = hw_ctx->hw_ctx_id;
 			hw->isp_ioctl(hw, ISP_HW_CFG_REG_TRACE, &trace);
 			return -EFAULT;
 		}
 		if (i != 0) {
-			time_out = hw->dcam_ioctl(&wait_time_flag, node->hw_ctx_id, DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx_id);
+			time_out = hw->dcam_ioctl(&wait_time_flag, node->hw_ctx_id,
+				DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx_id);
 			if (time_out > DCAM_OFFLINE_AXI_STOP_TIMEOUT) {
-				pr_warn("Warning:dcam fetch status is busy on %d out of slice_num %d.\n", i, slice->slice_num);
+				pr_warn("Warning:dcam fetch status is busy on %d out of slice_num %d.\n",
+					i, slice->slice_num);
 				return -EFAULT;
 			}
 		}
@@ -576,7 +635,8 @@ static int dcamoffline_slice_proc(struct dcam_offline_node *node, struct dcam_is
 		slice->cur_slice = &slice->slice_trim[i];
 		pr_info("slice%d/%d proc start\n", i, slice->slice_num);
 
-		if (hw->ip_dcam[hw_ctx->hw_ctx_id]->dcamhw_abt->offline_slice_support && slice->slice_num > 1) {
+		if (hw->ip_dcam[hw_ctx->hw_ctx_id]->dcamhw_abt->offline_slice_support
+			&& slice->slice_num > 1) {
 			hw_ctx->slice_proc_mode = OFFLINE_SLICE_PROC;
 			pr_info("slc%d, (%d %d %d %d)\n", i,
 				slice->slice_trim[i].start_x, slice->slice_trim[i].start_y,
@@ -584,11 +644,11 @@ static int dcamoffline_slice_proc(struct dcam_offline_node *node, struct dcam_is
 			dcam_hwctx_slice_set(hw_ctx, fetch, slice);
 		}
 
-		/* IMBLANCE */
 		slice_imblance.idx = hw_ctx->hw_ctx_id;
 		slice_imblance.global_x_start = slice->slice_trim[i].start_x;
 		slice_imblance.global_y_start = slice->slice_trim[i].start_y;
-		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_SLICE_IMBLANCE_SET, &slice_imblance);
+		hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_SLICE_IMBLANCE_SET, &slice_imblance);
 
 		mutex_lock(&pm->lsc.lsc_lock);
 		if (i == 0) {
@@ -599,13 +659,17 @@ static int dcamoffline_slice_proc(struct dcam_offline_node *node, struct dcam_is
 				return ret;
 			}
 		} else if (i == slice->w_slice_num) {
-			/* LSC table is divided into two pieces, grid_offset is the offset address of the lower one,
+			/* LSC table is divided into two pieces,
+			 * grid_offset is the offset address of the lower one,
 			 * grid_offset = index * grid_x_num * 4 * sizeof(uint16_t)
 			 * index:the height of each cell in the table,
 			 * grid_x_num:the number of cells in the wide direction of the table,
 			 * 4:four channels; the type of the table is uint16_t.
 			 */
-			pm->lsc.grid_offset = pm->lsc.grid_x_index * pm->lsc.lens_info.grid_x_num * 4 * sizeof(uint16_t);
+			pm->lsc.grid_offset =
+				pm->lsc.grid_x_index *
+				pm->lsc.lens_info.grid_x_num *
+				4 * sizeof(uint16_t);
 			ret = dcam_init_lsc(pm, 0);
 			if (ret < 0) {
 				mutex_unlock(&pm->lsc.lsc_lock);
@@ -628,7 +692,8 @@ static int dcamoffline_slice_proc(struct dcam_offline_node *node, struct dcam_is
 	return 0;
 }
 
-static struct dcam_isp_k_block *dcamoffline_frm_param_get(struct cam_frame *pframe, struct dcam_offline_node *node)
+static struct dcam_isp_k_block *dcamoffline_frm_param_get(
+	struct cam_frame *pframe, struct dcam_offline_node *node)
 {
 	uint32_t loop = 0;
 	struct cam_frame *param_frm = NULL;
@@ -637,11 +702,18 @@ static struct dcam_isp_k_block *dcamoffline_frm_param_get(struct cam_frame *pfra
 	do {
 		param_frm = CAM_QUEUE_DEQUEUE(&node->blk_param_queue, struct cam_frame, list);
 		if (param_frm) {
+			pr_debug("pm fid %d img fid %d\n",
+				param_frm->common.fid, pframe->common.fid);
 			if (param_frm->common.fid == pframe->common.fid) {
 				param_frm->common.fid = 0xffff;
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 				mutex_unlock(&node->blkpm_dcam_lock);
-				return param_frm->common.blkparam_info.param_block;
+				goto exit;
+			} else if (param_frm->common.fid < pframe->common.fid) {
+				pr_warn("warning: lose frame lead fid no match, pm fid %d img fid %d\n",
+					param_frm->common.fid, pframe->common.fid);
+				param_frm->common.fid = 0xffff;
+				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 			} else
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 		} else
@@ -651,6 +723,9 @@ static struct dcam_isp_k_block *dcamoffline_frm_param_get(struct cam_frame *pfra
 	mutex_unlock(&node->blkpm_dcam_lock);
 	pr_warn("Warning: not get param fm.\n");
 	return NULL;
+
+exit:
+	return param_frm->common.blkparam_info.param_block;
 }
 
 int dcamoffline_blkpm_prepare(struct dcam_offline_node *node, void *param)
@@ -660,13 +735,14 @@ int dcamoffline_blkpm_prepare(struct dcam_offline_node *node, void *param)
 	struct cfg_param_status *cfg_param = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
 	hw = node->dev->hw;
 	cfg_param = (struct cfg_param_status *)param;
-	hw->dcam_ioctl(cfg_param->blkpm_ptr, DCAM_HW_CONTEXT_1, DCAM_HW_CFG_NONZSL_BLOCK_PARAM, &node->pm_ctx.blk_pm);
+	hw->dcam_ioctl(cfg_param->blkpm_ptr, DCAM_HW_CONTEXT_1,
+		DCAM_HW_CFG_NONZSL_BLOCK_PARAM, &node->pm_ctx.blk_pm);
 
 	return ret;
 }
@@ -695,13 +771,14 @@ static int dcamoffline_node_frame_start(void *param)
 	cam_node = (struct cam_node *)node->data_cb_handle;
 	pipeline = (struct cam_pipeline *)cam_node->data_cb_handle;
 	hw = node->dev->hw;
-	pr_info("dcam offline frame start %px\n", param);
+	pr_info("dcam offline frame start %p\n", param);
 	ret = wait_for_completion_interruptible_timeout(&node->frm_done, DCAM_OFFLINE_TIMEOUT);
 	if (ret <= 0) {
-		pr_err("fail to wait dcam offline node %px\n", node);
-		pframe = cam_buf_manager_buf_dequeue(&node->in_pool, NULL, node->buf_manager_handle);
+		pr_err("fail to wait dcam offline node %p\n", node);
+		pframe = cam_buf_manager_buf_dequeue(
+			&node->in_pool, NULL, node->buf_manager_handle);
 		if (!pframe) {
-			pr_warn("warning: no frame from in_q node %px\n", node);
+			pr_warn("warning: no frame from in_q node %p\n", node);
 			return 0;
 		}
 		ret = -EFAULT;
@@ -710,10 +787,12 @@ static int dcamoffline_node_frame_start(void *param)
 	}
 
 	os_adapt_time_get_ts(&node->start_ts);
-	PERFORMANCE_DEBUG("node_start_time %d.%06d\n", node->start_ts.tv_sec, node->start_ts.tv_nsec / NSEC_PER_USEC);
+	PERFORMANCE_DEBUG("node_start_time %lld.%06ld\n",
+		node->start_ts.tv_sec, node->start_ts.tv_nsec / NSEC_PER_USEC);
 
 	wait_time_flag = WAIT_IN_NORMAL_SCENE;
-	time_out = hw->dcam_ioctl(&wait_time_flag, node->hw_ctx_id, DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx_id);
+	time_out = hw->dcam_ioctl(&wait_time_flag, node->hw_ctx_id,
+		DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx_id);
 	if (time_out > DCAM_OFFLINE_AXI_STOP_TIMEOUT) {
 		pr_warn("Warning:dcam fetch status is busy. timeout %d\n", time_out);
 		goto return_buf;
@@ -746,10 +825,50 @@ static int dcamoffline_node_frame_start(void *param)
 
 	pm_pctx = &node->pm_ctx;
 	pm = &pm_pctx->blk_pm;
-	if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE && pframe->common.channel_id != CAM_CH_PRE) {
+	if ((node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE ||
+		node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) &&
+		pframe->common.channel_id != CAM_CH_PRE) {
 		pm = dcamoffline_frm_param_get(pframe, node);
-		if (pm)
+		if (pm) {
 			pm->idx = node->hw_ctx_id;
+			/* only for l3 icap scene */
+			if (pipeline->pipeline_graph->type ==
+				CAM_PIPELINE_ONLINERAW_2_COPY_2_USER_2_OFFLINEYUV) {
+				if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) {
+					pr_debug("update blc %d rgb %d lsc %d\n", pm->blc.blc_info.bypass,
+						pm->rgb.gain_info.bypass, pm->lsc.lens_info.bypass);
+					if (pm->blc.blc_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.blc, &pm->blc, sizeof(struct dcam_dev_blc_param));
+						pm->blc.blc_info.bypass = 1;
+					}
+					if (pm->rgb.gain_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.rgb, &pm->rgb, sizeof(struct dcam_dev_rgb_param));
+						pm->rgb.gain_info.bypass = 1;
+					}
+					if (pm->lsc.lens_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.lsc.lens_info, &pm->lsc.lens_info, sizeof(struct dcam_dev_lsc_info));
+						pm->lsc.lens_info.bypass = 1;
+					}
+				}
+				if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE) {
+					pr_debug("update awbc %d bpc %d grgb %d\n", pm->awbc.awbc_info.awbc_bypass,
+						pm->bpc.bpc_param.bpc_info_l3.bpc_bypass, pm->grgb.grgb_info.bypass);
+					if (pm->awbc.awbc_info.awbc_bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.awbc, &pm->awbc, sizeof(struct dcam_dev_awbc_param));
+						pm->awbc.awbc_info.awbc_bypass = 1;
+					}
+					if (pm->bpc.bpc_param.bpc_info_l3.bpc_bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.bpc, &pm->bpc, sizeof(struct dcam_dev_bpc_param));
+						pm->bpc.bpc_param.bpc_info_l3.bpc_bypass = 1;
+					}
+					if (pm->grgb.grgb_info.bypass == 0) {
+						memcpy(&pm_pctx->blk_pm.grgb, &pm->grgb, sizeof(struct dcam_dev_grgb_param));
+						pm->grgb.grgb_info.bypass = 1;
+					}
+				}
+				pm = &pm_pctx->blk_pm;
+			}
+		}
 		else
 			pm = &pm_pctx->blk_pm;
 	}
@@ -764,7 +883,7 @@ static int dcamoffline_node_frame_start(void *param)
 	}
 
 	/* fetch in node may put it into hw ctx */
-	slice->fetch_fmt= node->fetch.fmt;
+	slice->fetch_fmt = node->fetch.fmt;
 	dcam_slice_needed_info_get(node->hw_ctx, &lbuf_width, pframe->common.width);
 	ret = dcamoffline_hw_statis_work_set(node);
 
@@ -799,9 +918,13 @@ static int dcamoffline_node_frame_start(void *param)
 return_buf:
 	pframe = cam_buf_manager_buf_dequeue(&node->proc_pool, NULL, node->buf_manager_handle);
 	if (!pframe)
-		pframe = cam_buf_manager_buf_dequeue(&node->in_pool, NULL, node->buf_manager_handle);
+		pframe = cam_buf_manager_buf_dequeue(
+			&node->in_pool, NULL, node->buf_manager_handle);
 	if (pframe) {
-		cam_buf_manager_buf_status_cfg(&pframe->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
+		cam_buf_manager_buf_status_cfg(
+			&pframe->common.buf,
+			CAM_BUF_STATUS_PUT_IOVA,
+			CAM_BUF_IOMMUDEV_DCAM);
 		node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe, node->data_cb_handle);
 	}
 input_err:
@@ -811,12 +934,12 @@ input_err:
 		else if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE) {
 			for (i = 0; i < pipeline->pipeline_graph->node_cnt; i++) {
 				if (pipeline->pipeline_graph->nodes[i].type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW)
-						break;
-				}
-				cam_lsc_node = pipeline->node_list[i];
-				lsc_node = (struct dcam_offline_node *)cam_lsc_node->handle;
-				complete(&lsc_node->frm_done);
-				pr_debug("Icap Scene Second Statge Set Twice Complete\n");
+					break;
+			}
+			cam_lsc_node = pipeline->node_list[i];
+			lsc_node = (struct dcam_offline_node *)cam_lsc_node->handle;
+			complete(&lsc_node->frm_done);
+			pr_debug("Icap Scene Second Statge Set Twice Complete\n");
 		} else
 			pr_err("fail to get valid node type\n");
 	}
@@ -844,7 +967,10 @@ static int dcamoffline_pmctx_init(struct dcam_offline_node *node)
 	if (ret)
 		goto alloc_fail;
 
-	ret = cam_buf_manager_buf_status_cfg(&blk_pm->lsc.buf, CAM_BUF_STATUS_GET_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_DCAM);
+	ret = cam_buf_manager_buf_status_cfg(
+		&blk_pm->lsc.buf,
+		CAM_BUF_STATUS_GET_IOVA_K_ADDR,
+		CAM_BUF_IOMMUDEV_DCAM);
 	blk_pm->lsc.buf.bypass_iova_ops = CAM_ENABLE;
 	if (ret)
 		goto map_fail;
@@ -885,7 +1011,10 @@ weight_tab_y_fail:
 	cam_buf_kernel_sys_kfree(pa->weight_tab_x);
 	pa->weight_tab_x = NULL;
 buf_fail:
-	cam_buf_manager_buf_status_cfg(&blk_pm->lsc.buf, CAM_BUF_STATUS_PUT_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_DCAM);
+	cam_buf_manager_buf_status_cfg(
+		&blk_pm->lsc.buf,
+		CAM_BUF_STATUS_PUT_IOVA_K_ADDR,
+		CAM_BUF_IOMMUDEV_DCAM);
 map_fail:
 	cam_buf_free(&blk_pm->lsc.buf);
 alloc_fail:
@@ -906,17 +1035,20 @@ static int dcamoffline_pmctx_deinit(struct dcam_offline_node *node)
 	mutex_destroy(&blk_pm->param_lock);
 	mutex_destroy(&blk_pm->lsc.lsc_lock);
 
-	cam_buf_manager_buf_status_cfg(&blk_pm->lsc.buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_DCAM);
+	cam_buf_manager_buf_status_cfg(
+		&blk_pm->lsc.buf,
+		CAM_BUF_STATUS_MOVE_TO_ALLOC,
+		CAM_BUF_IOMMUDEV_DCAM);
 	cam_buf_free(&blk_pm->lsc.buf);
-	if(blk_pm->lsc.weight_tab) {
+	if (blk_pm->lsc.weight_tab) {
 		cam_buf_kernel_sys_kfree(blk_pm->lsc.weight_tab);
 		blk_pm->lsc.weight_tab = NULL;
 	}
-	if(blk_pm->lsc.weight_tab_x) {
+	if (blk_pm->lsc.weight_tab_x) {
 		cam_buf_kernel_sys_kfree(blk_pm->lsc.weight_tab_x);
 		blk_pm->lsc.weight_tab_x = NULL;
 	}
-	if(blk_pm->lsc.weight_tab_y) {
+	if (blk_pm->lsc.weight_tab_y) {
 		cam_buf_kernel_sys_kfree(blk_pm->lsc.weight_tab_y);
 		blk_pm->lsc.weight_tab_y = NULL;
 	}
@@ -942,34 +1074,46 @@ static int dcamoffline_pmbuf_init(struct dcam_offline_node *node)
 			pr_err("fail to get param_frm.\n");
 			return -1;
 		}
-		param_frm->common.blkparam_info.param_block = cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_isp_k_block));
+		param_frm->common.blkparam_info.param_block =
+			cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_isp_k_block));
 		param_frm->common.fid = 0xffff;
 		if (param_frm->common.blkparam_info.param_block) {
 			cam_block_dcam_init(param_frm->common.blkparam_info.param_block);
 			if (cam_buf_iommu_status_get(CAM_BUF_IOMMUDEV_DCAM) == 0)
 				iommu_enable = 1;
 
-			ret = cam_buf_alloc(&param_frm->common.blkparam_info.param_block->lsc.buf, DCAM_LSC_BUF_SIZE, iommu_enable);
+			ret = cam_buf_alloc(
+				&param_frm->common.blkparam_info.param_block->lsc.buf,
+				DCAM_LSC_BUF_SIZE, iommu_enable);
 			if (ret)
 				goto alloc_fail;
 			pa = &param_frm->common.blkparam_info.param_block->lsc;
+			pa->weight_tab_x = NULL;
+			pa->weight_tab_y = NULL;
+			pa->weight_tab = NULL;
 			mutex_init(&param_frm->common.blkparam_info.param_block->lsc.lsc_lock);
 			mutex_init(&param_frm->common.blkparam_info.param_block->param_lock);
-			ret = cam_buf_manager_buf_status_cfg(&param_frm->common.blkparam_info.param_block->lsc.buf, CAM_BUF_STATUS_GET_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_DCAM);
+			ret = cam_buf_manager_buf_status_cfg(
+				&param_frm->common.blkparam_info.param_block->lsc.buf,
+				CAM_BUF_STATUS_GET_IOVA_K_ADDR,
+				CAM_BUF_IOMMUDEV_DCAM);
 			if (ret)
 				goto map_fail;
-			pa->weight_tab_x = cam_buf_kernel_sys_kzalloc(DCAM_LSC_WEIGHT_TAB_SIZE, GFP_KERNEL);
+			pa->weight_tab_x = cam_buf_kernel_sys_kzalloc(
+				DCAM_LSC_WEIGHT_TAB_SIZE, GFP_KERNEL);
 			if (pa->weight_tab_x == NULL) {
 				ret = -ENOMEM;
 				goto weight_tab_x_fail;
 			}
-			pa->weight_tab_y = cam_buf_kernel_sys_kzalloc(DCAM_LSC_WEIGHT_TAB_SIZE, GFP_KERNEL);
+			pa->weight_tab_y = cam_buf_kernel_sys_kzalloc(
+				DCAM_LSC_WEIGHT_TAB_SIZE, GFP_KERNEL);
 			if (pa->weight_tab_y == NULL) {
 				ret = -ENOMEM;
 				goto weight_tab_y_fail;
 			}
 
-			pa->weight_tab = cam_buf_kernel_sys_kzalloc(DCAM_LSC_WEIGHT_TAB_SIZE, GFP_KERNEL);
+			pa->weight_tab = cam_buf_kernel_sys_kzalloc(
+				DCAM_LSC_WEIGHT_TAB_SIZE, GFP_KERNEL);
 			if (pa->weight_tab == NULL) {
 				ret = -ENOMEM;
 				goto weight_tab_fail;
@@ -977,9 +1121,13 @@ static int dcamoffline_pmbuf_init(struct dcam_offline_node *node)
 			ret = CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frm->list);
 			if (ret) {
 				pr_warn("Warning:fail to enqueue empty queue.\n");
-				cam_buf_manager_buf_status_cfg(&param_frm->common.blkparam_info.param_block->lsc.buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_MAX);
+				cam_buf_manager_buf_status_cfg(
+					&param_frm->common.blkparam_info.param_block->lsc.buf,
+					CAM_BUF_STATUS_MOVE_TO_ALLOC,
+					CAM_BUF_IOMMUDEV_MAX);
 				cam_buf_free(&param_frm->common.blkparam_info.param_block->lsc.buf);
-				cam_buf_kernel_sys_vfree(param_frm->common.blkparam_info.param_block);
+				cam_buf_kernel_sys_vfree(
+					param_frm->common.blkparam_info.param_block);
 				cam_queue_empty_frame_put(param_frm);
 			}
 		} else {
@@ -998,7 +1146,10 @@ weight_tab_y_fail:
 	cam_buf_kernel_sys_kfree(pa->weight_tab_x);
 	pa->weight_tab_x = NULL;
 weight_tab_x_fail:
-	cam_buf_manager_buf_status_cfg(&param_frm->common.blkparam_info.param_block->lsc.buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_MAX);
+	cam_buf_manager_buf_status_cfg(
+		&param_frm->common.blkparam_info.param_block->lsc.buf,
+		CAM_BUF_STATUS_MOVE_TO_ALLOC,
+		CAM_BUF_IOMMUDEV_MAX);
 map_fail:
 	pr_err("fail to map lsc buf.\n");
 	cam_buf_free(&param_frm->common.blkparam_info.param_block->lsc.buf);
@@ -1024,18 +1175,24 @@ static void dcamoffline_pmbuf_destroy(void *param)
 	mutex_destroy(&param_frm->common.blkparam_info.param_block->param_lock);
 	mutex_destroy(&param_frm->common.blkparam_info.param_block->lsc.lsc_lock);
 
-	cam_buf_manager_buf_status_cfg(&param_frm->common.blkparam_info.param_block->lsc.buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_DCAM);
+	cam_buf_manager_buf_status_cfg(
+		&param_frm->common.blkparam_info.param_block->lsc.buf,
+		CAM_BUF_STATUS_MOVE_TO_ALLOC,
+		CAM_BUF_IOMMUDEV_DCAM);
 	cam_buf_free(&param_frm->common.blkparam_info.param_block->lsc.buf);
-	if(param_frm->common.blkparam_info.param_block->lsc.weight_tab) {
-		cam_buf_kernel_sys_kfree(param_frm->common.blkparam_info.param_block->lsc.weight_tab);
+	if (param_frm->common.blkparam_info.param_block->lsc.weight_tab) {
+		cam_buf_kernel_sys_kfree(
+			param_frm->common.blkparam_info.param_block->lsc.weight_tab);
 		param_frm->common.blkparam_info.param_block->lsc.weight_tab = NULL;
 	}
-	if(param_frm->common.blkparam_info.param_block->lsc.weight_tab_x) {
-		cam_buf_kernel_sys_kfree(param_frm->common.blkparam_info.param_block->lsc.weight_tab_x);
+	if (param_frm->common.blkparam_info.param_block->lsc.weight_tab_x) {
+		cam_buf_kernel_sys_kfree(
+			param_frm->common.blkparam_info.param_block->lsc.weight_tab_x);
 		param_frm->common.blkparam_info.param_block->lsc.weight_tab_x = NULL;
 	}
-	if(param_frm->common.blkparam_info.param_block->lsc.weight_tab_y) {
-		cam_buf_kernel_sys_kfree(param_frm->common.blkparam_info.param_block->lsc.weight_tab_y);
+	if (param_frm->common.blkparam_info.param_block->lsc.weight_tab_y) {
+		cam_buf_kernel_sys_kfree(
+			param_frm->common.blkparam_info.param_block->lsc.weight_tab_y);
 		param_frm->common.blkparam_info.param_block->lsc.weight_tab_y = NULL;
 	}
 	cam_buf_kernel_sys_vfree(param_frm->common.blkparam_info.param_block);
@@ -1070,27 +1227,39 @@ static int dcamoffline_recovery(void *handle)
 	complete(&node->slice_done);
 	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
 		node_param.port_id = dcam_port->port_id;
-		ret = node->port_cfg_cb_func(&node_param, PORT_CFG_BUFFER_GET, node->port_cfg_cb_handle);
+		ret = node->port_cfg_cb_func(&node_param,
+			PORT_CFG_BUFFER_GET, node->port_cfg_cb_handle);
 		if (ret)
 			pr_err("fail to get dcam offline port param\n");
 		frame = (struct cam_frame *)(node_param.param);
-		is_frm_port = (dcam_port->port_id == PORT_OFFLINE_FULL_OUT || dcam_port->port_id == PORT_OFFLINE_BIN_OUT || dcam_port->port_id == PORT_OFFLINE_RAW_OUT);
+		is_frm_port = (dcam_port->port_id == PORT_OFFLINE_FULL_OUT
+			|| dcam_port->port_id == PORT_OFFLINE_BIN_OUT
+			|| dcam_port->port_id == PORT_OFFLINE_RAW_OUT);
 		if (frame && is_frm_port)
-			cam_buf_manager_buf_status_cfg(&frame->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
+			cam_buf_manager_buf_status_cfg(
+			&frame->common.buf,
+			CAM_BUF_STATUS_PUT_IOVA,
+			CAM_BUF_IOMMUDEV_DCAM);
 		buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
 		buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
 		buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
-		ret = cam_buf_manager_buf_enqueue(&dcam_port->unprocess_pool, frame, &buf_desc, node->buf_manager_handle);
+		ret = cam_buf_manager_buf_enqueue(
+			&dcam_port->unprocess_pool, frame, &buf_desc, node->buf_manager_handle);
 		if (ret)
-			pr_err("fail to enqueue port %s unprocess pool\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
+			pr_err("fail to enqueue port %s unprocess pool\n",
+				cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
 	}
 
 	frame = cam_buf_manager_buf_dequeue(&node->proc_pool, NULL, node->buf_manager_handle);
 	if (frame)
-		cam_buf_manager_buf_status_cfg(&frame->common.buf, CAM_BUF_STATUS_PUT_IOVA, CAM_BUF_IOMMUDEV_DCAM);
+		cam_buf_manager_buf_status_cfg(
+		&frame->common.buf,
+		CAM_BUF_STATUS_PUT_IOVA,
+		CAM_BUF_IOMMUDEV_DCAM);
 	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ION;
 	buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
-	ret = cam_buf_manager_buf_enqueue(&node->in_pool, frame, &buf_desc, node->buf_manager_handle);
+	ret = cam_buf_manager_buf_enqueue(
+		&node->in_pool, frame, &buf_desc, node->buf_manager_handle);
 	dcamoffline_ctx_unbind(node);
 	complete(&node->frm_done);
 	if (ret == 0)
@@ -1120,7 +1289,8 @@ int dcam_offline_node_port_insert(struct dcam_offline_node *node, void *param)
 	return 0;
 }
 
-struct dcam_offline_port *dcam_offline_node_port_get(struct dcam_offline_node *node, uint32_t port_id)
+struct dcam_offline_port *dcam_offline_node_port_get(
+	struct dcam_offline_node *node, uint32_t port_id)
 {
 	struct dcam_offline_port *dcam_port = NULL;
 
@@ -1146,7 +1316,24 @@ void dcam_offline_node_buffer_clr(struct dcam_offline_node *node)
 	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ALLOC;
 	pframe = cam_buf_manager_buf_dequeue(&node->proc_pool, &buf_desc, node->buf_manager_handle);
 	if (!pframe)
-		pframe = cam_buf_manager_buf_dequeue(&node->in_pool, &buf_desc, node->buf_manager_handle);
+		pframe = cam_buf_manager_buf_dequeue(
+			&node->in_pool, &buf_desc, node->buf_manager_handle);
+}
+
+int dcam_offline_fetch_param_reconfig(struct dcam_offline_node *node, void *param)
+{
+	int ret = 0;
+
+	if (!node || !param) {
+		pr_err("fail to get valid param %px %px\n", node, param);
+		return -EFAULT;
+	}
+
+	node->fetch.fmt = *(uint32_t *)param;
+
+	pr_debug("dcam offline fetch fmt:%d.\n", node->fetch.fmt);
+
+	return ret;
 }
 
 int dcam_offline_node_statis_cfg(struct dcam_offline_node *node, void *param)
@@ -1177,7 +1364,7 @@ int dcam_offline_node_blkpm_fid_set(struct dcam_offline_node *node, void *param)
 	struct cam_frame *param_frame = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -1190,16 +1377,18 @@ int dcam_offline_node_blkpm_fid_set(struct dcam_offline_node *node, void *param)
 				param_frame->common.fid = fid;
 				node->pm = param_frame->common.blkparam_info.param_block;
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frame->list);
-				break;
+				goto exit;
 			} else
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frame->list);
 		} else {
-			pr_warn("Warning:no frame in dcam blk empty queue:%d.\n", node->blk_param_queue.cnt);
+			pr_warn("Warning:no frame in dcam blk empty queue:%d.\n",
+				node->blk_param_queue.cnt);
 			ret = -EFAULT;
 			break;
 		}
 	} while (loop++ < node->blk_param_queue.cnt);
 
+exit:
 	mutex_unlock(&node->blkpm_dcam_lock);
 	return ret;
 }
@@ -1207,7 +1396,7 @@ int dcam_offline_node_blkpm_fid_set(struct dcam_offline_node *node, void *param)
 void dcam_offline_node_param_ptr_reset(struct dcam_offline_node *node)
 {
 	if (!node) {
-		pr_err("fail to get valid param %px.\n", node);
+		pr_err("fail to get valid param %p.\n", node);
 		return;
 	}
 
@@ -1224,7 +1413,7 @@ int dcam_offline_node_blk_param_set(struct dcam_offline_node *node, void *param)
 	struct cam_hw_block_func_get blk_func = {0};
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -1236,6 +1425,9 @@ int dcam_offline_node_blk_param_set(struct dcam_offline_node *node, void *param)
 	}
 	hw = node->dev->hw;
 
+	if (blk_param->sub_block == DCAM_BLOCK_GTM)
+		node->is_offline_gtm = CAM_ENABLE;
+
 	index = blk_param->sub_block;
 	blk_func.index = index;
 	hw->cam_ioctl(hw, CAM_HW_GET_BLK_FUN, &blk_func);
@@ -1243,7 +1435,8 @@ int dcam_offline_node_blk_param_set(struct dcam_offline_node *node, void *param)
 		blk_func.cam_entry->sub_block == blk_param->sub_block) {
 		cfg_fun_ptr = blk_func.cam_entry->cfg_func;
 	} else {
-		pr_err("fail to check param, io_param->sub_block = %d, error\n", blk_param->sub_block);
+		pr_err("fail to check param, io_param->sub_block = %d, error\n",
+			blk_param->sub_block);
 	}
 	if (cfg_fun_ptr == NULL) {
 		pr_debug("block %d not supported.\n", blk_param->sub_block);
@@ -1266,7 +1459,7 @@ int dcam_offline_node_request_proc(struct dcam_offline_node *node, void *param)
 	struct cam_node *cam_node = NULL;
 
 	if (!node || !param) {
-		pr_err("fail to get valid param %px %px\n", node, param);
+		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
 
@@ -1280,15 +1473,22 @@ int dcam_offline_node_request_proc(struct dcam_offline_node *node, void *param)
 
 	if (pipeline->debug_log_switch)
 		pr_info("pipeline_type %s, fid %d, ch_id %d, buf %x, w %d, h %d, pframe->common.is_reserved %d, compress_en %d\n",
-			pipeline->pipeline_graph->name, src_frame->common.fid, src_frame->common.channel_id, src_frame->common.buf.mfd,
-			src_frame->common.width, src_frame->common.height, src_frame->common.is_reserved, src_frame->common.is_compressed);
+			pipeline->pipeline_graph->name, src_frame->common.fid,
+			src_frame->common.channel_id, src_frame->common.buf.mfd,
+			src_frame->common.width, src_frame->common.height,
+			src_frame->common.is_reserved,
+			src_frame->common.is_compressed);
 
-	ret = cam_buf_manager_buf_enqueue(&node->in_pool, src_frame, &buf_desc, node->buf_manager_handle);
+	ret = cam_buf_manager_buf_enqueue(
+		&node->in_pool, src_frame, &buf_desc, node->buf_manager_handle);
 	if (ret == 0)
 		complete(&node->thread.thread_com);
 	else {
 		if (src_frame->common.buf.type == CAM_BUF_USER)
-			cam_buf_manager_buf_status_cfg(&src_frame->common.buf, CAM_BUF_STATUS_MOVE_TO_ALLOC, CAM_BUF_IOMMUDEV_MAX);
+			cam_buf_manager_buf_status_cfg(
+			&src_frame->common.buf,
+			CAM_BUF_STATUS_MOVE_TO_ALLOC,
+			CAM_BUF_IOMMUDEV_MAX);
 		cam_queue_empty_frame_put(src_frame);
 		pr_err("fail to enqueue dcam offline frame\n");
 	}
@@ -1329,7 +1529,7 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 		return NULL;
 	}
 
-	pr_info("node id %d node_dev %px\n", node_id, *param->node_dev);
+	pr_info("node id %d node_dev %p\n", node_id, *param->node_dev);
 	if (*param->node_dev == NULL) {
 		node = cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_offline_node));
 		if (!node) {
@@ -1367,7 +1567,8 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 		return NULL;
 	}
 	node->proc_pool.private_pool_id = ret;
-	pr_debug("reg pool %d %d\n", node->in_pool.private_pool_id, node->proc_pool.private_pool_id);
+	pr_debug("reg pool %d %d\n",
+		node->in_pool.private_pool_id, node->proc_pool.private_pool_id);
 
 	node->dcam_slice_mode = param->dcam_slice_mode;
 	node->dev = param->dev;
@@ -1376,7 +1577,9 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 	node->fetch.pattern = param->pattern;
 	node->fetch.endian = param->endian;
 	node->is_3dnr = param->enable_3dnr;
-	pr_debug("fmt %d, pattern %d, endian %d\n", node->fetch.fmt, node->fetch.pattern, node->fetch.endian);
+	node->alg_type = param->alg_type;
+	pr_debug("fmt %d, pattern %d, endian %d\n",
+		node->fetch.fmt, node->fetch.pattern, node->fetch.endian);
 	node->node_id = node_id;
 	node->node_type = param->node_type;
 	node->hw_ctx_id = DCAM_HW_CONTEXT_MAX;
@@ -1390,24 +1593,25 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 		node->port_cfg_cb_handle = param->port_cfg_cb_handle;
 	}
 
-	if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE) {
+	if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE ||
+		node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) {
 		ret = dcamoffline_pmbuf_init(node);
 		if (ret)
-			pr_warn("Warning:Not alloc pm buffer, take ctx recieve pm.\n");
+			pr_warn("Warning:Not alloc pm buffer, take ctx receive pm.\n");
 	}
 	ret = dcamoffline_pmctx_init(node);
 	if (ret)
 		goto exit;
 
 	thrd = &node->thread;
-	sprintf(thrd->thread_name, "dcam_offline_node%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "dcam_offline_node%d", node->node_id);
 	ret = camthread_create(node, thrd, dcamoffline_node_frame_start);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create dcam offline node thread\n");
 		return NULL;
 	}
 	thrd = &node->recovery_thread;
-	sprintf(thrd->thread_name, "dcam_offline_recovery%d", node->node_id);
+	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "dcam_offline_recovery%d", node->node_id);
 	ret = camthread_create(node, thrd, dcamoffline_recovery);
 	if (unlikely(ret != 0)) {
 		pr_err("fail to create dcam offline node thread\n");
@@ -1447,7 +1651,8 @@ void dcam_offline_node_put(struct dcam_offline_node *node)
 		os_adapt_time_udelay(1000);
 	};
 	if (node->hw_ctx) {
-		pr_warn("warning: offline node unbind or still in_irq_proc %d\n", node->in_irq_proc);
+		pr_warn("warning: offline node unbind or still in_irq_proc %d\n",
+			node->in_irq_proc);
 		dcamoffline_ctx_unbind(node);
 	}
 	if (node->is_3dnr) {

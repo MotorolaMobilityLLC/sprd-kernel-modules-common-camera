@@ -11,10 +11,14 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/version.h>
 #include "dcam_buf.h"
 #include "isp_statis_buf.h"
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
-
+#endif
 #ifdef pr_fmt
 #undef pr_fmt
 #endif

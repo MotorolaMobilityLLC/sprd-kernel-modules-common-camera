@@ -14,12 +14,17 @@
 #ifndef _ROT_DRV_H_
 #define _ROT_DRV_H_
 
+#include <linux/version.h>
 #include <linux/of.h>
 #include <linux/of_device.h>
 #include <linux/dma-buf.h>
 #include <linux/scatterlist.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 
 #include "cam_iommu.h"
 #include "rot_reg.h"

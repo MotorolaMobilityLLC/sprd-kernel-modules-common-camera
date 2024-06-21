@@ -38,13 +38,15 @@ static const char * const syscon_name[] = {
 	"force-shutdown",
 	"shutdown-en", /* clear */
 	"power-state", /* on: 0; off:7 */
-	"aon-apb-mm-eb",
+	"cam-soft-rst-sel",
+	"aon-apb-mm-eb"
 };
 
 enum {
 	FORCE_SHUTDOWN = 0,
 	SHUTDOWN_EN,
 	PWR_STATUS0,
+	CAMSYS_SOFT_RST_SEL,
 	CAMSYS_MM_EB,
 };
 
@@ -191,6 +193,8 @@ static int sprd_cam_pw_on(struct camsys_power_info *pw_info)
 		ret = -EIO;
 		return ret;
 	}
+	/*SOFT RST 0x64020B98 bit3 is set to 0, another module regmap_write 0x64020B98,camera not kernel crash - 2670477*/
+	regmap_update_bits_mmsys(&pw_info->u.qogirl6.regs[CAMSYS_SOFT_RST_SEL], 0);
 	pr_info("Done, i %d\n", i);
 	return ret;
 }

@@ -56,10 +56,13 @@ enum cam_pipeline_cfg_cmd {
 	CAM_PIPELINE_CFG_ICAP_RAW_REPORT_CONDITION,
 	CAM_PIPELINE_GET_CAP_FRAME,
 	CAM_PIPELINE_CFG_PRE_FRAME_STATUS,
+	CAM_PIPELINE_CFG_PRE_OUT_MODE,
 	CAM_PIPELINE_CFG_FLASH_SKIP_FID,
 	CAM_PIPELINE_CFG_BUF_NUM,
 	CAM_PIPELINE_CFG_FETCH_BUF,
+	CAM_PIPELINE_CFG_FETCH_PARAM,
 	CAM_PIPELINE_CFG_REG_MIPICAP_RESET,
+	CAM_PIPELINE_CFG_PORT_RAW_SEL,
 	CAM_PIPELINE_CFG_MAX,
 };
 
@@ -361,12 +364,12 @@ struct cam_pipeline {
 	ret; \
 })
 
-#define CAM_PIPEINE_FRAME_CACHE_NODE_CFG(channel, cmd, par)  ({ \
+#define CAM_PIPEINE_FRAME_CACHE_NODE_CFG(channel, cmd, nodeid, par)  ({ \
 	struct cam_pipeline_cfg_param param_cfg = {0}; \
 	int ret = 0; \
 	param_cfg.node_type = CAM_NODE_TYPE_FRAME_CACHE; \
 	param_cfg.node_param.param = (par); \
-	param_cfg.node_id = FRAME_CACHE_CAP_NODE_ID; \
+	param_cfg.node_id = (nodeid); \
 	if ((channel)->pipeline_handle) \
 		ret = (channel)->pipeline_handle->ops.cfg_param((channel)->pipeline_handle, (cmd), &param_cfg); \
 	else { \
@@ -376,12 +379,12 @@ struct cam_pipeline {
 	ret; \
 })
 
-#define CAM_PIPEINE_PYR_DEC_NODE_CFG(channel, cmd, par)  ({ \
+#define CAM_PIPEINE_PYR_DEC_NODE_CFG(channel, cmd, nodeid, par)  ({ \
 	struct cam_pipeline_cfg_param param_cfg = {0}; \
 	int ret = 0; \
 	param_cfg.node_type = CAM_NODE_TYPE_PYR_DEC; \
 	param_cfg.node_param.param = (par); \
-	param_cfg.node_id = PYR_DEC_NODE_ID; \
+	param_cfg.node_id = (nodeid); \
 	if ((channel)->pipeline_handle) \
 		ret = (channel)->pipeline_handle->ops.cfg_param((channel)->pipeline_handle, (cmd), &param_cfg); \
 	else { \

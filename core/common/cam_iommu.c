@@ -15,10 +15,16 @@
 #include <linux/list.h>
 #include <linux/mutex.h>
 #include <linux/slab.h>
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
-#include <linux/version.h>
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#endif
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_dmabuf.h>
+#elif (KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE)
 #include <uapi/linux/sprd_dmabuf.h>
 #endif
 
@@ -147,7 +153,9 @@ int pfiommu_get_addr(struct pfiommu_info *pfinfo)
 			iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
 			iommu_data.sg_offset = pfinfo->offset[i];
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+			ret = sprd_iommu_map(pfinfo->dev, &iommu_data);
+#elif (KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE)
 			ret = sprd_iommu_map_v2(pfinfo->dev, &iommu_data, buftype);
 #else
 			ret = sprd_iommu_map(pfinfo->dev, &iommu_data);

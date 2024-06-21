@@ -11,8 +11,13 @@
  * GNU General Public License for more details.
  */
 
+#include <linux/version.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 #include <linux/seq_file.h>
 #include <linux/types.h>
 #include <sprd_mm.h>
@@ -495,7 +500,7 @@ struct isp_cfg_ctx_desc s_ctx_desc = {
 	.ops = &cfg_ops,
 };
 
-struct isp_cfg_ctx_desc *isp_cfg_ctx_desc_get()
+struct isp_cfg_ctx_desc *isp_cfg_ctx_desc_get(void)
 {
 	return &s_ctx_desc;
 }

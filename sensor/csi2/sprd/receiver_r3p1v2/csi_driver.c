@@ -361,7 +361,7 @@ int CSI_REG_MWR(unsigned int idx, unsigned int reg, unsigned int msk, unsigned i
 		reg_mwr(0x3000000c,  (1<<(12+idx)), (1<<(12+idx)));
 	}*/
 	unsigned int temp = ((val) & (msk)) | (CSI_REG_RD(idx, reg) & (~(msk)));
-	pr_debug("reg_base 0x%x 0x%x\n", reg_base,CSI_BASE(idx)+reg);
+	pr_debug("reg_base 0x%x 0x%x\n", reg_base, CSI_BASE(idx)+reg);
 	writel_relaxed(temp, (volatile void __iomem *)(CSI_BASE(idx)+reg));
 	return 0;
 }
@@ -390,6 +390,32 @@ int reg_dump_rd(unsigned long reg, int len, char *reg_name)
 	iounmap(reg_base);
 	return 0;
 }
+
+#ifdef SUPPORT_CRC_CALI
+unsigned int csi_crc_status(void)
+{
+	int idx = 0;
+	unsigned long flag = 0;
+	unsigned long reg_base = 0;
+	unsigned int crc_ret = 0;
+	unsigned int crc_status[CSI_MAX_COUNT] = {0};
+
+	for (idx = 0; idx < CSI_MAX_COUNT; idx++) {
+		spin_lock_irqsave(&csi_dump_lock[idx], flag);
+		reg_base = csi_dump_regbase[idx];
+		if (reg_base == 0) {
+			pr_info("CSI %d not used\n", idx);
+		} else {
+			crc_status[idx] = REG_RD(reg_base + 0x24) & 0x00f0;
+			pr_info("CSI %d crc status 0x%x\n", idx, crc_status[idx]);
+			crc_ret |= crc_status[idx];
+		}
+		spin_unlock_irqrestore(&csi_dump_lock[idx], flag);
+	}
+	return crc_ret;
+}
+#endif
+
 void csi_reg_trace(unsigned int idx)
 {
 	unsigned long addr = 0;
@@ -811,12 +837,13 @@ void csi_phy_power_down(struct csi_dt_node_info *csi_info,
 //ANALOG G4L 0X2C:[6] CSI COMBO 0 SHUTDOWNZ; [5] RSTZ; [4:2] ENABLE 0-2; [1] BISTON; [0] BISTOK
 //ANALOG G4L 0X58: CSI_2P2_0_M 0X68:CSI_2P2_1_S
 
-    if (phy->phy_id == PHY_CPHY || phy->phy_id == PHY_4LANE || phy->phy_id == PHY_2P2 ||
-		phy->phy_id == PHY_2P2_M || phy->phy_id == PHY_2P2_S){
+	if (phy->phy_id == PHY_CPHY || phy->phy_id == PHY_4LANE ||
+		phy->phy_id == PHY_2P2 ||
+		phy->phy_id == PHY_2P2_M ||
+		phy->phy_id == PHY_2P2_S)
 		anlg_phy_syscon = phy->anlg_phy_g4l_syscon;
-	}else{
+	else
 		anlg_phy_syscon = phy->anlg_phy_g4_syscon;
-	}
 
 	switch (phy->phy_id ) {
 	case PHY_CPHY:

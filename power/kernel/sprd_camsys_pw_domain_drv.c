@@ -75,14 +75,14 @@ int sprd_glb_mm_pw_on_cfg(void)
 	if (atomic_inc_return(&pw_info->users_pw) == 1) {
 		ret = pw_info->ops->sprd_cam_pw_on(pw_info);
 		if (ret) {
-			atomic_dec_return(&pw_info->users_pw);
+			atomic_dec(&pw_info->users_pw);
 			mutex_unlock(&pw_info->mlock);
 			return ret;
 		}
 
 		ret = pw_info->ops->sprd_cam_domain_eb(pw_info);
 		if (ret) {
-			atomic_dec_return(&pw_info->users_pw);
+			atomic_dec(&pw_info->users_pw);
 			mutex_unlock(&pw_info->mlock);
 			return ret;
 		}

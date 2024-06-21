@@ -54,6 +54,7 @@ struct dcam_isp_k_block {
 	uint32_t idx;/* dcam dev idx */
 	void *dev;/* dcam_pipe_dev dev */
 	uint32_t cfg_id;/*isp cfg idx*/
+	uint32_t latest_skip_num;
 	enum camera_slice_mode dcam_slice_mode;
 	uint32_t raw_fetch_count;
 	enum cam_en_status offline;
@@ -206,11 +207,8 @@ int dcam_k_bayerhist_block(struct dcam_isp_k_block *param);
 int dcam_k_bayerhist_roi(struct dcam_isp_k_block *param);
 int dcam_k_frgbhist_block(struct dcam_isp_k_block *param);
 
-int dcam_k_aem_bypass(struct dcam_isp_k_block *param);
-int dcam_k_aem_mode(struct dcam_isp_k_block *param);
+int dcam_k_aem_block(struct dcam_isp_k_block *param);
 int dcam_k_aem_win(struct dcam_isp_k_block *param);
-int dcam_k_aem_skip_num(struct dcam_isp_k_block *param);
-int dcam_k_aem_rgb_thr(struct dcam_isp_k_block *param);
 
 int dcam_k_afl_block(struct dcam_isp_k_block *param);
 int dcam_k_afl_bypass(struct dcam_isp_k_block *param);
@@ -230,7 +228,6 @@ int dcam_k_afm_skipnum(struct dcam_isp_k_block *param);
 int dcam_k_afm_win_info(struct dcam_isp_k_block *param);
 int dcam_k_afm_iir_info(struct dcam_isp_k_block *param);
 
-int dcam_k_lscm_bypass(struct dcam_isp_k_block *param);
 int dcam_k_lscm_monitor(struct dcam_isp_k_block *param);
 
 int dcam_k_pdaf(struct dcam_isp_k_block *param);

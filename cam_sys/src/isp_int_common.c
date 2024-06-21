@@ -34,7 +34,8 @@ uint32_t irq_done_sw[ISP_CONTEXT_SW_NUM][32];
 
 char *isp_dev_name[] = {"isp0", "isp1"};
 
-static int ispint_common_error_done(enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t is_reset)
+static int ispint_common_error_done(
+	enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t is_reset)
 {
 	struct isp_pipe_dev *dev = NULL;
 	struct isp_hw_context *pctx_hw = NULL;

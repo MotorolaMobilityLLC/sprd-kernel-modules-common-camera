@@ -439,6 +439,17 @@ int csi_api_close(uint32_t phy_id, int sensor_id)
 	return ret;
 }
 
+#ifdef SUPPORT_CRC_CALI
+int csi_api_crc_status(void)
+{
+	int ret = 0;
+
+	ret = csi_crc_status();
+	ret = ret ? 1 : 0;
+	return ret;
+}
+#endif
+
 void csi_api_reg_trace(void)
 {
 	int i = 0;
@@ -450,7 +461,7 @@ EXPORT_SYMBOL(csi_api_reg_trace);
 
 void csi_api_off_ipg(void)
 {
-       csi_ipg_stream_off();
+	csi_ipg_stream_off();
 }
 EXPORT_SYMBOL(csi_api_off_ipg);
 

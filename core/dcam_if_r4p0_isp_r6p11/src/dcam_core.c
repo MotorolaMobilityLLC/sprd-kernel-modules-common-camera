@@ -27,8 +27,12 @@
 #include <linux/platform_device.h>
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
 #include <linux/sprd_iommu.h>
 #include <linux/sprd_ion.h>
+#endif
 #include <linux/workqueue.h>
 #include <linux/pm_wakeup.h>
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))

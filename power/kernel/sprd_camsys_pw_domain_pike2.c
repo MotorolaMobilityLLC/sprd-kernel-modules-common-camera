@@ -1,14 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (C) 2021-2022 UNISOC Communications Inc.
+ * Copyright 2022-2023 Unisoc(Shanghai) Technologies Co.Ltd
  *
- * This software is licensed under the terms of the GNU General Public
- * License version 2, as published by the Free Software Foundation, and
- * may be copied, distributed, and modified under those terms.
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
 #include <linux/clk.h>
@@ -22,9 +27,9 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/pm_domain.h>
+#include <linux/version.h>
 #include <dt-bindings/soc/sprd,pike2-mask.h>
 #include <dt-bindings/soc/sprd,pike2-regs.h>
-
 #include "sprd_camsys_domain.h"
 
 #ifdef pr_fmt
@@ -239,7 +244,8 @@ static int sprd_cam_pw_on(struct camsys_power_info *pw_info)
 		cnt = 0;
 
 		for (j = 0; j < 5; j++) {
-			ret = regmap_read(pw_info->u.pike2.pmu_apb_gpr, REG_PMU_APB_PWR_STATUS0_DBG, &power_state);
+			ret = regmap_read(pw_info->u.pike2.pmu_apb_gpr,
+				REG_PMU_APB_PWR_STATUS0_DBG, &power_state);
 			if (ret == 0 && !(power_state & BIT_PMU_APB_PD_MM_SYS_STATE(0xf)))
 				cnt++;
 			else
@@ -251,7 +257,7 @@ static int sprd_cam_pw_on(struct camsys_power_info *pw_info)
 	}
 
 	if (cnt < 5) {
-		pr_err("fail to pw on mm domain \n");
+		pr_err("fail to pw on mm domain\n");
 		ret = -1;
 		return ret;
 	}

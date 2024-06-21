@@ -19,8 +19,8 @@
 #include "cam_scene.h"
 
 #define IMG_DEVICE_NAME                 "sprd_image"
-#define CAMERA_TIMEOUT                  1500
-#define CAMERA_WATCHDOG_TIMEOUT         500
+#define CAMERA_TIMEOUT                  5000
+#define CAMERA_WATCHDOG_TIMEOUT         1000
 #define CAMERA_RECOVERY_TIMEOUT         100
 #define CAMERA_LONGEXP_TIMEOUT          50000
 #define THREAD_STOP_TIMEOUT             3000
@@ -113,6 +113,7 @@ struct camera_uchannel {
 	uint32_t nonzsl_pre_ratio;
 	struct sprd_img_rect zoom_ratio_base;
 	struct img_size src_size;
+	struct img_size dcam_out_size;
 	struct sprd_img_rect src_crop;
 	struct sprd_img_rect total_src_crop;
 	struct img_size dst_size;
@@ -146,6 +147,8 @@ struct camera_uinfo {
 	uint32_t slice_count;
 	uint32_t zsl_num;
 	uint32_t zsk_skip_num;
+	uint32_t raw_zsl_num;
+	uint32_t raw_zsl_skip_num;
 	enum cam_en_status need_share_buf;
 	uint32_t zoom_conflict_with_ltm;
 	/* for raw alg*/
@@ -160,6 +163,7 @@ struct camera_uinfo {
 	uint32_t buf_num;
 	uint32_t dual_cache_buf_num;
 	uint32_t ipg_skip_first_frm;
+	enum cam_en_status zoom_crop_mode;
 };
 
 struct sprd_img_flash_info {
@@ -182,6 +186,7 @@ struct channel_context {
 	enum cam_en_status enable;
 	uint32_t frm_base_id;
 	uint32_t frm_cnt;
+	uint32_t dump_ee_buf_cnt;
 	atomic_t err_status;
 
 	enum cam_en_status compress_en;
@@ -189,10 +194,12 @@ struct channel_context {
 	enum cam_en_status compress_offline;
 
 	int32_t dcam_port_id;
+	int32_t raw_port_id;
 	int32_t aux_dcam_port_id;
 	int32_t aux_raw_port_id;
 	int32_t isp_port_id;
 	enum cam_en_status need_framecache;
+	enum cam_en_status need_dcam_raw;
 
 	uint32_t zsl_buffer_num;
 	uint32_t zsl_skip_num;
@@ -253,6 +260,7 @@ struct camera_module {
 	uint32_t csi_controller_idx;
 
 	uint32_t binning_limit;/* binning limit: 1 - 1/2,  2 - 1/4 */
+	uint32_t rds_limit;/* raw downsizer limit */
 	enum cam_zoom_type zoom_solution;/* for dynamic zoom type swicth. */
 	struct camera_uinfo cam_uinfo;
 
@@ -272,6 +280,9 @@ struct camera_module {
 
 	uint32_t opt_frame_fid;/* mul_frame opt frame fid*/
 	uint32_t cap_frame_id;
+	uint32_t cur_frame_id;/* current frame fid */
+	atomic_t lsc_frame_id;
+	atomic_t dcam_frame_id;
 
 	struct timer_list cam_timer;
 
@@ -343,5 +354,6 @@ struct cam_ioctl_cmd {
 
 uint32_t camcore_dcampath_id_convert(uint32_t path_k_id);
 int camcore_pre_frame_status(uint32_t param, void *priv_data);
+int camcore_param_start_end(struct camera_module *module, uint32_t scene_id);
 
 #endif

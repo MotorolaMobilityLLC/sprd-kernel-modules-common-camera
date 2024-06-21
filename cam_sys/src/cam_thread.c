@@ -28,7 +28,7 @@ int camthread_loop(void *arg)
 	}
 
 	thrd = (struct cam_thread_info *)arg;
-	pr_info("%s loop starts %px\n", thrd->thread_name, thrd);
+	pr_info("%s loop starts %p\n", thrd->thread_name, thrd);
 	while (1) {
 		if (!IS_ERR_OR_NULL(thrd) && wait_for_completion_interruptible(
 			&thrd->thread_com) == 0) {

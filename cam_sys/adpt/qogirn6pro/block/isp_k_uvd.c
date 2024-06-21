@@ -93,7 +93,8 @@ int isp_k_cfg_uvd(struct isp_io_param *param, struct dcam_isp_k_block *isp_k_par
 
 	switch (param->property) {
 	case ISP_PRO_UVD_BLOCK:
-		ret = copy_from_user((void *)uvd_info, param->property_param, sizeof(struct isp_dev_uvd_info_v1));
+		ret = copy_from_user((void *)uvd_info,
+			param->property_param, sizeof(struct isp_dev_uvd_info_v1));
 		if (ret != 0) {
 			pr_err("fail to copy from user, ret = %d\n", ret);
 			return ret;
@@ -113,7 +114,8 @@ int isp_k_cpy_uvd(struct dcam_isp_k_block *param_block, struct dcam_isp_k_block 
 {
 	int ret = 0;
 	if (isp_k_param->uvd_info_v1.isupdate == 1) {
-		memcpy(&param_block->uvd_info_v1, &isp_k_param->uvd_info_v1, sizeof(struct isp_dev_uvd_info_v1));
+		memcpy(&param_block->uvd_info_v1,
+			&isp_k_param->uvd_info_v1, sizeof(struct isp_dev_uvd_info_v1));
 		isp_k_param->uvd_info_v1.isupdate = 0;
 		param_block->uvd_info_v1.isupdate = 1;
 	}

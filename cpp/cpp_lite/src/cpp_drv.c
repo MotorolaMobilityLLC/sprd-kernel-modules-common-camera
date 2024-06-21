@@ -11,6 +11,7 @@
  * GNU General Public License for more details.
  */
 
+#define __NO_FORTIFY
 #include <linux/clk.h>
 #include <linux/errno.h>
 #include <linux/fs.h>
@@ -28,11 +29,15 @@
 #include <linux/semaphore.h>
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
+#include <linux/version.h>
 #include <os_adapt_common.h>
 #include <sprd_mm.h>
-#include "cam_kernel_adapt.h"
 #include <linux/dma-mapping.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_dmabuf.h>
+#else
 #include <uapi/linux/dma-buf.h>
+#endif
 #include "cam_types.h"
 #include "cpp_drv.h"
 #include "cpp_hw.h"
@@ -141,13 +146,13 @@ static int cppdrv_get_addr(struct cpp_iommu_info *pfinfo)
 		}
 		pfinfo->attachment = dma_buf_attach(pfinfo->dmabuf_p, pfinfo->dev);
 		if (IS_ERR_OR_NULL(pfinfo->attachment)) {
-			pr_err("failed to attach dmabuf %px\n", (void *)pfinfo->dmabuf_p);
+			pr_err("failed to attach dmabuf %p\n", (void *)pfinfo->dmabuf_p);
 			ret = -EINVAL;
 			goto attach_failed;
 		}
 		pfinfo->table = dma_buf_map_attachment(pfinfo->attachment, DMA_BIDIRECTIONAL);
 		if (IS_ERR_OR_NULL(pfinfo->table)) {
-			pr_err("failed to map attachment %px\n", (void *)pfinfo->attachment);
+			pr_err("failed to map attachment %p\n", (void *)pfinfo->attachment);
 			ret = -EINVAL;
 			goto map_attachment_failed;
 		}
@@ -156,7 +161,9 @@ static int cppdrv_get_addr(struct cpp_iommu_info *pfinfo)
 		iommu_data.buf = pfinfo->buf;
 		iommu_data.iova_size = pfinfo->size;
 		iommu_data.ch_type = SPRD_IOMMU_FM_CH_RW;
-
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_data.buf_type = SPRD_IOMMU_BUFTYPE_SYSTEM;
+#endif
 		ret = sprd_iommu_map(pfinfo->dev, &iommu_data);
 		if (ret) {
 			pr_err("fail to get iommu kaddr\n");
@@ -1634,7 +1641,7 @@ static int cppdrv_dma_param_set(void *arg1, void *arg2)
 
 	p->dma_src_addr = p->iommu_src.iova[0];
 	p->dma_dst_addr = p->iommu_dst.iova[0];
-	pr_debug("src fd 0x%x, addr 0x%x, dst fd 0x%x, addr 0x%x\n",
+	pr_debug("src fd 0x%llx, addr 0x%x, dst fd 0x%llx, addr 0x%x\n",
 		parm->input_addr.mfd[0], p->dma_src_addr,
 		parm->output_addr.mfd[0], p->dma_dst_addr);
 

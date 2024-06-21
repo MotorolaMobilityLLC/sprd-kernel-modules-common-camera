@@ -135,7 +135,7 @@ static int dcam_drv_lite_dt_parse(struct device_node *dn, struct cam_hw_info *hw
 				reg_res.name, ip_dcam->phy_base, ip_dcam->reg_base,
 				irq_res.name, ip_dcam->irq_no);
 
-			sprintf(dcam_name, "lite%d_reset", i);
+			snprintf(dcam_name, 20, "lite%d_reset", i);
 			if (!cam_kernel_adapt_syscon_get_args_by_name(lite_node, dcam_name,
 				ARRAY_SIZE(args), args)) {
 				ip_dcam->syscon.rst = args[0];
@@ -145,7 +145,7 @@ static int dcam_drv_lite_dt_parse(struct device_node *dn, struct cam_hw_info *hw
 				return -EINVAL;
 			}
 			#if defined (PROJ_QOGIRN6L)
-			sprintf(dcam_name, "lite%d_mipi_reset", i);
+			snprintf(dcam_name, 20, "lite%d_mipi_reset", i);
 			if (!cam_kernel_adapt_syscon_get_args_by_name(lite_node, dcam_name,
 				ARRAY_SIZE(args), args)) {
 				ip_dcam->syscon.rst_mipi_mask = args[1];
@@ -172,8 +172,11 @@ static int dcam_drv_lite_dt_parse(struct device_node *dn, struct cam_hw_info *hw
 		pr_info("dcam_lite axi_reg_base 0x%lx, count %d\n",soc_dcam_lite->axi_reg_base,count);
 		for (j = 0; j < count; j++)
 			g_dcam_aximbase[j + dcam_if_count] = (unsigned long)reg_base;
-
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_node = of_parse_phandle(lite_node, "unisoc-iommus", 0);
+#else
 		iommu_node = of_parse_phandle(lite_node, "iommus", 0);
+#endif
 		if (iommu_node) {
 			reg_base = of_iomap(iommu_node, 1);
 			if (!reg_base)
@@ -245,11 +248,13 @@ int dcam_drv_dt_parse(struct platform_device *pdev,
 		pr_err("fail to get a valid dcam count, count: %u\n", count);
 		return -EINVAL;
 	}
-
-	pr_info("dev: %s, full name: %s, cam_ahb_gpr: %px, count: %u \n",
+	pr_info("dev: %s, full name: %s, cam_ahb_gpr: %p, count: %u\n",
 		pdev->name, dn->full_name, ahb_map, count);
-
-	iommu_node = of_parse_phandle(dn, "iommus", 0);
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+		iommu_node = of_parse_phandle(dn, "unisoc-iommus", 0);
+#else
+		iommu_node = of_parse_phandle(dn, "iommus", 0);
+#endif
 	if (iommu_node) {
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 4, 0))
 		reg_base = of_iomap(iommu_node, 0);
@@ -343,7 +348,7 @@ int dcam_drv_dt_parse(struct platform_device *pdev,
 			reg_res.name, ip_dcam->phy_base, ip_dcam->reg_base,
 			irq_res.name, ip_dcam->irq_no);
 
-		sprintf(dcam_name, "dcam%d_reset", i);
+		snprintf(dcam_name, ARRAY_SIZE(dcam_name), "dcam%d_reset", i);
 		if (!cam_kernel_adapt_syscon_get_args_by_name(dn, dcam_name,
 			ARRAY_SIZE(args), args)) {
 			ip_dcam->syscon.rst = args[0];

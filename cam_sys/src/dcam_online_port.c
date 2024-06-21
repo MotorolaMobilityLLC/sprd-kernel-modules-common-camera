@@ -116,7 +116,7 @@ static int dcamonline_port_buffer_reset_cfg(void *handle, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 	dcam_online_port = (struct dcam_online_port *)handle;
@@ -148,7 +148,7 @@ static int dcamonline_port_buffer_reset_cfg(void *handle, void *param)
 				return ret;
 			}
 
-			pr_debug("port %s, out_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
+			pr_debug("port %s, out_buf_queue cnt:%d, addr:%lx.\n", cam_port_name_get(dcam_online_port->port_id),
 				cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle),
 				pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 		}
@@ -182,7 +182,7 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 	struct img_size crop_size = {0};
 
 	if (!dcam_port || !zoom_base) {
-		pr_err("fail to get valid %px %px\n", dcam_port, zoom_base);
+		pr_err("fail to get valid %p %p\n", dcam_port, zoom_base);
 		return -EFAULT;
 	}
 
@@ -212,9 +212,9 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 		}
 		dcam_port->out_pitch = cal_sprd_pitch(dcam_port->out_size.w, dcam_port->dcamout_fmt);
 
-		CAM_ZOOM_DEBUG("cfg %s path done. size %d %d %d %d\n",
+		CAM_ZOOM_DEBUG("cfg %s path done. size %d %d %d %d, pitch %d\n",
 			dcam_port->port_id == PORT_RAW_OUT ? "raw" : "full", dcam_port->in_size.w, dcam_port->in_size.h,
-			dcam_port->out_size.w, dcam_port->out_size.h);
+			dcam_port->out_size.w, dcam_port->out_size.h, dcam_port->out_pitch);
 		CAM_ZOOM_DEBUG("sel %d. trim %d %d %d %d\n", dcam_port->raw_src,
 			dcam_port->in_trim.start_x, dcam_port->in_trim.start_y,
 			dcam_port->in_trim.size_x, dcam_port->in_trim.size_y);
@@ -225,7 +225,7 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 		dcam_port->out_size = zoom_base->dst;
 		dcam_port->zoom_ratio_w = zoom_base->ratio_width;
 		dcam_port->total_zoom_crop_w = zoom_base->total_crop_width;
-
+		dcam_port->ori_user_trim = zoom_base->ori_user_crop;
 		invalid = 0;
 		invalid |= ((dcam_port->in_size.w == 0) || (dcam_port->in_size.h == 0));
 		invalid |= ((dcam_port->in_trim.start_x +
@@ -289,7 +289,21 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 			case CAM_RAW_14:
 			case CAM_RAW_8:
 			case CAM_FULL_RGB14:
-				dcampath_bin_scaler_get(crop_size, dst_size, &dcam_port->scaler_sel, &dcam_port->bin_ratio);
+				if (dcam_port->is_rds_out && (crop_size.w != dst_size.w || crop_size.h != dst_size.h)) {
+					pr_debug("rds used. in %d %d, out %d %d\n", crop_size.w, crop_size.h, dst_size.w, dst_size.h);
+					dcam_port->scaler_sel = PORT_SCALER_RAW_DOWNSISER;
+					dcam_port->gphase.rds_input_h_global = dcam_port->in_trim.size_y;
+					dcam_port->gphase.rds_input_w_global = dcam_port->in_trim.size_x;
+					dcam_port->gphase.rds_output_w_global = dcam_port->out_size.w;
+					dcam_port->gphase.rds_output_h_global = dcam_port->out_size.h;
+					cam_scaler_rds_phase_info_calc(&dcam_port->gphase);
+					cam_scaler_dcam_rds_coeff_gen((uint16_t)crop_size.w,
+						(uint16_t)crop_size.h,
+						(uint16_t)dst_size.w,
+						(uint16_t)dst_size.h,
+						(uint32_t *)dcam_port->rds_coeff_buf);
+				} else
+					dcampath_bin_scaler_get(crop_size, dst_size, &dcam_port->scaler_sel, &dcam_port->bin_ratio);
 				break;
 
 			default:
@@ -297,9 +311,9 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 				break;
 		}
 
-		CAM_ZOOM_DEBUG("cfg bin path done. size %d %d  dst %d %d\n",
+		CAM_ZOOM_DEBUG("cfg bin path done. size %d %d  dst %d %d, pitch %d\n",
 			dcam_port->in_size.w, dcam_port->in_size.h,
-			dcam_port->out_size.w, dcam_port->out_size.h);
+			dcam_port->out_size.w, dcam_port->out_size.h, dcam_port->out_pitch);
 		CAM_ZOOM_DEBUG("scaler %d. trim %d %d %d %d\n", dcam_port->scaler_sel,
 			dcam_port->in_trim.start_x, dcam_port->in_trim.start_y,
 			dcam_port->in_trim.size_x, dcam_port->in_trim.size_y);
@@ -432,7 +446,7 @@ static int dcamonline_port_update_pyr_dec_addr(struct dcam_online_port *dcam_por
 	dec_store->align_w = align_w;
 	dec_store->align_h = align_h;
 
-	pr_debug("dcam %d out pitch %d addr %x\n", dec_store->idx, dcam_port->out_pitch, frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
+	pr_debug("dcam %d out pitch %d addr %lx\n", dec_store->idx, dcam_port->out_pitch, frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 	for (i = 0; i < layer_num; i++) {
 		align = align * 2;
 		if (i == 0 && frame->common.is_compressed)
@@ -516,6 +530,8 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		dcam_hwctx_update_path_size(dcam_port, frame, hw_ctx, idx);
 		frame->common.width = dcam_port->out_size.w;
 		frame->common.height = dcam_port->out_size.h;
+		frame->common.raw_src = dcam_port->raw_src;
+		pr_debug("fid %d raw src %d store set\n", frame->common.fid, frame->common.raw_src);
 		break;
 	case PORT_BIN_OUT:
 		if (dcam_port->is_pyr_rec)
@@ -526,7 +542,7 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 				dcam_hwctx_pyr_dec_cfg(dcam_port, frame, hw_ctx, idx);
 			dcam_hwctx_update_path_size(dcam_port, frame, hw_ctx, idx);
 			hw_ctx->next_roi = dcam_port->in_trim;
-			hw_ctx->zoom_ratio = ZOOM_RATIO_DEFAULT * dcam_port->zoom_ratio_w / dcam_port->in_trim.size_x;
+			hw_ctx->zoom_ratio = ZOOM_RATIO_DEFAULT * dcam_port->zoom_ratio_w / dcam_port->ori_user_trim.size_x;
 			hw_ctx->total_zoom = ZOOM_RATIO_DEFAULT * dcam_port->in_size.w / dcam_port->total_zoom_crop_w;
 			pr_debug("total_zoom %d, zoom_ratio %d\n", hw_ctx->total_zoom, hw_ctx->zoom_ratio);
 		}
@@ -537,10 +553,6 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		dcam_hwctx_update_path_size(dcam_port, frame, hw_ctx, idx);
 		frame->common.width = dcam_port->out_size.w;
 		frame->common.height = dcam_port->out_size.h;
-		break;
-	case PORT_AEM_OUT:
-		frame->common.aem_info.skip_num = blk_dcam_pm->aem.skip_num;
-		frame->common.aem_info.win = blk_dcam_pm->aem.win_info;
 		break;
 	case PORT_AFM_OUT:
 		frame->common.afm_info.skip_num = blk_dcam_pm->afm.skip_num;
@@ -553,12 +565,6 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 	case PORT_PDAF_OUT:
 		frame->common.pdaf_info.skip_num = blk_dcam_pm->pdaf.skip_num;
 		frame->common.pdaf_info.roi_info = blk_dcam_pm->pdaf.roi_info;
-		break;
-	case PORT_BAYER_HIST_OUT:
-		frame->common.bayerhist_info.roi_info.stx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_stx;
-		frame->common.bayerhist_info.roi_info.sty = blk_dcam_pm->hist.bayerHist_info.bayer_hist_sty;
-		frame->common.bayerhist_info.roi_info.endx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endx;
-		frame->common.bayerhist_info.roi_info.endy = blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
 		break;
 	case PORT_LSCM_OUT:
 		frame->common.lscm_info = blk_dcam_pm->lscm;
@@ -579,6 +585,8 @@ static void dcamonline_port_aem_update_statis_head(struct dcam_online_port *dcam
 	/* Re-config aem win if it is updated */
 	spin_lock_irqsave(&blk_dcam_pm->aem_win_lock, flags);
 	dcam_k_aem_win(blk_dcam_pm);
+	frame->common.aem_info.win = blk_dcam_pm->aem.win_info;
+	frame->common.aem_info.skip_num = blk_dcam_pm->aem.skip_num;
 	spin_unlock_irqrestore(&blk_dcam_pm->aem_win_lock, flags);
 }
 
@@ -593,6 +601,13 @@ static void dcamonline_port_hist_update_statis_head(struct dcam_online_port *dca
 	/* Re-config hist win if it is updated */
 	spin_lock_irqsave(&blk_dcam_pm->hist.param_update_lock, flags);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_BAYER_HIST_ROI_UPDATE, blk_dcam_pm);
+	frame->common.bayerhist_info.roi_info.stx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_stx;
+	frame->common.bayerhist_info.roi_info.sty = blk_dcam_pm->hist.bayerHist_info.bayer_hist_sty;
+	frame->common.bayerhist_info.roi_info.endx =
+		blk_dcam_pm->hist.bayerHist_info.bayer_hist_endx;
+
+	frame->common.bayerhist_info.roi_info.endy =
+		blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
 	spin_unlock_irqrestore(&blk_dcam_pm->hist.param_update_lock, flags);
 
 }
@@ -752,7 +767,7 @@ static inline struct cam_frame *dcamonline_port_slw_frame_cycle(struct dcam_onli
 	struct cam_frame *out_frame = NULL;
 
 	if (!dcam_port || !hw_ctx) {
-		pr_err("fail to get valid inptr %px %px\n", dcam_port, hw_ctx);
+		pr_err("fail to get valid inptr %p %p\n", dcam_port, hw_ctx);
 		return NULL;
 	}
 
@@ -845,6 +860,7 @@ static int dcamonline_port_base_cfg(struct dcam_online_port *port, struct dcam_o
 		port->raw_src = param->is_raw ? 1 : 0;
 		if (param->is_raw)
 			atomic_set(&port->is_work, 1);
+		pr_debug("vch2 raw_src %d, out fmt %s\n", port->raw_src, camport_fmt_name_get(port->dcamout_fmt));
 		break;
 	default:
 		pr_debug("get known path %s\n", cam_port_name_get(port->port_id));
@@ -867,7 +883,7 @@ static int dcamonline_port_slw_store_set(void *handle, void *param)
 	struct dcam_isp_k_block *blk_dcam_pm = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 	dcam_port = (struct dcam_online_port *)handle;
@@ -966,7 +982,8 @@ static inline int dcamonline_port_frm_set(struct dcam_online_port *dcam_port, st
 	default:
 		if (dcam_port->port_id == PORT_GTM_HIST_OUT)
 			return 0;
-		if (hw_ctx->slowmotion_count && !frame->common.fid && dcam_port->port_id != PORT_AFL_OUT)
+		if (hw_ctx->slowmotion_count && !frame->common.fid &&
+			dcam_port->port_id != PORT_AFL_OUT)
 			frame->common.fid += hw_ctx->slowmotion_count - 1;
 		dcamonline_port_update_addr_and_size(dcam_port, frame, hw_ctx, NULL, hw_ctx->hw_ctx_id, hw_ctx->blk_pm);
 		break;
@@ -1006,7 +1023,7 @@ static int dcamonline_port_store_set(void *handle, void *param)
 	struct dcam_isp_k_block *blk_dcam_pm = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1101,7 +1118,7 @@ int dcam_online_port_buffer_cfg(void *handle, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -1115,6 +1132,7 @@ int dcam_online_port_buffer_cfg(void *handle, void *param)
 	pframe->common.is_reserved = 0;
 	pframe->common.not_use_isp_reserved_buf = 0;
 	pframe->common.priv_data = dcam_online_port;
+	CAM_QUEUE_FRAME_FLAG_RESET(&pframe->common);
 
 	if (dcam_online_port->share_full_path)
 		pool_id.tag_id = CAM_BUF_POOL_SHARE_FULL_PATH;
@@ -1132,7 +1150,7 @@ int dcam_online_port_buffer_cfg(void *handle, void *param)
 		return ret;
 	}
 
-	pr_debug("port %s, out_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
+	pr_debug("port %s, out_buf_queue cnt:%d, addr:%lx.\n", cam_port_name_get(dcam_online_port->port_id),
 		cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle),
 		pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 
@@ -1145,7 +1163,7 @@ int dcam_online_port_param_cfg(void *handle, enum cam_port_cfg_cmd cmd, void *pa
 	struct dcam_online_port *dcam_port = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 	dcam_port = (struct dcam_online_port *)handle;
@@ -1159,6 +1177,9 @@ int dcam_online_port_param_cfg(void *handle, enum cam_port_cfg_cmd cmd, void *pa
 		break;
 	case PORT_CFG_FLASH_SKIP_FID:
 		dcam_port->flash_skip_fid = *(uint32_t *)param;
+		break;
+	case PORT_CFG_PRE_OUT_MODE:
+		dcam_port->is_rds_out = CAM_ENABLE;
 		break;
 	default:
 		pr_err("fail to support port type %d\n", cmd);
@@ -1201,7 +1222,7 @@ int dcam_online_port_buf_alloc(void *handle, struct cam_buf_alloc_desc *param)
 	struct cam_buf_pool_id share_buffer_q = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);;
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -1;
 	}
 
@@ -1228,8 +1249,10 @@ int dcam_online_port_buf_alloc(void *handle, struct cam_buf_alloc_desc *param)
 			port->pyr_out_fmt, 1, DCAM_PYR_DEC_LAYER_NUM);
 	size = ALIGN(size, CAM_BUF_ALIGN_SIZE);
 
-	/* TBD: need to add buf_desc*/
 	total = param->dcamonline_buf_alloc_num;
+
+	if (param->alg_type == ALG_TYPE_CAP_XDR && port->port_id == PORT_RAW_OUT)
+		total = 0;
 
 	pr_info("port:%s, cam%d, ch_id %d, buffer size: %u (%u x %u), fmt %s, pyr fmt %s, num %d\n",
 		cam_port_name_get(port->port_id), param->cam_idx, ch_id, size, width, height,
@@ -1299,7 +1322,8 @@ void *dcam_online_port_get(uint32_t port_id, struct dcam_online_port_desc *param
 		return NULL;
 	}
 
-	pr_debug("port id %s param %px node_dev %px\n", cam_port_name_get(port_id), param, *param->port_dev);
+	pr_debug("port id %s param %p node_dev %p\n",
+		cam_port_name_get(port_id), param, *param->port_dev);
 	if (*param->port_dev == NULL) {
 		port = cam_buf_kernel_sys_vzalloc(sizeof(struct dcam_online_port));
 		if (!port) {
@@ -1350,6 +1374,17 @@ void *dcam_online_port_get(uint32_t port_id, struct dcam_online_port_desc *param
 		return NULL;
 	}
 	port->result_pool.private_pool_id = ret;
+
+	port->is_rds_out = CAM_DISABLE;
+	if (port->port_id == PORT_BIN_OUT) {
+		port->rds_coeff_size = RDS_COEF_TABLE_SIZE;
+		port->rds_coeff_buf = cam_buf_kernel_sys_vzalloc(port->rds_coeff_size);
+		if (port->rds_coeff_buf == NULL) {
+			port->rds_coeff_size = 0;
+			pr_err("fail to alloc rds coeff buffer.\n");
+			return NULL;
+		}
+	}
 
 	if (port->port_id == PORT_FULL_OUT)
 		port->share_full_path = param->share_full_path;
@@ -1411,6 +1446,11 @@ void dcam_online_port_put(struct dcam_online_port *port)
 			} while(1);
 		}
 
+		if (port->port_id == PORT_BIN_OUT && port->rds_coeff_buf) {
+			cam_buf_kernel_sys_vfree(port->rds_coeff_buf);
+			port->rds_coeff_buf = NULL;
+			port->rds_coeff_size = 0;
+		}
 		port->data_cb_func = NULL;
 		port->port_cfg_cb_func = NULL;
 		port->zoom_cb_func = NULL;

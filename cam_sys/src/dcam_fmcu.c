@@ -268,6 +268,7 @@ static int dcamfmcu_ctx_deinit(void *handle)
 		ion_buf = &fmcu_ctx->ion_pool[i];
 		cam_buf_manager_buf_status_cfg(ion_buf, CAM_BUF_STATUS_PUT_IOVA_K_ADDR, CAM_BUF_IOMMUDEV_DCAM);
 		cam_buf_free(ion_buf);
+		ion_buf = NULL;
 	}
 
 	pr_debug("Done\n");
@@ -308,7 +309,7 @@ struct dcam_fmcu_ctx_desc *dcam_fmcu_ctx_desc_get(void *arg, uint32_t hw_idx)
 			fmcu = &s_fmcu_desc[i];
 			fmcu->hw_ctx_id = hw_idx;
 			fmcu->hw = hw;
-			pr_info("fmcu %d , %px\n", fmcu->fid, fmcu);
+			pr_info("fmcu %d , %p\n", fmcu->fid, fmcu);
 			break;
 		}
 		atomic_dec(&s_fmcu_desc[i].user_cnt);

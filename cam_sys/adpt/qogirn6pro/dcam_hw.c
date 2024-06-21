@@ -29,16 +29,9 @@
 #define DCAM_BLOCK_SUM                 270
 #define IS_DCAM_IF(idx)                ((idx) < 2)
 
-static uint32_t g_ltm_bypass = 1;
 static atomic_t clk_users;
-extern contr_cap_eof;
+extern uint32_t contr_cap_eof;
 static int dcamhw_force_copy(void *handle, void *arg);
-static uint32_t dcam_fbc_store_base[DCAM_FBC_PATH_NUM] = {
-	DCAM_YUV_FBC_SCAL_BASE,
-	/* full path share fbc with raw path*/
-	DCAM_FBC_RAW_BASE,
-	DCAM_FBC_RAW_BASE,
-};
 
 static struct qos_reg nic400_dcam_blk_mtx_qos_list[] = {
 #if defined (PROJ_QOGIRN6PRO)
@@ -333,7 +326,7 @@ static int dcamhw_fmcu_reset(void *handle, void *arg)
 	#endif
 
 	if (!handle || !arg) {
-		pr_err("fail to get input arg %px, %px\n", handle, arg);
+		pr_err("fail to get input arg %p, %p\n", handle, arg);
 		return -EFAULT;
 	}
 
@@ -446,8 +439,10 @@ static int dcamhw_start(void *handle, void *arg)
 	DCAM_REG_WR(parm->idx, DCAM_INT0_CLR, 0xFFFFFFFF);
 	DCAM_REG_WR(parm->idx, DCAM_INT1_CLR, 0xFFFFFFFF);
 	/* see DCAM_PREVIEW_SOF in dcam_int.h for details */
-	if (parm->raw_callback == 1 || parm->cap_info.cap_size.size_x > DCAM_TOTAL_LBUF || parm->cap_info.ipg_skip_first_frm)
-		DCAM_REG_WR(parm->idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL | BIT(DCAM_IF_IRQ_INT0_SENSOR_SOF));
+	if (parm->raw_callback == 1 || parm->cap_info.cap_size.size_x > DCAM_TOTAL_LBUF ||
+		parm->cap_info.ipg_skip_first_frm)
+		DCAM_REG_WR(parm->idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL |
+			BIT(DCAM_IF_IRQ_INT0_SENSOR_SOF));
 	else
 		DCAM_REG_WR(parm->idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL);
 
@@ -776,7 +771,9 @@ static void dcamhw_axi_common_reset(struct cam_hw_info *hw, struct cam_hw_soc_in
 	write_lock_irqsave(&soc->cam_ahb_lock, lock_flag);
 	if (time_out >= DCAM_AXI_STOP_TIMEOUT) {
 		pr_err("fail to dcam axim timeout dbg_status 0x%x, dcam0/1 path_busy 0x%x, 0x%x\n",
-			DCAM_AXIM_RD(DCAM_ID_0, dbg_reg), DCAM_REG_RD(DCAM_ID_0, DCAM_PATH_BUSY), DCAM_REG_RD(DCAM_ID_1, DCAM_PATH_BUSY));
+			DCAM_AXIM_RD(DCAM_ID_0, dbg_reg),
+			DCAM_REG_RD(DCAM_ID_0, DCAM_PATH_BUSY),
+			DCAM_REG_RD(DCAM_ID_1, DCAM_PATH_BUSY));
 	} else {
 		/* reset dcam all (0/1/2/bus) */
 		regmap_update_bits(soc->cam_ahb_gpr, ip->syscon.all_rst, flag, flag);
@@ -935,11 +932,13 @@ static int dcamhw_fetch_set(void *handle, void *arg)
 
 	pr_info("size [%d %d], start %d, pitch %d, 0x%x fmt %s\n",
 		fetch->fetch_info->trim.size_x, fetch->fetch_info->trim.size_y,
-		fetch->fetch_info->trim.start_x, fetch_pitch, fetch->fetch_info->addr.addr_ch0, camport_fmt_name_get(fetch->fetch_info->fmt));
+		fetch->fetch_info->trim.start_x, fetch_pitch, fetch->fetch_info->addr.addr_ch0,
+		camport_fmt_name_get(fetch->fetch_info->fmt));
 	/* (bitfile)unit 32b,(spec)64b */
 	DCAM_REG_WR(fetch->idx, DCAM_INT0_CLR, 0xFFFFFFFF);
 	if (fetch->virtualsensor_pre_sof)
-		DCAM_REG_WR(fetch->idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL & (~BIT_2) | BIT(DCAM_IF_IRQ_INT0_PREIEW_SOF));
+		DCAM_REG_WR(fetch->idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL &
+		(~BIT_2) | BIT(DCAM_IF_IRQ_INT0_PREIEW_SOF));
 	else
 		DCAM_REG_WR(fetch->idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL & (~BIT_2));
 
@@ -1504,11 +1503,11 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 		DCAM_REG_MWR(idx, DCAM_BUF_CTRL, BIT_3, BIT_3);
 
 		pr_debug("scaler_sel %d deci_x_eb %d deci_x %d deci_y_eb %d deci_y %d\n", sizearg->scaler_sel, sizearg->deci.deci_x_eb, sizearg->deci.deci_x, sizearg->deci.deci_y_eb, sizearg->deci.deci_y);
-		if (sizearg->scaler_sel == DCAM_SCALER_BYPASS) {
+		if (sizearg->scaler_sel == PORT_SCALER_BYPASS) {
 			DCAM_REG_MWR(idx, DCAM_SCL0_CFG, BIT_1, BIT_1);
 			if ((sizearg->in_size.w == sizearg->out_size.w) && (sizearg->in_size.h == sizearg->out_size.h))
 				DCAM_REG_MWR(idx, DCAM_SCL0_CFG, BIT_0, 1);
-		} else if (sizearg->scaler_sel == DCAM_SCALER_BY_YUVSCALER) {
+		} else if (sizearg->scaler_sel == PORT_SCALER_BY_YUVSCALER) {
 			DCAM_REG_MWR(idx, DCAM_SCL0_CFG, BIT_1, 0 << 1);
 
 			DCAM_REG_MWR(idx, DCAM_SCL0_CFG, 0x1f << 11, sizearg->scaler_info->scaler_uv_ver_tap << 11);
@@ -1543,7 +1542,8 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 			reg_val = DCAM_REG_RD(idx, DCAM_BUF_CTRL);
 			reg_val = reg_val & BIT_19;
 			DCAM_REG_MWR(idx, DCAM_BUF_CTRL, BIT_19, ~reg_val);
-		}
+		} else
+			pr_err("fail to get invalid scaler_sel %d\n", sizearg->scaler_sel);
 
 		DCAM_REG_WR(idx, DCAM_SCL0_TRIM1_START, 0);
 		reg_val = (sizearg->out_size.h << 16) | sizearg->out_size.w;
@@ -1601,6 +1601,10 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 				DCAM_REG_WR(idx, DCAM_RAW_PATH_CROP_START, reg_val);
 				reg_val = (sizearg->in_trim.size_y << 16) | sizearg->in_trim.size_x;
 				DCAM_REG_WR(idx, DCAM_RAW_PATH_CROP_SIZE, reg_val);
+				reg_val = (sizearg->in_trim.start_y << 16) | sizearg->in_trim.start_x;
+				DCAM_REG_WR(idx, DCAM_CROP1_START, reg_val);
+				reg_val = (sizearg->in_trim.size_y << 16) | sizearg->in_trim.size_x;
+				DCAM_REG_WR(idx, DCAM_CROP1_SIZE, reg_val);
 			}
 		} else {
 			DCAM_REG_MWR(idx, DCAM_RAW_PATH_CFG, BIT_1, 0);
@@ -1770,7 +1774,8 @@ static int dcamhw_slice_fetch_set(void *handle, void *arg)
 
 	DCAM_REG_WR(idx, DCAM_INT0_CLR, 0xFFFFFFFF);
 	if (slicearg->virtualsensor_pre_sof)
-		DCAM_REG_WR(idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL & (~BIT_2) | BIT(DCAM_IF_IRQ_INT0_PREIEW_SOF));
+		DCAM_REG_WR(idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL &
+		(~BIT_2) | BIT(DCAM_IF_IRQ_INT0_PREIEW_SOF));
 	else
 		DCAM_REG_WR(idx, DCAM_INT0_EN, DCAMINT_IRQ_LINE_EN0_NORMAL & (~BIT_2));
 	DCAM_REG_WR(idx, DCAM_INT1_CLR, 0xFFFFFFFF);
@@ -1787,7 +1792,8 @@ static int dcamhw_slice_fetch_set(void *handle, void *arg)
 	DCAM_AXIM_MWR(idx, IMG_FETCH_CTRL, BIT_1 | BIT_0, val);
 	DCAM_AXIM_MWR(idx, IMG_FETCH_CTRL, BIT_3 | BIT_2, fetch->endian << 2);
 	DCAM_AXIM_MWR(idx, IMG_FETCH_CTRL, BIT_18 | BIT_17 | BIT_16, bwu_shift << 16);
-	DCAM_AXIM_WR(idx, IMG_FETCH_SIZE, (slicearg->fetch_size.h << 16) | (slicearg->fetch_size.w & 0x3fff));
+	DCAM_AXIM_WR(idx, IMG_FETCH_SIZE, (slicearg->fetch_size.h << 16) |
+		(slicearg->fetch_size.w & 0x3fff));
 	DCAM_AXIM_WR(idx, IMG_FETCH_X, (fetch_pitch << 16) | (0 & 0x3fff));
 
 	return 0;
@@ -2134,11 +2140,7 @@ static int dcamhw_blocks_setstatis(void *handle, void *arg)
 	if (p->idx == DCAM_HW_CONTEXT_MAX)
 		return 0;
 
-	p->aem.update = 0xff;
-	dcam_k_aem_bypass(p);
-	dcam_k_aem_mode(p);
-	dcam_k_aem_skip_num(p);
-	dcam_k_aem_rgb_thr(p);
+	dcam_k_aem_block(p);
 	dcam_k_aem_win(p);
 
 	dcam_k_afm_block(p);
@@ -2151,7 +2153,6 @@ static int dcamhw_blocks_setstatis(void *handle, void *arg)
 	dcam_k_frgbhist_block(p);
 
 	dcam_k_lscm_monitor(p);
-	dcam_k_lscm_bypass(p);
 
 	dcam_k_pdaf(p);
 	dcam_k_3dnr_me(p);
@@ -2200,10 +2201,13 @@ static int dcamhw_set_store_addr(void *handle, void *arg)
 		if ((param->frame_addr[1] == 0) && (param->out_fmt & CAM_YUV_BASE))
 			param->frame_addr[1] = param->frame_addr[0] + param->out_pitch * param->out_size.h;
 		DCAM_REG_WR(idx, DCAM_STORE4_SLICE_U_ADDR, param->frame_addr[1]);
+		pr_debug("store addr %08x, %08x, pitch %d fmt %d\n", param->frame_addr[0], param->frame_addr[1],
+			param->out_pitch, param->out_fmt);
 		break;
 	case DCAM_PATH_RAW:
 		DCAM_REG_MWR(idx, DCAM_PATH_SEL, BIT_4, 0);
 		DCAM_REG_WR(idx, DCAM_RAW_PATH_BASE_WADDR, param->frame_addr[0]);
+		pr_debug("store addr %08x\n", param->frame_addr[0]);
 		break;
 	case DCAM_PATH_AEM:
 		DCAM_REG_WR(idx, DCAM_AEM_BASE_WADDR, param->frame_addr[0]);
@@ -2248,6 +2252,8 @@ static int dcamhw_set_store_addr(void *handle, void *arg)
 		break;
 	case DCAM_PATH_LSCM:
 		DCAM_REG_WR(idx, DCAM_LSCM_BASE_WADDR, param->frame_addr[0]);
+		break;
+	case DCAM_PATH_GTM_HIST:
 		break;
 	default:
 		pr_err("fail to get valid path id%d\n", path_id);
@@ -2861,7 +2867,8 @@ static int dcamhw_slice_imblance_set(void *handle, void *arg)
 		return 0;
 
 	DCAM_REG_WR(idx, DCAM_NLM_IMBLANCE_PARA30,
-		((slice_imblance->global_y_start & 0xFFFF) << 16) | (slice_imblance->global_x_start & 0xFFFF));
+		((slice_imblance->global_y_start & 0xFFFF) << 16) |
+		(slice_imblance->global_x_start & 0xFFFF));
 	return 0;
 }
 
@@ -2872,7 +2879,7 @@ static int dcamhw_block_param_config(void *handle, void *arg)
 	struct isp_pipeline_param_n6pro *blkpm_ptr = NULL;
 
 	if (!handle || !arg) {
-		pr_err("fail to get input arg :%px, %px.\n", handle, arg);
+		pr_err("fail to get input arg :%p, %p.\n", handle, arg);
 		return -EFAULT;
 	}
 
@@ -2880,53 +2887,66 @@ static int dcamhw_block_param_config(void *handle, void *arg)
 	blkpm_ptr = (struct isp_pipeline_param_n6pro *)handle;
 
 	if (blkpm_ptr->lsc_param.update_flag) {
-		memcpy(&pm_ctx->lsc.lens_info, &blkpm_ptr->lsc_param, sizeof(struct dcam_dev_lsc_info));
+		memcpy(&pm_ctx->lsc.lens_info,
+			&blkpm_ptr->lsc_param, sizeof(struct dcam_dev_lsc_info));
 		ret = dcam_k_lsc_block(pm_ctx);
 		if (ret)
 			pm_ctx->lsc.lens_info.bypass = 1;
 	}
-	if (blkpm_ptr->awbc_param.update_flag) {
-		memcpy(&pm_ctx->awbc.awbc_info, &blkpm_ptr->awbc_param, sizeof(struct dcam_dev_awbc_info));
-	}
-	if (blkpm_ptr->blc_param.update_flag) {
-		memcpy(&pm_ctx->blc.blc_info, &blkpm_ptr->blc_param, sizeof(struct dcam_dev_blc_info));
-	}
-	if (blkpm_ptr->bpc_param.update_flag) {
-		memcpy(&pm_ctx->bpc_n6pro.bpc_param_n6pro.bpc_info, &blkpm_ptr->bpc_param, sizeof(struct dcam_dev_bpc_info_v1));
-	}
-	if (blkpm_ptr->ppi_param.update_flag) {
-		memcpy(&pm_ctx->bpc.bpc_ppi_info, &blkpm_ptr->ppi_param, sizeof(struct dcam_bpc_ppi_info));
-	}
-	if (blkpm_ptr->gain_param.update_flag) {
-		memcpy(&pm_ctx->rgb.gain_info, &blkpm_ptr->gain_param, sizeof(struct dcam_dev_rgb_gain_info));
-	}
-	if (blkpm_ptr->gtm_param.update_flag) {
-		memcpy(&pm_ctx->rgb_gtm.rgb_gtm_info, &blkpm_ptr->gtm_param, sizeof(struct dcam_dev_rgb_gtm_block_info));
-	}
-	if (blkpm_ptr->dither_param.update_flag) {
-		memcpy(&pm_ctx->rgb.rgb_dither, &blkpm_ptr->dither_param, sizeof(struct dcam_dev_rgb_dither_info));
-	}
-	if (blkpm_ptr->cmc10_param.update_flag) {
-		memcpy(&pm_ctx->cmc10_info, &blkpm_ptr->cmc10_param, sizeof(struct isp_dev_cmc10_info));
-	}
+	if (blkpm_ptr->awbc_param.update_flag)
+		memcpy(&pm_ctx->awbc.awbc_info,
+			&blkpm_ptr->awbc_param, sizeof(struct dcam_dev_awbc_info));
+
+	if (blkpm_ptr->blc_param.update_flag)
+		memcpy(&pm_ctx->blc.blc_info,
+			&blkpm_ptr->blc_param, sizeof(struct dcam_dev_blc_info));
+
+	if (blkpm_ptr->bpc_param.update_flag)
+		memcpy(&pm_ctx->bpc_n6pro.bpc_param_n6pro.bpc_info,
+			&blkpm_ptr->bpc_param, sizeof(struct dcam_dev_bpc_info_v1));
+
+	if (blkpm_ptr->ppi_param.update_flag)
+		memcpy(&pm_ctx->bpc.bpc_ppi_info,
+			&blkpm_ptr->ppi_param, sizeof(struct dcam_bpc_ppi_info));
+
+	if (blkpm_ptr->gain_param.update_flag)
+		memcpy(&pm_ctx->rgb.gain_info,
+			&blkpm_ptr->gain_param, sizeof(struct dcam_dev_rgb_gain_info));
+
+	if (blkpm_ptr->gtm_param.update_flag)
+		memcpy(&pm_ctx->rgb_gtm.rgb_gtm_info,
+			&blkpm_ptr->gtm_param, sizeof(struct dcam_dev_rgb_gtm_block_info));
+
+	if (blkpm_ptr->dither_param.update_flag)
+		memcpy(&pm_ctx->rgb.rgb_dither,
+			&blkpm_ptr->dither_param, sizeof(struct dcam_dev_rgb_dither_info));
+
+	if (blkpm_ptr->cmc10_param.update_flag)
+		memcpy(&pm_ctx->cmc10_info,
+			&blkpm_ptr->cmc10_param, sizeof(struct isp_dev_cmc10_info));
+
 	if (blkpm_ptr->nlm_param.update_flag) {
-		memcpy(&pm_ctx->nlm_info_base, &blkpm_ptr->nlm_param, sizeof(struct isp_dev_nlm_info_v2));
+		memcpy(&pm_ctx->nlm_info_base,
+			&blkpm_ptr->nlm_param, sizeof(struct isp_dev_nlm_info_v2));
 		ret = dcam_k_save_vst_ivst(pm_ctx);
 		if (ret)
 			pm_ctx->nlm_info_base.bypass = 1;
 	}
-	if (blkpm_ptr->imbalance_param.update_flag) {
-		memcpy(&pm_ctx->imbalance_info_base2, &blkpm_ptr->imbalance_param, sizeof(struct isp_dev_nlm_imblance_v2));
-	}
-	if (blkpm_ptr->cce_param.update_flag) {
-		memcpy(&pm_ctx->cce_info, &blkpm_ptr->cce_param, sizeof(struct isp_dev_cce_info));
-	}
-	if (blkpm_ptr->cfa_param.update_flag) {
-		memcpy(&pm_ctx->cfa_info_v1, &blkpm_ptr->cfa_param, sizeof(struct isp_dev_cfa_info_v1));
-	}
-	if (blkpm_ptr->gamma_param.update_flag) {
-		memcpy(&pm_ctx->gamma_info_v1.gamma_info, &blkpm_ptr->gamma_param, sizeof(struct isp_dev_gamma_info_v1));
-	}
+	if (blkpm_ptr->imbalance_param.update_flag)
+		memcpy(&pm_ctx->imbalance_info_base2,
+			&blkpm_ptr->imbalance_param, sizeof(struct isp_dev_nlm_imblance_v2));
+
+	if (blkpm_ptr->cce_param.update_flag)
+		memcpy(&pm_ctx->cce_info,
+			&blkpm_ptr->cce_param, sizeof(struct isp_dev_cce_info));
+
+	if (blkpm_ptr->cfa_param.update_flag)
+		memcpy(&pm_ctx->cfa_info_v1,
+			&blkpm_ptr->cfa_param, sizeof(struct isp_dev_cfa_info_v1));
+
+	if (blkpm_ptr->gamma_param.update_flag)
+		memcpy(&pm_ctx->gamma_info_v1.gamma_info,
+			&blkpm_ptr->gamma_param, sizeof(struct isp_dev_gamma_info_v1));
 
 	return 0;
 }
@@ -2935,18 +2955,47 @@ static int dcamhw_reset_mipicap_fetch(void *handle, void *arg)
 {
 	enum dcam_id idx = 0;
 
-	if (!handle || !arg) {
+	if (!arg) {
 		pr_err("fail to get input arg\n");
 		return -EFAULT;
 	}
-
 	idx = *(uint32_t *)arg;
-
-	pr_debug("DCAM%d: reset mipi cap fetch.\n", idx);
-
 	DCAM_REG_MWR(idx, DCAM_MIPI_CAP_CFG, BIT_12, 0 << 12);
-
+	pr_debug("DCAM%d: reset mipi cap fetch.\n", idx);
 	return 0;
+}
+
+static int dcamhw_raw_path_src_sel(void *handle, void *arg)
+{
+	int ret = 0;
+	struct dcam_hw_path_ctrl *pathctl = NULL;
+
+	pathctl = (struct dcam_hw_path_ctrl *)arg;
+	switch (pathctl->raw_sel) {
+	case ORI_RAW_SRC_SEL:
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_13, 1 << 13);
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_4 | BIT_5, 3 << 4);
+		break;
+	case LSC_RAW_SRC_SEL:
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_13, 0 << 13);
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_4 | BIT_5, 1<< 4);
+		break;
+	case BPC_RAW_SRC_SEL:
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_13, 0 << 13);
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_4 | BIT_5, 2 << 4);
+		break;
+	case PROCESS_RAW_SRC_SEL:
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_13, 0);
+		DCAM_REG_MWR(pathctl->idx, DCAM_RAW_PATH_CFG, BIT_4 | BIT_5, 0 << 4);
+		break;
+	default:
+		pr_err("fail to support src_sel %d\n", pathctl->raw_sel);
+		ret = -EINVAL;
+		break;
+	}
+	pr_debug("DCAM%d: raw path sel %d set done\n", pathctl->idx, pathctl->raw_sel);
+
+	return ret;
 }
 
 static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
@@ -3005,6 +3054,7 @@ static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_SLICE_IMBLANCE_SET,    dcamhw_slice_imblance_set},
 	{DCAM_HW_CFG_NONZSL_BLOCK_PARAM,    dcamhw_block_param_config},
 	{DCAM_HW_CFG_MIPI_CAP_FETCH_RESET,  dcamhw_reset_mipicap_fetch},
+	{DCAM_HW_CFG_PATH_SRC_SEL,          dcamhw_raw_path_src_sel},
 };
 
 static hw_ioctl_fun dcamhw_ioctl_fun_get(enum dcam_hw_cfg_cmd cmd)

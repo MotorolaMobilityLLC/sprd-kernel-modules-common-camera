@@ -201,7 +201,7 @@ void dcam_int_common_full_port_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr %px\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -239,8 +239,8 @@ void dcam_int_common_vch2_port_done(void *param)
 {
 	struct dcam_hw_context *dcam_hw_ctx = (struct dcam_hw_context *)param;
 	struct dcam_irq_proc irq_proc = {0};
-	pr_debug("dcamint_vch2_path_done hw_ctx_id = %d\n", dcam_hw_ctx->hw_ctx_id);
 
+	pr_debug("dcamint_vch2_path_done hw_ctx_id = %d\n", dcam_hw_ctx->hw_ctx_id);
 	if (dcam_hw_ctx->dcam_irq_cb_func == NULL) {
 		pr_err("fail to dcamonline callback fun is NULL\n");
 		return;
@@ -258,7 +258,7 @@ void dcam_int_common_gtm_port_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr %px\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 

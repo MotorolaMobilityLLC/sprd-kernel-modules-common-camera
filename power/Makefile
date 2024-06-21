@@ -1,5 +1,5 @@
 #
-# sprd_cpp.ko
+# sprd_camsys_pw_domain.ko
 #
 # Makefile: for external make invocation
 #

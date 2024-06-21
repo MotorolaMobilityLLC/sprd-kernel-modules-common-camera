@@ -330,11 +330,6 @@ static int camhw_get_block_type(void *handle, void *arg)
 		blk_type->block_type = DEC_BLOCK_TYPE;
 		break;
 	case ISP_BLOCK_RGB_LTM:
-		if(blk_type->property == ISP_PRO_RGB_LTM_BYPASS)
-			blk_type->block_type = DCAM_BLOCK_TYPE;
-		else
-			blk_type->block_type = ISP_BLOCK_TYPE;
-		break;
 	case ISP_BLOCK_BCHS:
 	case ISP_BLOCK_CNR_H:
 	case ISP_BLOCK_POST_CNR_H:
@@ -812,6 +807,7 @@ static struct isp_hw_abt isphw_ability = {
 	.max_size_w = ISP_WIDTH_MAX,
 	.max_size_h = ISP_HEIGHT_MAX,
 	.isp_scaling_path_id = ISP_SPATH_CP,
+	.reserved_iommu_map_support = CAM_DISABLE,
 	.isp_block[0] = ISP_BLOCK_YNR,
 	.isp_block[1] = ISP_BLOCK_CNR_H,
 	.isp_block[2] = ISP_BLOCK_POST_CNR_H,

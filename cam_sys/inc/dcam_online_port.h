@@ -88,8 +88,12 @@ struct dcam_online_port {
 	uint32_t bin_ratio;
 	uint32_t out_pitch;
 	uint32_t scaler_sel;/* 0: bining, 1: RDS, 2&3: bypass */
+	void *rds_coeff_buf;
+	uint32_t rds_coeff_size;
+	uint32_t is_rds_out;
 	uint32_t zoom_ratio_w;
 	uint32_t total_zoom_crop_w;
+	struct img_trim ori_user_trim;
 	struct img_trim next_roi;
 	struct img_size in_size;
 	struct img_trim in_trim;
@@ -101,6 +105,8 @@ struct dcam_online_port {
 	struct cam_buf_pool_id result_pool;
 	struct cam_buf_pool_id unprocess_pool;
 	struct cam_buf_pool_id reserved_pool;
+	/* rds info */
+	struct dcam_rds_slice_ctrl gphase;
 
 	zoom_get_cb zoom_cb_func;
 	void *zoom_cb_handle;

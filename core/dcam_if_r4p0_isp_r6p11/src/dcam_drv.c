@@ -27,12 +27,17 @@
 #include <linux/regmap.h>
 #include <linux/semaphore.h>
 #include <linux/slab.h>
-#include <linux/sprd_ion.h>
-#include <linux/sprd_iommu.h>
 #include <linux/videodev2.h>
 #include <linux/vmalloc.h>
 #include <linux/version.h>
 #include <linux/time.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
+#include <linux/sprd_iommu.h>
+#include <linux/sprd_ion.h>
+#endif
+
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <linux/pm_runtime.h>
 #include <linux/ion.h>

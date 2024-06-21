@@ -170,24 +170,22 @@ int csi_reg_base_save(struct csi_dt_node_info *dt_info, int32_t idx)
 }
 
 static int csi_ipg_id = 0xff;
-static int csi_ipg_status = 0x0;
+static int csi_ipg_status = 0xff;
 
-void csi_ipg_stream_off(void) {
-
-    if (0xff == csi_ipg_id) {
-               pr_info("no csi ipg mode\n");
-               return;
-    }
-    if (0 == csi_ipg_status) {
-               pr_info("csi ipg already off\n");
-               return;
-    }
-       pr_info("stream off csi ipg mode\n");
-       CSI_REG_MWR(csi_ipg_id, MODE_CFG, IPG_ENABLE_MASK, ~IPG_ENABLE);
-       csi_ipg_id = 0xff;
-       csi_ipg_status = 0;
-
-       return;
+void csi_ipg_stream_off(void)
+{
+	if (csi_ipg_id == 0xff) {
+		pr_info("no csi ipg mode\n");
+		return;
+	}
+	if (csi_ipg_status == 0) {
+		pr_info("csi ipg already off\n");
+		return;
+	}
+	pr_info("stream off csi ipg mode\n");
+	CSI_REG_MWR(csi_ipg_id, MODE_CFG, IPG_ENABLE_MASK, ~IPG_ENABLE);
+	csi_ipg_id = 0xff;
+	csi_ipg_status = 0;
 }
 
 void csi_ipg_mode_cfg(uint32_t idx, int enable)
@@ -260,12 +258,12 @@ void csi_ipg_mode_cfg(uint32_t idx, int enable)
 		CSI_REG_MWR(idx, IPG_OTHER_CFG0, IPG_H_BLANK_MASK, IPG_H_BLANK);
 
 		CSI_REG_MWR(idx, MODE_CFG, IPG_ENABLE_MASK, IPG_ENABLE);
-	        csi_ipg_id = idx;
-                csi_ipg_status = 1;
+		csi_ipg_id = idx;
+		csi_ipg_status = 1;
 	} else {
 		CSI_REG_MWR(idx, MODE_CFG, IPG_ENABLE_MASK, ~IPG_ENABLE);
-                csi_ipg_id = 0xff;
-                csi_ipg_status = 0;
+		csi_ipg_id = 0xff;
+		csi_ipg_status = 0;
 	}
 
 	pr_info("CSI IPG enable %d\n", enable);
@@ -336,6 +334,31 @@ int reg_dump_rd(unsigned long reg, int len, char *reg_name)
 	iounmap(reg_base);
 	return 0;
 }
+
+#ifdef SUPPORT_CRC_CALI
+unsigned int csi_crc_status(void)
+{
+	int idx = 0;
+	unsigned long flag = 0;
+	unsigned long reg_base = 0;
+	unsigned int crc_ret = 0;
+	unsigned int crc_status[CSI_MAX_COUNT] = {0};
+
+	for (idx = 0; idx < CSI_MAX_COUNT; idx++) {
+		spin_lock_irqsave(&csi_dump_lock[idx], flag);
+		reg_base = csi_dump_regbase[idx];
+		if (reg_base == 0) {
+			pr_info("CSI %d not used\n", idx);
+		} else {
+			crc_status[idx] = REG_RD(reg_base + 0x24) & 0x00f0;
+			pr_info("CSI %d crc status 0x%x\n", idx, crc_status[idx]);
+			crc_ret |= crc_status[idx];
+		}
+		spin_unlock_irqrestore(&csi_dump_lock[idx], flag);
+	}
+	return crc_ret;
+}
+#endif
 
 void csi_reg_trace(unsigned int idx)
 {

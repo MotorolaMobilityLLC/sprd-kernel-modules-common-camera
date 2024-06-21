@@ -16,8 +16,9 @@
 
 #include <os_adapt_common.h>
 #include "sprd_cam.h"
+#if (KERNEL_VERSION(6, 0, 0) > LINUX_VERSION_CODE)
 #include <linux/sprd_ion.h>
-
+#endif
 #include "cam_types.h"
 #include "cam_queue.h"
 #include "cam_block.h"
@@ -42,13 +43,6 @@
 /* get index of timestamp from frame index */
 #define tsid(x)                           ((x) & (DCAM_FRAME_TIMESTAMP_COUNT - 1))
 #define DCAM_NR3_MV_MAX                   16
-
-enum dcam_scaler_type {
-	DCAM_SCALER_BINNING = 0,
-	DCAM_SCALER_BY_YUVSCALER,
-	DCAM_SCALER_BYPASS,
-	DCAM_SCALER_MAX,
-};
 
 enum dcam_path_state {
 	DCAM_PATH_IDLE,
@@ -122,6 +116,7 @@ struct dcam_hw_context {
 	uint32_t irq;
 	enum cam_en_status irq_enable;
 	uint32_t node_id;
+	enum cam_node_type node_type;
 	uint32_t hw_ctx_id;
 	uint32_t handled_bits;
 	uint32_t handled_bits_on_int1;

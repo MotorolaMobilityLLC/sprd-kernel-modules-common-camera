@@ -185,7 +185,8 @@ static void ispltm_rgb_map_dump_data_rtl(ltm_param_t *param_map,
 	param_map_rtl->tile_right_flag_rtl = tile_right_flag;
 }
 
-static int ispltm_histo_param_calc(struct isp_ltm_ctx_desc *ctx, ltm_param_t *param_histo, uint32_t alignment)
+static int ispltm_histo_param_calc(
+	struct isp_ltm_ctx_desc *ctx, ltm_param_t *param_histo, uint32_t alignment)
 {
 	uint32_t max_tile_col, min_tile_row;
 	uint32_t tile_num_x, tile_num_y;
@@ -232,21 +233,22 @@ static int ispltm_histo_param_calc(struct isp_ltm_ctx_desc *ctx, ltm_param_t *pa
 
 				tile_width = frame_width / (alignment * tile_num_x) * alignment;
 				tile_height = frame_height / (2 * tile_num_y) * 2;
-	                        calculate_times++;
-	                        if (calculate_times > 2) {
-	                            tile_num_y = 8;
-	                            tile_num_x = 8;
-	                            tile_width = frame_width / (4 * tile_num_x) *4;
-	                            tile_height = frame_height / (2 * tile_num_y) *2;
-	                            break;
-	                        }
+				calculate_times++;
+				if (calculate_times > 2) {
+					tile_num_y = 8;
+					tile_num_x = 8;
+					tile_width = frame_width / (4 * tile_num_x) * 4;
+					tile_height = frame_height / (2 * tile_num_y) * 2;
+					break;
+				}
 			}
 			if (tile_num_x && tile_num_y) {
 				ctx->hists.tile_num_x = tile_num_x;
 				ctx->hists.tile_num_y = tile_num_y;
 				ctx->ltmhist_update = CAM_ENABLE;
 			} else
-				pr_err("fail to get tile num x_y:%d, %d.\n", tile_num_x, tile_num_y);
+				pr_err("fail to get tile num x_y:%d, %d.\n",
+					tile_num_x, tile_num_y);
 		} else {
 			tile_num_x = ctx->hists.tile_num_x;
 			tile_num_y = ctx->hists.tile_num_y;
@@ -268,7 +270,7 @@ static int ispltm_histo_param_calc(struct isp_ltm_ctx_desc *ctx, ltm_param_t *pa
 	cropRight = cropCols >> 1;
 
 	clipLimit_min = (tile_width * tile_height) >> BIN_NUM_BIT;
-	clipLimit = (clipLimit_min * strength) >> BIN_NUM_BIT;
+	clipLimit = clipLimit_min + ((clipLimit_min * strength) >> 3);
 
 	/* update patameters */
 	param_histo->cropUp = cropUp;
@@ -356,7 +358,7 @@ static int ispltm_histo_config_gen(struct isp_ltm_ctx_desc *ctx, struct isp_ltm_
 		if (ctx->resbuf_get_cb)
 			ctx->resbuf_get_cb((void *)&ltm_hist_frame, ctx->resbuf_cb_data);
 		if (!ltm_hist_frame) {
-			pr_err("fail to ctx id %d, frame %px\n", ctx->ctx_id, ltm_hist_frame);
+			pr_err("fail to ctx id %d, frame %p\n", ctx->ctx_id, ltm_hist_frame);
 			return -1;
 		}
 	}
@@ -372,13 +374,8 @@ static int ispltm_histo_config_gen(struct isp_ltm_ctx_desc *ctx, struct isp_ltm_
 	ltm_hist_frame->common.height = param->frame_height;
 	ltm_hist_frame->common.fid = ctx->fid;
 
-	if (tuning->clip_limit == 0 && tuning->clip_limit_min == 0) {
-		hists->clip_limit = param->clipLimit;
-		hists->clip_limit_min = param->clipLimit_min;
-	} else {
-		hists->clip_limit = tuning->clip_limit;
-		hists->clip_limit_min = tuning->clip_limit_min;
-	}
+	hists->clip_limit = tuning->clip_limit;
+	hists->clip_limit_min = tuning->clip_limit_min;
 	hists->texture_proportion = param->text_proportion;
 	hists->text_point_thres = param->text_point_thres;
 	hists->addr = ltm_hist_frame->common.buf.iova[0];
@@ -390,7 +387,10 @@ static int ispltm_histo_config_gen(struct isp_ltm_ctx_desc *ctx, struct isp_ltm_
 		if (ltm_hist_frame->common.is_reserved)
 			cam_queue_empty_frame_put(ltm_hist_frame);
 		else
-			cam_buf_manager_buf_enqueue(ctx->hist_outpool, ltm_hist_frame, NULL, ctx->buf_manager_handle);
+			ret = cam_buf_manager_buf_enqueue(ctx->hist_outpool, ltm_hist_frame, NULL, ctx->buf_manager_handle);
+		if (ret)
+			cam_queue_empty_frame_put(ltm_hist_frame);
+		return -1;
 	}
 
 	memcpy(hists->ltm_hist_table, tuning->ltm_hist_table, sizeof(tuning->ltm_hist_table));
@@ -432,8 +432,7 @@ static int ispltm_map_config_gen(struct isp_ltm_ctx_desc *ctx,
 	struct isp_ltm_hist_param *param = &map_param;
 
 	map->bypass = map->bypass || tuning->bypass;
-	pr_debug("ltm:%d, map bypass %d, tuning bypass %d\n",
-			map->bypass, tuning->bypass);
+	pr_debug("map bypass %d, tuning bypass %d\n", map->bypass, tuning->bypass);
 
 	if (map->bypass)
 		return 0;
@@ -448,17 +447,24 @@ static int ispltm_map_config_gen(struct isp_ltm_ctx_desc *ctx,
 	frame_height_map = ctx->frame_height;
 
 	if ((frame_width_stat == 0) || (frame_height_stat == 0) || frame_width_map == 0 || frame_height_map == 0) {
-		pr_err("fail to get input param, width stat %d, height stat %d, width map %d, height map %d\n", frame_width_stat, frame_height_stat, frame_width_map, frame_height_map);
+		pr_err("fail to w_stat %d, h_stat %d, width map %d, height map %d\n",
+			frame_width_stat, frame_height_stat,
+			frame_width_map, frame_height_map);
 		map->bypass = 1;
 		return 0;
 	}
 
-	ratio_delta = abs((frame_width_stat * ctx->frame_height) * 100 / (frame_height_stat * ctx->frame_width) - 100);
-	if (ratio_delta <= 5) {
+	ratio_delta = abs((frame_width_stat * ctx->frame_height) *
+		100 / (frame_height_stat * ctx->frame_width) - 100);
+	if (ratio_delta <= 5)
 		pr_debug("fid %d delta %d prv size [%d %d] cap size [%d %d]\n",
-				ctx->fid, ratio_delta, frame_width_stat, frame_height_stat, ctx->frame_width, ctx->frame_height);
-	} else {
-		pr_debug("fid %d pre size [%d %d] match cap size [%d %d] with cap size\n", ctx->fid, frame_width_stat, frame_height_stat, ctx->frame_width, ctx->frame_height);
+				ctx->fid, ratio_delta, frame_width_stat,
+				frame_height_stat, ctx->frame_width,
+				ctx->frame_height);
+	else {
+		pr_debug("fid %d pre size [%d %d] match cap size [%d %d] with cap size\n",
+			ctx->fid, frame_width_stat, frame_height_stat,
+			ctx->frame_width, ctx->frame_height);
 		map->bypass = 1;
 		return 0;
 	}
@@ -490,6 +496,18 @@ static int ispltm_map_config_gen(struct isp_ltm_ctx_desc *ctx,
 		}
 		tm.tile_width = ((ratio_w * ts.tile_width) >> 9) << 1;
 		tm.tile_height = ((ratio_h * ts.tile_height) >> 9) << 1;
+	}
+
+       /*down search for proper tile size to ensure crop >= 0*/
+	while(frame_width_map < (tm.tile_width * mnum.tile_num_x)) {
+		if (ISP_LTM_TILE_W_ALIGNMENT == 4)
+			tm.tile_width -= 4;
+		else
+			tm.tile_width -= 2;
+	}
+
+	while(frame_height_map < (tm.tile_height * mnum.tile_num_y)) {
+		tm.tile_height -= 2;
 	}
 
 	crop_cols_curr = frame_width_map - tm.tile_width * mnum.tile_num_x;
@@ -624,7 +642,7 @@ static int ispltm_cfg_param(void *handle,
 	struct img_trim *crop = NULL;
 	struct cam_frame *pframe = NULL;
 	struct isp_ltm_ctx_desc *ltm_ctx = NULL;
-	struct dcam_isp_k_block *isp_blk_param = NULL;;
+	struct dcam_isp_k_block *isp_blk_param = NULL;
 
 	if (!handle || !param) {
 		pr_err("fail to get valid input ptr\n");
@@ -654,7 +672,9 @@ static int ispltm_cfg_param(void *handle,
 		crop = (struct img_trim *)param;
 		ltm_ctx->frame_width = crop->size_x;
 		ltm_ctx->frame_height = crop->size_y;
-		pr_debug("LTM frame id %d, crop %d, %d, map %d\n", ltm_ctx->fid, ltm_ctx->frame_width, ltm_ctx->frame_height, ltm_ctx->map.bypass);
+		pr_debug("LTM frame id %d, crop %d, %d, map %d\n",
+			ltm_ctx->fid, ltm_ctx->frame_width,
+			ltm_ctx->frame_height, ltm_ctx->map.bypass);
 		break;
 	case ISP_LTM_CFG_HIST_BYPASS:
 		ltm_ctx->hists.bypass = !(*(uint32_t *)param);
@@ -669,7 +689,8 @@ static int ispltm_cfg_param(void *handle,
 		ltm_ctx->cur_mapbuf_id = !ltm_ctx->cur_mapbuf_id;
 		if (ltm_ctx->ltm_frame[ltm_ctx->cur_mapbuf_id].buf.addr_k)
 			memcpy((void *)ltm_ctx->ltm_frame[ltm_ctx->cur_mapbuf_id].buf.addr_k,
-				&isp_blk_param->ltm_map_info[ltm_ctx->slice_no * 8192], sizeof(uint16_t) * 8192);
+				&isp_blk_param->ltm_map_info[ltm_ctx->slice_no * 8192],
+				sizeof(uint16_t) * 8192);
 		break;
 	default:
 		pr_err("fail to get known cmd: %d\n", cmd);
@@ -784,6 +805,18 @@ int isp_ltm_map_slice_config_gen(struct isp_ltm_ctx_desc *ctx,
 		}
 		tm.tile_width = ((ratio_w * ts.tile_width) >> 9) << 1;
 		tm.tile_height = ((ratio_h * ts.tile_height) >> 9) << 1;
+	}
+
+	/*down search for proper tile size to ensure crop >= 0*/
+	while(frame_width_map < (tm.tile_width * mnum.tile_num_x)) {
+		if (ISP_LTM_TILE_W_ALIGNMENT == 4)
+			tm.tile_width -= 4;
+		else
+			tm.tile_width -= 2;
+	}
+
+	while(frame_height_map < (tm.tile_height * mnum.tile_num_y)) {
+		tm.tile_height -= 2;
 	}
 
 	crop_cols_curr = frame_width_map - tm.tile_width * mnum.tile_num_x;

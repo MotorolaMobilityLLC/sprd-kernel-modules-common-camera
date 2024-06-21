@@ -261,9 +261,9 @@ enum dcam_capture_status {
 enum capture_scene {
 	CAPTURE_COMMON = 0,
 	CAPTURE_HDR,
-	CAPTURE_FDR,
+	CAPTURE_RHDR,
 	CAPTURE_RAWALG,
-	CAPTURE_AI_SFNR,
+	CAPTURE_AINR,
 	CAPTURE_SW3DNR,
 	CAPTURE_HW3DNR,
 	CAPTURE_FLASH,
@@ -290,7 +290,7 @@ enum alg_types {
 	ALG_TYPE_DEFAULT,
 	ALG_TYPE_CAP_FDR_V1,
 	ALG_TYPE_CAP_FDR_V2,
-	ALG_TYPE_CAP_AI_SFNR,
+	ALG_TYPE_CAP_AINR,
 	ALG_TYPE_CAP_MFNR,
 	ALG_TYPE_VID_DR,
 	ALG_TYPE_CAP_XDR,
@@ -575,6 +575,13 @@ struct sprd_vir_ch_info {
 	struct sprd_img_size dst_size;
 };
 
+struct sprd_crop_info {
+	uint32_t channel_id;
+	uint32_t clear_flag;
+	struct sprd_img_rect crop;
+	struct sprd_img_rect total_rect;
+};
+
 struct sprd_img_parm {
 	uint32_t                  channel_id;
 	uint32_t                  frame_base_id;
@@ -607,6 +614,7 @@ struct sprd_img_parm {
 	struct sprd_img_rect      crop_rect;
 	struct sprd_img_rect      total_rect;
 	struct sprd_img_size      dst_size;
+	struct sprd_img_size      dcam_out_size;
 	struct sprd_img_frm_addr  frame_addr;
 	struct sprd_img_frm_addr  frame_addr_vir;
 	struct sprd_img_frm_addr  frame_addr_array[IMG_PATH_BUFFER_COUNT];
@@ -659,6 +667,7 @@ struct sprd_img_function_mode {
 	uint32_t rawdata_src;
 	uint32_t ipg_skip_first_frm;/* in ultra size scene, dcam skip 1st frm use ipg*/
 	uint32_t prev_full_size_enable;
+	uint32_t zoom_crop_mode;
 };
 #pragma pack(pop)
 
@@ -946,6 +955,8 @@ struct sprd_img_3dnr_param {
 struct sprd_cap_zsl_param {
 	unsigned int zsl_num;
 	unsigned int zsk_skip_num;
+	unsigned int raw_zsl_num;
+	unsigned int raw_zsl_skip_num;
 	unsigned int need_share_buf;
 };
 
@@ -1021,7 +1032,7 @@ struct sprd_cfg_param_status {
 #define SPRD_IMG_IO_SET_SENSOR_SIZE      _IOW(SPRD_IMG_IO_MAGIC, 2, struct sprd_img_size)
 #define SPRD_IMG_IO_SET_SENSOR_TRIM      _IOW(SPRD_IMG_IO_MAGIC, 3, struct sprd_img_rect)
 #define SPRD_IMG_IO_SET_FRM_ID_BASE      _IOW(SPRD_IMG_IO_MAGIC, 4, struct sprd_img_parm)
-#define SPRD_IMG_IO_SET_CROP             _IOW(SPRD_IMG_IO_MAGIC, 5, struct sprd_img_parm)
+#define SPRD_IMG_IO_SET_CROP             _IOW(SPRD_IMG_IO_MAGIC, 5, struct sprd_crop_info)
 #define SPRD_IMG_IO_SET_FLASH            _IOW(SPRD_IMG_IO_MAGIC, 6, struct sprd_img_set_flash)
 #define SPRD_IMG_IO_SET_OUTPUT_SIZE      _IOW(SPRD_IMG_IO_MAGIC, 7, struct sprd_img_parm)
 #define SPRD_IMG_IO_SET_ZOOM_MODE        _IOW(SPRD_IMG_IO_MAGIC, 8, uint32_t)

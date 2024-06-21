@@ -113,65 +113,29 @@ int dcam_k_bayerhist_roi(struct dcam_isp_k_block *param)
 	return ret;
 }
 
-int dcam_k_bayerhist_bypass(struct dcam_isp_k_block *p)
-{
-	int ret = 0;
-	uint32_t idx = p->idx;
-	uint32_t bypass = 0;
-
-	bypass = p->hist.bayerHist_info.hist_bypass;
-	DCAM_REG_MWR(idx, DCAM_HIST_FRM_CTRL0, BIT_0, bypass);
-
-	return ret;
-}
-
 int dcam_k_cfg_bayerhist(struct isp_io_param *param, struct dcam_isp_k_block *p)
 {
 	int ret = 0;
+	unsigned long flags = 0;
 
-	switch (param->property) {
-	case DCAM_PRO_BAYERHIST_BYPASS:
-		ret = copy_from_user((void *)&(p->hist.bayerHist_info.hist_bypass),
-				param->property_param,
-				sizeof(p->hist.bayerHist_info.hist_bypass));
-		if (ret) {
-			pr_err("fail to copy from user, ret=0x%x\n",
-				(unsigned int)ret);
-			return -EPERM;
-		}
-
-		if (p->idx == DCAM_HW_CONTEXT_MAX)
-			return 0;
-		dcam_k_bayerhist_bypass(p);
-		break;
-	case DCAM_PRO_BAYERHIST_BLOCK: {
-		unsigned long flags = 0;
-		struct dcam_dev_hist_info cur;
-
-		ret = copy_from_user((void *)&cur, param->property_param, sizeof(struct dcam_dev_hist_info));
-		if (ret) {
-			pr_err("fail to copy from user, ret=0x%x\n",
-				(unsigned int)ret);
-			return -EPERM;
-		}
-
-		spin_lock_irqsave(&p->hist.param_update_lock, flags);
-		p->hist.bayerHist_info = cur;
-		p->hist.update |= _UPDATE_ROI;
-		spin_unlock_irqrestore(&p->hist.param_update_lock, flags);
-
-		pr_debug("dcam%d re_config hist %d, win (%d %d %d %d)\n",
-			p->idx, cur.hist_bypass,
-			cur.bayer_hist_stx, cur.bayer_hist_sty,
-			cur.bayer_hist_endx, cur.bayer_hist_endy);
-		break;
+	spin_lock_irqsave(&p->hist.param_update_lock, flags);
+	ret = copy_from_user((void *)&p->hist.bayerHist_info,
+		param->property_param, sizeof(struct dcam_dev_hist_info));
+	spin_unlock_irqrestore(&p->hist.param_update_lock, flags);
+	if (ret) {
+		pr_err("fail to copy from user, ret=0x%x\n",
+			(unsigned int)ret);
+		return -EPERM;
 	}
-	default:
-		pr_err("fail to support property %d\n",
-			param->property);
-		ret = -EINVAL;
-		break;
-	}
+
+	if (p->idx >= DCAM_HW_CONTEXT_MAX)
+		return 0;
+	ret = dcam_k_bayerhist_block(p);
+
+	pr_debug("dcam%d re_config hist %d, win (%d %d %d %d)\n",
+		p->idx, p->hist.bayerHist_info.hist_bypass,
+		p->hist.bayerHist_info.bayer_hist_stx, p->hist.bayerHist_info.bayer_hist_sty,
+		p->hist.bayerHist_info.bayer_hist_endx, p->hist.bayerHist_info.bayer_hist_endy);
 
 	return ret;
 }

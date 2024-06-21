@@ -14,10 +14,16 @@
 #ifndef _CAM_IOMMU_H_
 #define _CAM_IOMMU_H_
 
-#include <linux/types.h>
-#include <linux/sprd_iommu.h>
 #include <linux/version.h>
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#include <linux/types.h>
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_iommu.h>
+#else
+#include <linux/sprd_iommu.h>
+#endif
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+#include <soc/unisoc/sprd_dmabuf.h>
+#elif (KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE)
 #include <uapi/linux/sprd_dmabuf.h>
 #endif
 

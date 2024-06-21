@@ -144,7 +144,7 @@ static void dcamint_raw_port_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr %px\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -187,7 +187,7 @@ static void dcamint_dec_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr %px\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -222,6 +222,7 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 	}
 	if (irq_info->status1 & BIT(DCAM_IF_IRQ_INT1_DEC_DONE)) {
 		dcam_hw_ctx->dec_all_done = 1;
+		irq_info->status1 &= ~BIT(DCAM_IF_IRQ_INT1_DEC_DONE);
 		if (dcam_hw_ctx->dec_layer0_done)
 			irq_info->status |= BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
 	}
@@ -232,8 +233,7 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 			dcam_hw_ctx->nr3_path_cnt++;
 	} else {
 		if (dcam_hw_ctx->is_pyr_rec && !dcam_hw_ctx->is_3dnr) {
-			irq_info->status = 0;
-			irq_info->status1 = 0;
+			irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
 			return;
 		}
 	}
@@ -256,8 +256,8 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 		pr_debug("dcam%d fid %d, mv_x %d, mv_y %d src_size=%dx%d\n", dcam_hw_ctx->hw_ctx_id, fid,
 			dcam_hw_ctx->nr3_mv_ctrl[i].mv_x, dcam_hw_ctx->nr3_mv_ctrl[i].mv_y, dcam_hw_ctx->cap_info.cap_size.size_x,
 			dcam_hw_ctx->cap_info.cap_size.size_y);
+		irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_NR3_TX_DONE);
 		if (dcam_hw_ctx->nr3_path_cnt) {
-			irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_NR3_TX_DONE);
 			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE0_PARAM) & BIT_0) == 0)
 				irq_info->status |= BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
 			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE4_PARAM) & BIT_0) == 0)
@@ -270,8 +270,10 @@ static void dcamint_offline_proc(struct dcam_hw_context *dcam_hw_ctx, struct dca
 		dcam_hw_ctx->nr3_path_mv_ready = 0;
 	} else {
 		if (dcam_hw_ctx->is_3dnr) {
-			irq_info->status = 0;
-			irq_info->status1 = 0;
+			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE0_PARAM) & BIT_0) == 0)
+				irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_PREVIEW_PATH_TX_DONE);
+			if ((DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_STORE4_PARAM) & BIT_0) == 0)
+				irq_info->status &= ~BIT(DCAM_IF_IRQ_INT0_CAPTURE_PATH_TX_DONE);
 		}
 	}
 }
@@ -288,7 +290,7 @@ static void dcamint_fmcu_config_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (!dcam_hw_ctx) {
-		pr_err("fail to get valid inptr\n", dcam_hw_ctx);
+		pr_err("fail to get valid inptr %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -316,7 +318,8 @@ static void dcamint_fmcu_config_done(void *param)
 		atomic_inc(&dcam_hw_ctx->shadow_done_cnt);
 		atomic_inc(&dcam_hw_ctx->shadow_config_cnt);
 		if (dcam_hw_ctx->fmcu) {
-			dcam_hw_ctx->index_to_set = dcam_hw_ctx->fid + dcam_hw_ctx->slowmotion_count;
+			dcam_hw_ctx->index_to_set = dcam_hw_ctx->fid +
+				dcam_hw_ctx->slowmotion_count;
 			irq_proc.of = CAP_DATA_DONE;
 			irq_proc.dcam_port_id = PORT_BIN_OUT;
 			irq_proc.slw_cmds_set = 1;
@@ -333,7 +336,7 @@ static void dcamint_fmcu_shadow_done(void *param)
 	struct dcam_irq_proc irq_proc = {0};
 
 	if (dcam_hw_ctx == NULL) {
-		pr_err("fail to check param dcam_hw_ctx %px\n", dcam_hw_ctx);
+		pr_err("fail to check param dcam_hw_ctx %p\n", dcam_hw_ctx);
 		return;
 	}
 
@@ -577,7 +580,6 @@ void dcam_int_iommu_regs_dump(void *param)
 					"hist/nr3/pos/vch2/vch3 addr\n", dcam_id);
 				break;
 			default:
-				dcam_id = DCAM_HW_CONTEXT_MAX;
 				break;
 			}
 		}
@@ -765,6 +767,10 @@ int dcam_int_irq_desc_get(uint32_t index, void *param)
 	case DCAM_IF_IRQ_INT0_LSCM_TX_DONE:
 		irq_desc->dcam_cb_type = CAM_CB_DCAM_STATIS_DONE;
 		irq_desc->dcam_port_id = PORT_OFFLINE_LSCM_OUT;
+		break;
+	case DCAM_IF_IRQ_INT0_GTM_DONE:
+		irq_desc->dcam_cb_type = CAM_CB_DCAM_STATIS_DONE;
+		irq_desc->dcam_port_id = PORT_OFFLINE_GTM_HIST_OUT;
 		break;
 	default :
 		pr_err("fail to support irq index BIT%d\n", index);

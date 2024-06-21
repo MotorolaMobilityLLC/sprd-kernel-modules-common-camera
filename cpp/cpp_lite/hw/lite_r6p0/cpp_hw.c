@@ -389,26 +389,26 @@ int cpphw_probe(struct platform_device *pdev, struct cpp_hw_info * hw_info)
 	}
 	reg_map = syscon_regmap_lookup_by_phandle_args(cpp_node, "cpp_ahb_reset", ARRAY_SIZE(args), args);
 	if (IS_ERR_OR_NULL(reg_map)) {
-		pr_err("fail to get syscon %s %d, %p\n", "cpp_ahb_reset", ARRAY_SIZE(args), args);
+		pr_err("fail to get syscon %s %lu, %p\n", "cpp_ahb_reset", ARRAY_SIZE(args), args);
 	} else {
 		soc_cpp->syscon.ahb_rst = args[0];
 		soc_cpp->syscon.ahb_rst_mask = args[1];
 	}
 	reg_map = syscon_regmap_lookup_by_phandle_args(cpp_node, "cpp_path0_reset", ARRAY_SIZE(args), args);
 	if (IS_ERR_OR_NULL(reg_map)) {
-		pr_err("fail to get syscon %s %d, %p\n", "cpp_path0_reset", ARRAY_SIZE(args), args);
+		pr_err("fail to get syscon %s %lu, %p\n", "cpp_path0_reset", ARRAY_SIZE(args), args);
 	} else {
 		soc_cpp->syscon.path0_soft_rst_mask = args[1];
 	}
 	reg_map = syscon_regmap_lookup_by_phandle_args(cpp_node, "cpp_path1_reset", ARRAY_SIZE(args), args);
 	if (IS_ERR_OR_NULL(reg_map)) {
-		pr_err("fail to get syscon %s %d, %p\n", "cpp_path1_reset", ARRAY_SIZE(args), args);
+		pr_err("fail to get syscon %s %lu, %p\n", "cpp_path1_reset", ARRAY_SIZE(args), args);
 	} else {
 		soc_cpp->syscon.path1_soft_rst_mask = args[1];
 	}
 	reg_map = syscon_regmap_lookup_by_phandle_args(cpp_node, "cpp_dma_soft_set", ARRAY_SIZE(args), args);
 	if (IS_ERR_OR_NULL(reg_map)) {
-		pr_err("fail to get syscon %s %d, %p\n", "cpp_dma_soft_set", ARRAY_SIZE(args), args);
+		pr_err("fail to get syscon %s %lu, %p\n", "cpp_dma_soft_set", ARRAY_SIZE(args), args);
 	} else {
 		soc_cpp->syscon.dma_soft_rst_mask = args[1];
 	}

@@ -28,6 +28,8 @@
 #include <linux/semaphore.h>
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
+#include <linux/version.h>
+#include <linux/pm_runtime.h>
 #include <sprd_mm.h>
 #include "cam_types.h"
 #include "sprd_cpp.h"
@@ -44,6 +46,10 @@
 #endif
 #define pr_fmt(fmt) "CPP_CORE: %d %d %s : "\
 	fmt, current->pid, __LINE__, __func__
+
+#if (KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE)
+MODULE_IMPORT_NS(DMA_BUF);
+#endif
 
 #define CPP_DEVICE_NAME             "sprd_cpp"
 #define ROT_TIMEOUT                 5000
@@ -291,7 +297,7 @@ static int cppcore_release(struct inode *node,
 	}
 	cpp_int_irq_free(dev->cppif);
 	cppcore_module_disable(dev);
-	pr_info("cpp mdbg info:%d\n", cpp_dma_cnt);
+	pr_info("cpp mdbg info:%d\n", (int)(atomic_read(&cpp_dma_cnt)));
 	vfree(dev->cppif);
 	dev->cppif = NULL;
 

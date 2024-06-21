@@ -60,6 +60,9 @@ static int dcamoffline_port_base_cfg(struct dcam_offline_port *port,
 		port->src_sel = port_desc->src_sel;
 		atomic_set(&port->is_work, 1);
 		break;
+	case PORT_OFFLINE_GTM_HIST_OUT:
+		atomic_set(&port->is_work, 1);
+		break;
 	default:
 		pr_debug("get valid port %s\n", cam_port_dcam_offline_out_id_name_get(port->port_id));
 		ret = -EFAULT;
@@ -159,7 +162,7 @@ static int dcamoffline_port_pyr_dec_addr_set(struct dcam_offline_port *dcam_port
 	dec_store.burst_len = 1;
 	dcamoffline_port_pyr_dec_cfg(hw, &dec_store);
 
-	pr_debug("dcam%d out pitch %d size %d addr %x\n", dec_store.idx, dcam_port->out_pitch, size, frame->common.buf.iova);
+	pr_debug("dcam%d out pitch %d size %d\n", dec_store.idx, dcam_port->out_pitch, size);
 	for (i = 0; i < DCAM_PYR_DEC_LAYER_NUM; i++) {
 		align = align * 2;
 		dec_store.cur_layer = i;
@@ -191,6 +194,30 @@ static int dcamoffline_port_pyr_dec_addr_set(struct dcam_offline_port *dcam_port
 	return ret;
 }
 
+static int dcamoffline_port_size_update(struct dcam_offline_port *dcam_port,
+	struct cam_frame *frame, struct dcam_hw_context *hw_ctx)
+{
+	int ret = 0;
+	struct cam_zoom_base zoom_base = {0};
+	struct cam_zoom_index zoom_index = {0};
+
+	memset(&frame->common.zoom_data, 0 , sizeof(struct cam_zoom_frame));
+	ret = dcam_port->zoom_cb_func(dcam_port->zoom_cb_handle, &frame->common.zoom_data);
+	if (!ret) {
+		zoom_index.node_type = hw_ctx->node_type;
+		zoom_index.node_id = hw_ctx->node_id;
+		zoom_index.port_type = dcam_port->type;
+		zoom_index.port_id = dcam_port->port_id;
+		zoom_index.zoom_data = &frame->common.zoom_data;
+		ret = cam_zoom_frame_base_get(&zoom_base, &zoom_index);
+		if (!ret)
+			dcam_offline_port_size_cfg(dcam_port, &zoom_base);
+	} else
+		pr_err("fail to get zoom data,lead update port size fail.\n");
+
+	return ret;
+}
+
 /* This function may put it into dcam core for hw ctx cfg,
  * or call sub function in dcam core for hw ctx cfg.
  */
@@ -198,20 +225,20 @@ static int dcamoffline_port_param_get(void *handle, void *param)
 {
 	int ret = 0;
 	uint32_t path_id = 0;
-	struct dcam_offline_port *dcam_port = NULL;
-	struct dcam_hw_context *hw_ctx = NULL;
-	struct cam_frame *frame = NULL;
-	struct dcam_hw_cfg_store_addr *hw_store = NULL;
-	struct dcam_hw_path_size *hw_size = NULL;
-	struct dcam_hw_path_start *hw_start = NULL;
-	struct dcam_hw_fbc_addr *hw_fbc_store = NULL;
-	struct dcam_hw_fbc_ctrl *hw_fbc_ctrl = NULL;
 	struct compressed_addr fbc_addr = {0};
-	struct dcam_compress_cal_para cal_fbc = {0};
 	struct camera_buf_get_desc buf_desc = {0};
+	struct dcam_compress_cal_para cal_fbc = {0};
+	struct cam_frame *frame = NULL;
+	struct dcam_hw_context *hw_ctx = NULL;
+	struct dcam_hw_path_size *hw_size = NULL;
+	struct dcam_offline_port *dcam_port = NULL;
+	struct dcam_hw_path_start *hw_start = NULL;
+	struct dcam_hw_fbc_ctrl *hw_fbc_ctrl = NULL;
+	struct dcam_hw_fbc_addr *hw_fbc_store = NULL;
+	struct dcam_hw_cfg_store_addr *hw_store = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -247,6 +274,12 @@ static int dcamoffline_port_param_get(void *handle, void *param)
 	ret = cam_buf_manager_buf_enqueue(&dcam_port->result_pool, frame, NULL, dcam_port->buf_manager_handle);
 	if (ret) {
 		pr_err("fail to enqueue dcam offline port %s frame\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
+		return -EFAULT;
+	}
+
+	ret = dcamoffline_port_size_update(dcam_port, frame, hw_ctx);
+	if (ret) {
+		pr_err("fail to update port size\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
 		return -EFAULT;
 	}
 
@@ -340,7 +373,7 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 	struct cam_zoom_base *zoom_base = NULL;
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -355,9 +388,10 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 	switch (port->port_id) {
 	case PORT_OFFLINE_RAW_OUT:
 	case PORT_OFFLINE_FULL_OUT:
-		pr_info("port %s path done. in size %d %d out size %d %d\n", cam_port_dcam_offline_out_id_name_get(port->port_id),
-			port->in_size.w, port->in_size.h,
-			port->out_size.w, port->out_size.h);
+	case PORT_OFFLINE_GTM_HIST_OUT:
+		pr_info("port %s path done. in size %d %d out size %d %d fmt %d, pitch %d\n",
+			cam_port_dcam_offline_out_id_name_get(port->port_id), port->in_size.w, port->in_size.h,
+			port->out_size.w, port->out_size.h, port->out_fmt, port->out_pitch);
 		pr_info("trim %d %d %d %d\n", port->in_trim.start_x, port->in_trim.start_y,
 			port->in_trim.size_x, port->in_trim.size_y);
 		break;
@@ -374,7 +408,7 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 			case CAM_YUV420_2FRAME_MIPI:
 			case CAM_YVU420_2FRAME_MIPI:
 				if ((crop_size.w == dst_size.w) && (crop_size.h == dst_size.h)) {
-					port->scaler_sel = DCAM_SCALER_BYPASS;
+					port->scaler_sel = PORT_SCALER_BYPASS;
 					break;
 				}
 				if (port->in_trim.size_x > (dst_size.w * DCAM_SCALE_DOWN_MAX)) {
@@ -383,7 +417,7 @@ int dcam_offline_port_size_cfg(void *handle, void *param)
 					ret = -1;
 					return ret;
 				}
-				port->scaler_sel = DCAM_SCALER_BY_YUVSCALER;
+				port->scaler_sel = PORT_SCALER_BY_YUVSCALER;
 				port->scaler_info.scaler_factor_in = port->in_trim.size_x;
 				port->scaler_info.scaler_factor_out = dst_size.w;
 				port->scaler_info.scaler_ver_factor_in = port->in_trim.size_y;
@@ -425,7 +459,7 @@ int dcam_offline_port_param_cfg(void *handle, uint32_t cmd, void *param)
 	struct camera_buf_get_desc buf_desc = {0};
 
 	if (!handle || !param) {
-		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		pr_err("fail to get valid input ptr %p %p\n", handle, param);
 		return -EFAULT;
 	}
 
@@ -434,7 +468,7 @@ int dcam_offline_port_param_cfg(void *handle, uint32_t cmd, void *param)
 	case PORT_CFG_BUFFER_SET:
 		pframe = (struct cam_frame *)param;
 		buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
-		if (pframe->common.buf.type== CAM_BUF_USER) {
+		if (pframe->common.buf.type == CAM_BUF_USER) {
 			buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ION;
 			CAM_QUEUE_FRAME_FLAG_RESET(&pframe->common);
 		}
@@ -483,7 +517,7 @@ int dcam_offline_port_buf_alloc(void *handle, struct cam_buf_alloc_desc *param)
 	uint32_t pyr_data_bits = 0, pyr_is_pack = 0;
 
 	if (!port || !param) {
-		pr_err("fail to get valid handle %px %px\n", handle, param);
+		pr_err("fail to get valid handle %p %p\n", handle, param);
 		return -1;
 	}
 
@@ -565,7 +599,7 @@ int dcam_offline_lsc_raw_port_buf_alloc(void *handle, struct cam_buf_alloc_desc 
 	uint32_t i = 0, size = 0, height = 0, width = 0, total = 0, out_fmt = 0;
 
 	if (!port || !param) {
-		pr_err("fail to get valid handle %px %px\n", handle, param);
+		pr_err("fail to get valid handle %p %p\n", handle, param);
 		return -1;
 	}
 
@@ -640,7 +674,8 @@ void *dcam_offline_port_get(uint32_t port_id, struct dcam_offline_port_desc *par
 			pr_err("fail to get valid dcam offline port %s\n", cam_port_dcam_offline_out_id_name_get(port_id));
 			return NULL;
 		}
-		pr_debug("dcam offline port %s dev %px\n", cam_port_dcam_offline_out_id_name_get(port_id), port);
+		pr_debug("dcam offline port %s dev %p\n",
+			cam_port_dcam_offline_out_id_name_get(port_id), port);
 	} else {
 		port = *param->port_dev;
 		pr_debug("dcam offline port has been alloc %p %s\n", port, cam_port_dcam_offline_out_id_name_get(port_id));
@@ -676,7 +711,8 @@ void *dcam_offline_port_get(uint32_t port_id, struct dcam_offline_port_desc *par
 	port->data_cb_handle = param->data_cb_handle;
 	port->data_cb_func = param->data_cb_func;
 	port->port_param_cfg_func = dcam_offline_port_param_cfg;
-	pr_info("port id %s node_dev %px\n", cam_port_dcam_offline_out_id_name_get(port_id), *param->port_dev);
+	pr_info("port id %s node_dev %p\n",
+		cam_port_dcam_offline_out_id_name_get(port_id), *param->port_dev);
 
 exit:
 	atomic_inc(&port->user_cnt);

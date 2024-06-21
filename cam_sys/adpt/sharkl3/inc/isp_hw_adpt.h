@@ -43,6 +43,7 @@
 
 #define ISP_FBD_TILE_WIDTH                      64
 #define ISP_FBD_TILE_HEIGHT                     4
+#define ISP_FBD_MAX_WIDTH                       0xFFFFFFFF
 
 #define ISP_OVERSIZE_XTM_SLICENUM_W             2
 #define ISP_OVERSIZE_SLICENUM_W                 1

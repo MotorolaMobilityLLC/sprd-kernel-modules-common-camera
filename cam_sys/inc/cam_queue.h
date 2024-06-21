@@ -29,7 +29,7 @@
 #define CAM_EMP_Q_LEN_MAX               3072
 #define CAM_INT_EMP_Q_LEN_INC           48
 #define CAM_INT_EMP_Q_LEN_MAX           256
-#define NODE_ZOOM_CNT_MAX               6
+#define NODE_ZOOM_CNT_MAX               8
 #define PORT_ZOOM_CNT_MAX               5
 #define CAM_EMP_ARRAY_LEN_MAX           1200
 #define CAM_EMP_ARRAY_INIT_LEN          120
@@ -56,6 +56,10 @@ enum cam_pipeline_type {
 	CAM_PIPELINE_ONLINERAW_2_USER_2_BPCRAW_2_USER_2_OFFLINEYUV,
 	CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2YUV,
 	CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2BPC2USER2YUV,
+	CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_BPCRAW2USER2YUV,
 	CAM_PIPELINE_OFFLINE_RAW2FRGB_OFFLINE_FRGB2YUV,
 	CAM_PIPELINE_ONLINEYUV_2_USER_2_OFFLINEYUV_2_NR,
 	CAM_PIPELINE_ONLINERAW_2_OFFLINEPREVIEW,
@@ -104,6 +108,7 @@ struct cam_zoom_base {
 	uint32_t ratio_width;
 	uint32_t total_crop_width;
 	uint32_t need_post_proc;
+	struct img_trim ori_user_crop;
 	struct img_size src;
 	struct img_trim crop;
 	struct img_size dst;
@@ -192,6 +197,7 @@ struct camera_frame {
 	enum cam_en_status is_compressed;
 	enum cam_en_status is_3dnr_close;
 	enum cam_en_status pyr_status;
+	enum dcam_full_src_sel_type raw_src;
 	/*use for isp ltm ctrl*/
 	struct isp_xtm_conflict_info xtm_conflict;
 	uint32_t not_use_isp_reserved_buf;
@@ -302,7 +308,7 @@ struct cam_queue_frame_manager {
 #define CAM_QUEUE_LIST_ADD(_list, head, is_tail) ({ \
 	struct cam_q_head *__list = (_list); \
 	enum cam_en_status __is_tail = (is_tail); \
-	uint32_t ret = -1; \
+	int ret = -1; \
 	if (atomic_cmpxchg(&__list->status, CAM_Q_FREE, CAM_Q_USED) == CAM_Q_FREE) { \
 		if (__is_tail) \
 			list_add_tail(&__list->list, head); \
@@ -310,7 +316,7 @@ struct cam_queue_frame_manager {
 			list_add(&__list->list, head); \
 		ret = 0; \
 	} else \
-		pr_err("fail to get list status:%d, cb:%pS\n", __list->status, __builtin_return_address(0));\
+		pr_err("fail to get list status:%d, cb:%pS\n", (int)(atomic_read(&__list->status)), __builtin_return_address(0));\
 	ret; \
 })
 
@@ -326,7 +332,8 @@ struct cam_queue_frame_manager {
 		} else \
 			pr_err("fail to list del valid, addr: %p\n", __list); \
 	} else \
-		pr_err("fail to get list status:%d, cb:%pS\n", __list->status, __builtin_return_address(0)); \
+		pr_err("fail to get list status:%d, cb:%pS\n", \
+			(int)(atomic_read(&__list->status)), __builtin_return_address(0)); \
 	ret; \
 })
 

@@ -272,7 +272,7 @@ struct sprd_cpp_addr {
 	unsigned long long y;
 	unsigned long long u;
 	unsigned long long v;
-	long long mfd[3];
+	int mfd[3];
 };
 
 struct sprd_cpp_rot_cfg_parm {
