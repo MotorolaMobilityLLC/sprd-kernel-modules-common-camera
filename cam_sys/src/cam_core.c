@@ -3135,7 +3135,7 @@ read_end:
 		ret = -EFAULT;
 
 	if (ret)
-		cnt = ret;
+		return ret;
 
 	return cnt;
 }
