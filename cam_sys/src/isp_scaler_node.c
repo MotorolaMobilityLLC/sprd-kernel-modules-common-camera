@@ -204,7 +204,8 @@ static int ispscaler_node_fast_stop_cfg(void *handle)
 
 static struct cam_frame *ispscaler_node_fetch_frame_cycle(struct isp_yuv_scaler_node *node)
 {
-	uint32_t ret = 0, loop = 0;
+	int ret = 0;
+	uint32_t loop = 0;
 	struct cam_frame *pframe = NULL;
 
 	pframe = CAM_QUEUE_DEQUEUE(&node->in_queue, struct cam_frame, list);
