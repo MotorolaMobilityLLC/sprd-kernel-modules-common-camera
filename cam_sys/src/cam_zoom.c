@@ -368,6 +368,10 @@ static int camzoom_scaler_node_need(struct cam_zoom_base *zoom_base,
 	dst = zoom_base->dst;
 	if (dst.w > (crop.size_x * ISP_SCALER_UP_MAX) || dst.h > (crop.size_y * ISP_SCALER_UP_MAX)) {
 		/*TBD: isp more than two scaler scenes need to confirm*/
+		if (dst.w == 0 || dst.h == 0) {
+			pr_err("fail to get dst.w %d dst.h %d\n", dst.w, dst.h);
+			return 0;
+		}
 		dst.w = dst.w / ISP_SCALER_UP_MAX;
 		dst.w = ALIGN_DOWN(dst.w, ISP_PIXEL_ALIGN_WIDTH);
 		dst.h = dst.h / ISP_SCALER_UP_MAX;

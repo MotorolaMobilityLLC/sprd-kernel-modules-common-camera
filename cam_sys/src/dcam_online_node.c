@@ -495,6 +495,10 @@ static enum dcam_fix_result dcamonline_fix_index(struct dcam_online_node *node, 
 	}
 
 	/* restore timestamp and index for slow motion */
+	if (old_index == 0) {
+		pr_err("fail to get old_index\n");
+		return INDEX_FIXED;
+	}
 	delta_ns = os_adapt_time_sub(node->frame_ts_boot[tsid(old_index)],
 			     node->frame_ts_boot[tsid(old_index - 1)]);
 	delta_ts = os_adapt_time_timespec_sub(node->frame_ts[tsid(old_index)],
