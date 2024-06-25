@@ -38,7 +38,8 @@
 		(node_shutoff).inport_shutoff[i].shutoff_scene = SHUTOFF_SCENE_MAX; \
 		(node_shutoff).inport_shutoff[i].shutoff_type = SHUTOFF_TYPE_MAX; \
 		(node_shutoff).inport_shutoff[i].raw_switch_en = CAM_DISABLE; \
-		(node_shutoff).inport_shutoff[i].raw_switch_type = SWITCH_TYPE_MAX; \
+		(node_shutoff).inport_shutoff[i].pre_raw_sel = MAX_RAW_SRC_SEL; \
+		(node_shutoff).inport_shutoff[i].cur_raw_sel = MAX_RAW_SRC_SEL; \
 	} \
 	for (i = 0; i < CAM_NODE_PORT_OUT_NUM; i++) { \
 		atomic_set(&(node_shutoff).outport_shutoff[i].cap_cnt, 0); \
@@ -46,7 +47,8 @@
 		(node_shutoff).outport_shutoff[i].shutoff_scene = SHUTOFF_SCENE_MAX; \
 		(node_shutoff).outport_shutoff[i].shutoff_type = SHUTOFF_TYPE_MAX; \
 		(node_shutoff).outport_shutoff[i].raw_switch_en = CAM_DISABLE; \
-		(node_shutoff).outport_shutoff[i].raw_switch_type = SWITCH_TYPE_MAX; \
+		(node_shutoff).outport_shutoff[i].pre_raw_sel = MAX_RAW_SRC_SEL; \
+		(node_shutoff).outport_shutoff[i].cur_raw_sel = MAX_RAW_SRC_SEL; \
 	} \
 	ret; \
 })

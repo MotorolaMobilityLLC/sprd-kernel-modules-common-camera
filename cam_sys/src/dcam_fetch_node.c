@@ -60,11 +60,12 @@ static struct cam_frame *dcamfetch_frame_prepare(struct dcam_online_node *node,
 		if (path_id >= DCAM_PATH_MAX)
 			pr_err("fail to get correct path id\n");
 		else
-			pr_warn("warning: %s cnt %d, deci %u, out %u, result %u\n",
+			pr_warn("warning: %s cnt %d, deci %u, out %u, result %u alter %u\n",
 				cam_port_name_get(dcam_port->port_id),
 				atomic_read(&dcam_port->set_frm_cnt), hw_ctx->hw_path[path_id].frm_deci,
 				cam_buf_manager_pool_cnt(&dcam_port->unprocess_pool, node->buf_manager_handle),
-				cam_buf_manager_pool_cnt(&dcam_port->result_pool, node->buf_manager_handle));
+				cam_buf_manager_pool_cnt(&dcam_port->result_pool, node->buf_manager_handle),
+				cam_buf_manager_pool_cnt(&dcam_port->alter_pool, node->buf_manager_handle));
 		return NULL;
 	}
 
@@ -487,6 +488,27 @@ static int dcamfetch_hw_frame_param_set(struct dcam_hw_context *hw_ctx)
 	return ret;
 }
 
+static int dcamfetch_hw_fetch_online_set(struct dcam_online_node *node)
+{
+	int ret = 0;
+	struct dcam_hw_mipi_cap caparg = {0};
+	struct cam_hw_info *hw = NULL;
+
+	if (!node) {
+		pr_err("fail to get valid hw_ctx\n");
+		return -EFAULT;
+	}
+	hw = node->hw_ctx->hw;
+	caparg.idx = node->hw_ctx_id;
+	caparg.cap_info = node->cap_info;
+	caparg.slowmotion_count = node->slowmotion_count;
+	caparg.cap_info.fetch_online_en = CAM_ENABLE;
+	hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_MIPI_CAP_SET, &caparg);
+	pr_debug("mipi cap fetch online enable\n");
+
+	return ret;
+}
+
 static int dcamfetch_slice_proc(struct dcam_fetch_node *node, struct dcam_isp_k_block *pm)
 {
 	int i = 0, ret = 0;
@@ -578,7 +600,7 @@ static int dcamfetch_slice_proc(struct dcam_fetch_node *node, struct dcam_isp_k_
 
 static int dcamfetch_node_frame_start(void *param)
 {
-	int ret = 0, i = 0;
+	int ret = 0, i = 0, time_out = 0, wait_time_flag = 0;
 	struct dcam_fetch_node *node = NULL;
 	struct dcam_online_node *online_node = NULL;
 	struct dcam_online_port *dcam_port = NULL;
@@ -604,7 +626,22 @@ static int dcamfetch_node_frame_start(void *param)
 	if (ret <= 0) {
 		pframe = CAM_QUEUE_DEQUEUE(&node->in_queue, struct cam_frame, list);
 		if (!pframe) {
-			pr_warn("warning: no frame from in_q node %p\n", node);
+			pr_warn("warning: no frame from in_q node %px\n", node);
+			return 0;
+		}
+		ret = -EFAULT;
+		online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe, online_node->data_cb_handle);
+		return ret;
+	}
+
+	wait_time_flag = WAIT_IN_NORMAL_SCENE;
+	time_out = node->hw_ctx->hw->dcam_ioctl(&wait_time_flag, node->hw_ctx->hw_ctx_id,
+		DCAM_HW_CFG_FETCH_STATUS_GET, &node->hw_ctx->hw_ctx_id);
+	if (time_out > 2000) {
+		pr_warn("warning:dcam fetch status is busy. timeout %d\n", time_out);
+		pframe = CAM_QUEUE_DEQUEUE(&node->in_queue, struct cam_frame, list);
+		if (!pframe) {
+			pr_warn("warning: no frame from in_q node %px\n", node);
 			return 0;
 		}
 		ret = -EFAULT;
@@ -686,6 +723,8 @@ static int dcamfetch_node_frame_start(void *param)
 
 	dcam_slice_hw_info_set(slice, pframe, lbuf_width, &online_node->blk_pm);
 	dcamfetch_hw_frame_param_set(online_node->hw_ctx);
+	if (online_node->alg_type == ALG_TYPE_CAP_AINR)
+		dcamfetch_hw_fetch_online_set(online_node);
 
 	ret = dcamfetch_slice_proc(node, pm);
 	pr_debug("done\n");
@@ -743,6 +782,7 @@ int dcam_fetch_node_cfg_param(void *handle, uint32_t cmd, void *param)
 {
 	int ret = 0;
 	struct dcam_fetch_node *node = NULL;
+	struct cam_node_cfg_param *in_param = NULL;
 
 	if (!handle || !param) {
 		pr_err("fail to get valid input ptr %p %p\n", handle, param);
@@ -750,14 +790,24 @@ int dcam_fetch_node_cfg_param(void *handle, uint32_t cmd, void *param)
 	}
 
 	node = (struct dcam_fetch_node *)handle;
+	in_param = (struct cam_node_cfg_param *)param;
 
 	switch (cmd) {
 	case CAM_NODE_CFG_FETCH_BUF:
-		ret = dcamfetch_frm_set(node, param);
+		ret = dcamfetch_frm_set(node, in_param->param);
 		break;
 	case CAM_NODE_CFG_STATIS:
 	case CAM_NODE_CFG_RECT_GET:
-		ret = dcam_online_node_cfg_param(&node->online_node, cmd, param);
+		ret = dcam_online_node_cfg_param(&node->online_node, cmd, in_param->param);
+		break;
+	case CAM_NODE_CFG_ALTER_BUF:
+		ret = dcam_online_node_cfg_alter_buf(&node->online_node, in_param);
+		break;
+	case CAM_NODE_CFG_ALTER_BUF_CLR:
+		ret = dcam_online_node_clr_alter_buf(&node->online_node, in_param);
+		break;
+	case CAM_NODE_CFG_PORT_RAW_SEL:
+		ret = dcam_online_set_raw_sel(&node->online_node, in_param->param);
 		break;
 	case CAM_NODE_CFG_REG_MIPICAP_RESET:
 		dcamfetch_cfg_mipi_reset(node->hw_ctx);

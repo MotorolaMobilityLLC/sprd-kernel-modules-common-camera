@@ -203,7 +203,8 @@ struct cam_port_shutoff_ctrl {
 	enum shutoff_scene shutoff_scene;
 	enum shutoff_type shutoff_type;
 	enum cam_en_status raw_switch_en;
-	enum raw_switch_type raw_switch_type;
+	enum dcam_full_src_sel_type cur_raw_sel;
+	enum dcam_full_src_sel_type pre_raw_sel;
 };
 
 struct cam_port_topology {

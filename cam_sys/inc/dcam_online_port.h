@@ -47,6 +47,7 @@ struct dcam_online_port_desc {
 	shutoff_cb shutoff_cb_func;
 	void *shutoff_cb_handle;
 	uint32_t dcam_path_id;
+	struct img_size sn_size;
 	enum cam_en_status is_raw;
 	enum cam_en_status is_ultr_virtualsensor;
 	enum dcam_full_src_sel_type raw_src;
@@ -93,6 +94,7 @@ struct dcam_online_port {
 	uint32_t is_rds_out;
 	uint32_t zoom_ratio_w;
 	uint32_t total_zoom_crop_w;
+	uint32_t need_post_proc;
 	struct img_trim ori_user_trim;
 	struct img_trim next_roi;
 	struct img_size in_size;

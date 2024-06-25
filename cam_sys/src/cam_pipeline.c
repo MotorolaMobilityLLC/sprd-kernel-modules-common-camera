@@ -479,7 +479,7 @@ static int campipeline_cfg_shutoff(void *handle, enum cam_node_type node_type,vo
 
 	pr_debug("node %s set shutoff\n", cam_node_name_get(node_type));
 
-	cmd = CAM_NODE_SHUTOFF_CONFIG;
+	cmd = node_shutoff->cmd;
 	ret = cur_node->ops.cfg_shutoff(cur_node, cmd, node_shutoff);
 
 	return ret;

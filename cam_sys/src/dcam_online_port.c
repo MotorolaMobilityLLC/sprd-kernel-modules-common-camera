@@ -210,6 +210,16 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 			dcam_port->out_size.w = dcam_port->in_size.w;
 			dcam_port->out_size.h = dcam_port->in_size.h;
 		}
+
+		if (dcam_port->need_post_proc) {
+			dcam_port->in_trim.start_x = 0;
+			dcam_port->in_trim.start_y = 0;
+			dcam_port->in_trim.size_x = dcam_port->in_size.w;
+			dcam_port->in_trim.size_y = dcam_port->in_size.h;
+			dcam_port->out_size.w = dcam_port->in_size.w;
+			dcam_port->out_size.h = dcam_port->in_size.h;
+			pr_info("dcam port need post full size\n");
+		}
 		dcam_port->out_pitch = cal_sprd_pitch(dcam_port->out_size.w, dcam_port->dcamout_fmt);
 
 		CAM_ZOOM_DEBUG("cfg %s path done. size %d %d %d %d, pitch %d\n",
@@ -344,15 +354,23 @@ static inline struct cam_frame *dcamonline_port_frame_cycle(struct dcam_online_p
 	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
 	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
 
-	if (dcam_port->share_full_path)
-		pool_id.tag_id = CAM_BUF_POOL_SHARE_FULL_PATH;
-	else
-		pool_id = dcam_port->unprocess_pool;
+	if (dcam_port->port_id == PORT_FULL_OUT && dcam_port->need_post_proc) {
+		pool_id = dcam_port->alter_pool;
+		pr_info("buffer come from alter buffer queue\n");
+	} else {
+		if (dcam_port->share_full_path)
+			pool_id.tag_id = CAM_BUF_POOL_SHARE_FULL_PATH;
+		else
+			pool_id = dcam_port->unprocess_pool;
+	}
 
 	frame = cam_buf_manager_buf_dequeue(&pool_id, &buf_desc, dcam_port->buf_manager_handle);
 	if (unlikely(!frame)) {
-		pool_id = dcam_port->alter_pool;
-		frame = cam_buf_manager_buf_dequeue(&pool_id, &buf_desc, dcam_port->buf_manager_handle);
+		if (dcam_port->port_id == PORT_RAW_OUT &&
+			dcam_port->raw_src == BPC_RAW_SRC_SEL) {
+			pool_id = dcam_port->alter_pool;
+			frame = cam_buf_manager_buf_dequeue(&pool_id, &buf_desc, dcam_port->buf_manager_handle);
+		}
 		if (unlikely(!frame)) {
 			frame = dcamonline_port_reserved_buf_get(dcam_port);
 			if (!frame) {
@@ -557,6 +575,8 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		dcam_hwctx_update_path_size(dcam_port, frame, hw_ctx, idx);
 		frame->common.width = dcam_port->out_size.w;
 		frame->common.height = dcam_port->out_size.h;
+		frame->common.raw_src = dcam_port->raw_src;
+		pr_info("fid %d raw src %d store set\n", frame->common.fid, frame->common.raw_src);
 		break;
 	case PORT_AFM_OUT:
 		frame->common.afm_info.skip_num = blk_dcam_pm->afm.skip_num;
@@ -572,6 +592,10 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		break;
 	case PORT_LSCM_OUT:
 		frame->common.lscm_info = blk_dcam_pm->lscm;
+		break;
+	case PORT_VCH2_OUT:
+		frame->common.width = dcam_port->out_size.w;
+		frame->common.height = dcam_port->out_size.h;
 		break;
 	default:
 		break;
@@ -864,7 +888,9 @@ static int dcamonline_port_base_cfg(struct dcam_online_port *port, struct dcam_o
 		port->raw_src = param->is_raw ? 1 : 0;
 		if (param->is_raw)
 			atomic_set(&port->is_work, 1);
-		pr_debug("vch2 raw_src %d, out fmt %s\n", port->raw_src, camport_fmt_name_get(port->dcamout_fmt));
+		port->out_size = param->sn_size;
+		pr_info("vch2 raw_src %d, out fmt %s size %d %d\n", port->raw_src,
+			camport_fmt_name_get(port->dcamout_fmt), port->out_size.w, port->out_size.h);
 		break;
 	default:
 		pr_debug("get known path %s\n", cam_port_name_get(port->port_id));

@@ -722,6 +722,7 @@ struct dcam_mipi_info {
 	uint32_t dcam_slice_mode;
 	uint32_t is_cphy;
 	uint32_t ipg_skip_first_frm;
+	uint32_t fetch_online_en;
 	struct img_trim cap_size;
 };
 

@@ -1353,7 +1353,12 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 				channel_id != CAM_CH_RAW)) || (module->cam_uinfo.alg_type == ALG_TYPE_VID_NR)) {
 				pframe->common.irq_property = CAM_FRAME_ORIGINAL_RAW;
 				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) {
-					ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id, CAM_PIPELINE_CFG_BUF, pframe);
+					if (ch->raw_port_id == PORT_FULL_OUT)
+						ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
+							CAM_PIPELINE_CFG_ALTER_BUF, pframe);
+					else
+						ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
+							CAM_PIPELINE_CFG_BUF, pframe);
 				} else {
 					if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR)
 						pframe->common.irq_property = CAM_FRAME_PROCESS_RAW;
@@ -1922,7 +1927,7 @@ static int camioctl_pre_raw_flag_set(struct camera_module *module, unsigned long
 static int camioctl_capture_start(struct camera_module *module, unsigned long arg)
 {
 	int ret = 0, need_cfg_shutoff = 0;
-	uint32_t node_id = 0;
+	uint32_t node_id = 0, raw_sel = 0;
 	struct sprd_img_capture_param param = {0};
 	ktime_t start_time = 0;
 	struct cam_hw_info *hw = NULL;
@@ -1930,7 +1935,6 @@ static int camioctl_capture_start(struct camera_module *module, unsigned long ar
 	struct channel_context *ch_pre = NULL;
 	struct cam_capture_param cap_param = {0};
 	struct cam_pipeline_shutoff_param pipeline_shutoff = {0};
-	struct dcam_hw_path_ctrl pathctl = {0};
 
 	ret = copy_from_user(&param, (void __user *)arg,
 			sizeof(struct sprd_img_capture_param));
@@ -1976,11 +1980,6 @@ static int camioctl_capture_start(struct camera_module *module, unsigned long ar
 	}
 
 	atomic_set(&module->cap_skip_frames, -1);
-
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR &&
-		module->cap_scene != CAPTURE_RAWALG &&
-		module->grp->hw_info->ip_dcam[0]->dcamhw_abt->bpc_raw_support == CAM_DISABLE)
-		cap_param.rawalg_update_dcamraw_link = CAM_ENABLE;
 
 	if (module->cam_uinfo.is_dual) {
 		if (module->master_flag)
@@ -2049,10 +2048,28 @@ static int camioctl_capture_start(struct camera_module *module, unsigned long ar
 	cap_param.zsl_num = param.zsl_num;
 	cap_param.frm_sel_mode = param.frm_sel_mode;
 	cap_param.fid = param.sof_id;
-	cap_param.offline_icap_scene = module->offline_icap_scene;
+	if (module->cap_scene != CAPTURE_RAWALG && ch->raw_port_id == PORT_FULL_OUT)
+		cap_param.update_online_raw_link = CAM_ENABLE;
+
+	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR && cap_param.cap_scene == CAPTURE_AINR &&
+		ch->raw_port_id == PORT_RAW_OUT) {
+		cap_param.pre_raw_sel = BPC_RAW_SRC_SEL;
+		node_id = FRAME_CACHE_OFFLINE_CAP_NODE_ID;
+		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CLR_CACHE_BUF, node_id, NULL);
+		pr_debug("Ai_sfnr cap need clr cache frame\n");
+		raw_sel = cap_param.cur_raw_sel = ORI_RAW_SRC_SEL;
+		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_PORT_RAW_SEL, &raw_sel);
+	}
+
+	if (cap_param.cap_scene == CAPTURE_AINR && ch->raw_port_id == PORT_FULL_OUT) {
+		cap_param.pre_raw_sel = PROCESS_RAW_SRC_SEL;
+		raw_sel = cap_param.cur_raw_sel = ORI_RAW_SRC_SEL;
+		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_PORT_RAW_SEL, &raw_sel);
+	}
 
 	if (module->cam_uinfo.is_4in1 || module->cam_uinfo.dcam_slice_mode || module->cam_uinfo.is_longexp)
 		cap_param.no_need_skip_frame_scene = 1;
+
 	if ((!module->cam_uinfo.dcam_slice_mode && module->cam_uinfo.zsl_num != 0
 		&& !module->cam_uinfo.is_4in1 && (module->cap_scene != CAPTURE_AINR)) ||
 		module->cam_uinfo.is_dual || (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR &&
@@ -2068,15 +2085,6 @@ static int camioctl_capture_start(struct camera_module *module, unsigned long ar
 	if (module->channel[CAM_CH_RAW].enable && module->channel[CAM_CH_RAW].need_dcam_raw) {
 		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM,
 			FRAME_CACHE_OFFLINE_CAP_NODE_ID, &cap_param);
-	}
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR && cap_param.cap_scene == CAPTURE_AINR &&
-		ch->raw_port_id == PORT_RAW_OUT) {
-		cap_param.ori_raw_sel = BPC_RAW_SRC_SEL;
-		node_id = FRAME_CACHE_OFFLINE_CAP_NODE_ID;
-		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CLR_CACHE_BUF, node_id, NULL);
-		pr_debug("Ai_sfnr cap need clr cache frame\n");
-		pathctl.raw_sel = cap_param.switch_raw_sel = ORI_RAW_SRC_SEL;
-		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_PORT_RAW_SEL, &pathctl);
 	}
 
 	ch_pre = &module->channel[CAM_CH_PRE];
@@ -2162,6 +2170,12 @@ static int camioctl_capture_stop(struct camera_module *module,
 		if (module->channel[CAM_CH_RAW].enable)
 			ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
 				CAM_PIPELINE_CFG_ALTER_BUF_CLR, NULL);
+	}
+
+	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR &&
+		ch->raw_port_id == PORT_FULL_OUT) {
+		ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
+			CAM_PIPELINE_CFG_ALTER_BUF_CLR, NULL);
 	}
 
 	ch_pre = &module->channel[CAM_CH_PRE];
