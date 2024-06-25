@@ -47,6 +47,7 @@ struct dcam_offline_node_desc {
 	struct dcam_pipe_dev *dev;
 	struct dcam_offline_port_desc port_desc;
 	enum cam_node_buf_type buf_type;
+	void *switch_recovery_lock;
 };
 
 struct dcam_offline_pm_context {
@@ -72,7 +73,6 @@ struct dcam_offline_node {
 	port_cfg_cb port_cfg_cb_func;
 	void *port_cfg_cb_handle;
 	struct cam_thread_info thread;
-	struct cam_thread_info recovery_thread;
 	timespec start_ts ;
 	timespec end_ts;
 
@@ -93,6 +93,8 @@ struct dcam_offline_node {
 	struct dcam_hw_context *hw_ctx;
 	struct dcam_isp_k_block *pm;
 	struct mutex blkpm_dcam_lock;
+	void *switch_recovery_lock;
+	atomic_t recovery_state;
 };
 
 int dcamoffline_blkpm_prepare(struct dcam_offline_node *node, void *param);

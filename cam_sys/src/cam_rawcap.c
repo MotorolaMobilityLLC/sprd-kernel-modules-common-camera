@@ -284,6 +284,7 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 	dcam_offline_desc->port_desc.src_sel = PROCESS_RAW_SRC_SEL;
 	dcam_offline_desc->statis_en = 1;
 	dcam_offline_desc->fetch_fmt = proc_info->src_format;
+	dcam_offline_desc->switch_recovery_lock = &module->grp->switch_recovery_lock;
 	cam_valid_fmt_get(&ch->ch_uinfo.dcam_raw_fmt,
 		hw->ip_dcam[0]->dcampath_abt[raw2yuv_path_id]->format[0]);
 	dcam_offline_desc->port_desc.dcam_out_fmt = ch->ch_uinfo.dcam_raw_fmt;

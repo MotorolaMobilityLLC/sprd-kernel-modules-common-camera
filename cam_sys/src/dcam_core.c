@@ -310,7 +310,7 @@ static int dcamcore_ctx_bind(void *dev_handle, void *node, uint32_t node_id,
 	}
 exit:
 	if (hw_ctx_id == DCAM_HW_CONTEXT_BIND_MAX) {
-		pr_warn("warning: get hw_ctx_id fail. mode=%d\n", mode);
+		pr_warn_ratelimited("warning: get hw_ctx_id fail. mode=%d\n", mode);
 		return -1;
 	}
 	pctx_hw->node = node;

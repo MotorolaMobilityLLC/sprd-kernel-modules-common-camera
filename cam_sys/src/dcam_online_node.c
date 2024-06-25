@@ -1252,7 +1252,7 @@ static int dcamonline_ctx_bind(struct dcam_online_node *node)
 	ret = node->dev->dcam_pipe_ops->bind(node->dev, node, node->node_id, node->csi_controller_idx,
 			slw_cnt, &node->hw_ctx_id, &node->slw_type);
 	if (ret) {
-		pr_warn("warning: bind ctx %d fail\n", node->node_id);
+		pr_warn_ratelimited("warning: bind ctx %d fail\n", node->node_id);
 		goto exit;
 	}
 

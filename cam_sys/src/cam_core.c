@@ -2800,6 +2800,7 @@ static int camcore_recovery_proc(void *param)
 	grp = (struct camera_group *)param;
 	hw = grp->hw_info;
 
+	pr_info("enter recovery\n");
 	down_write(&grp->switch_recovery_lock);
 	/* all avaiable dcam csi switch disconnect & stop */
 	for (i = 0; i < CAM_COUNT; i++) {
