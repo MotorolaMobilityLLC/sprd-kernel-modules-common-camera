@@ -81,6 +81,7 @@ int cam_block_dcam_init(struct dcam_isp_k_block *blk_pm_ctx)
 	blk_pm_ctx->pdaf.ppe_ppc_info.ppi_bypass = 1;
 	blk_pm_ctx->bpc.bpc_param.bpc_info.bpc_bypass = 1;
 	blk_pm_ctx->bpc.bpc_param.bpc_info_l3.bpc_bypass = 1;
+	blk_pm_ctx->bpc_n6pro.bpc_param_n6pro.bpc_info.bpc_bypass = 1;
 	blk_pm_ctx->grgb.grgb_info.bypass = 1;
 	blk_pm_ctx->nr3.nr3_me.bypass = 1;
 	blk_pm_ctx->afm.bypass = 1;
