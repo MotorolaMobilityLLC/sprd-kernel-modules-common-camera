@@ -2376,7 +2376,7 @@ static int camcore_shutoff_param_prepare(struct camera_module *module,
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].port_id = PORT_FULL_OUT;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_type = SHUTOFF_PAUSE;
-			if (module->cam_uinfo.raw_zsl_num == 0) {
+			if (module->cam_uinfo.raw_zsl_num == 0 && !module->channel[CAM_CH_RAW].enable) {
 				atomic_set(&node_shutoff->outport_shutoff[PORT_RAW_OUT].cap_cnt, shutoff_cnt + 1);
 				node_shutoff->outport_shutoff[PORT_RAW_OUT].port_id = PORT_RAW_OUT;
 				node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
@@ -2388,7 +2388,7 @@ static int camcore_shutoff_param_prepare(struct camera_module *module,
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].port_id = PORT_FULL_OUT;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_type = SHUTOFF_RESUME;
-			if (module->cam_uinfo.raw_zsl_num == 0) {
+			if (module->cam_uinfo.raw_zsl_num == 0 && !module->channel[CAM_CH_RAW].enable) {
 				atomic_set(&node_shutoff->outport_shutoff[PORT_RAW_OUT].cap_cnt, shutoff_cnt + 1);
 				node_shutoff->outport_shutoff[PORT_RAW_OUT].port_id = PORT_RAW_OUT;
 				node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;

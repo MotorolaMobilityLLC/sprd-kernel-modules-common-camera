@@ -351,10 +351,14 @@ static inline struct cam_frame *dcamonline_port_frame_cycle(struct dcam_online_p
 
 	frame = cam_buf_manager_buf_dequeue(&pool_id, &buf_desc, dcam_port->buf_manager_handle);
 	if (unlikely(!frame)) {
-		frame = dcamonline_port_reserved_buf_get(dcam_port);
-		if (!frame) {
-			pr_err("fail to get port %s reserved buf\n", cam_port_name_get(dcam_port->port_id));
-			return NULL;
+		pool_id = dcam_port->alter_pool;
+		frame = cam_buf_manager_buf_dequeue(&pool_id, &buf_desc, dcam_port->buf_manager_handle);
+		if (unlikely(!frame)) {
+			frame = dcamonline_port_reserved_buf_get(dcam_port);
+			if (!frame) {
+				pr_err("fail to get port %s reserved buf\n", cam_port_name_get(dcam_port->port_id));
+				return NULL;
+			}
 		}
 	}
 
@@ -1055,9 +1059,10 @@ static int dcamonline_port_store_set(void *handle, void *param)
 
 	atomic_inc(&dcam_port->set_frm_cnt);
 
-	pr_debug("dcam%u, fid %u, count %d, port out_size %d %d, is_reserver %d, channel_id %d, addr %08x, fbc %u\n",
+	pr_debug("dcam%u, fid %u, count %d, port out_size %d %d, is_reserver %d, channel_id %d, addr %08x, fbc %u mfd 0x%x\n",
 		idx, frame->common.fid, atomic_read(&dcam_port->set_frm_cnt), dcam_port->out_size.w, dcam_port->out_size.h,
-		frame->common.is_reserved, frame->common.channel_id, (uint32_t)frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM], frame->common.is_compressed);
+		frame->common.is_reserved, frame->common.channel_id, (uint32_t)frame->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM],
+		frame->common.is_compressed, frame->common.buf.mfd);
 
 	ret = dcamonline_port_frm_set(dcam_port, frame, hw_ctx);
 	return ret;
@@ -1375,6 +1380,14 @@ void *dcam_online_port_get(uint32_t port_id, struct dcam_online_port_desc *param
 	}
 	port->result_pool.private_pool_id = ret;
 
+	ret = cam_buf_manager_pool_reg(NULL, DCAM_OUT_BUF_Q_LEN, port->buf_manager_handle);
+	if (ret < 0) {
+		pr_err("fail to reg pool for port %s\n", cam_port_name_get(port_id));
+		cam_buf_kernel_sys_vfree(port);
+		return NULL;
+	}
+	port->alter_pool.private_pool_id = ret;
+
 	port->is_rds_out = CAM_DISABLE;
 	if (port->port_id == PORT_BIN_OUT) {
 		port->rds_coeff_size = RDS_COEF_TABLE_SIZE;
@@ -1393,7 +1406,8 @@ void *dcam_online_port_get(uint32_t port_id, struct dcam_online_port_desc *param
 	port->flash_skip_fid = 0;
 
 	*param->port_dev = port;
-	pr_info("port %s reg pool %d %d\n", cam_port_name_get(port_id), port->unprocess_pool.private_pool_id, port->result_pool.private_pool_id);
+	pr_info("port %s reg pool %d %d %d\n", cam_port_name_get(port_id), port->unprocess_pool.private_pool_id,
+		port->result_pool.private_pool_id, port->alter_pool.private_pool_id);
 
 exit:
 	port->data_cb_handle = param->data_cb_handle;
@@ -1458,6 +1472,8 @@ void dcam_online_port_put(struct dcam_online_port *port)
 		pr_info("unreg unprocess_pool_id %d\n", port->unprocess_pool.private_pool_id);
 		cam_buf_manager_pool_unreg(&port->result_pool, port->buf_manager_handle);
 		pr_info("unreg result_pool_id %d\n", port->result_pool.private_pool_id);
+		cam_buf_manager_pool_unreg(&port->alter_pool, port->buf_manager_handle);
+		pr_info("unreg alter_pool_id %d\n", port->alter_pool.private_pool_id);
 
 		pr_debug("dcam online port %s put success\n", cam_port_name_get(port->port_id));
 		cam_buf_kernel_sys_vfree(port);

@@ -2342,6 +2342,74 @@ int dcam_online_node_share_buf(void *handle, void *param)
 	return ret;
 }
 
+int dcam_online_node_cfg_alter_buf(void *handle, void *param)
+{
+	int ret = 0;
+	struct cam_node_cfg_param *in_ptr = NULL;
+	struct dcam_online_node *node = NULL;
+	struct dcam_online_port *dcam_online_port = NULL;
+	struct cam_frame *pframe = NULL;
+	struct cam_buf_pool_id pool_id = {0};
+	struct camera_buf_get_desc buf_desc = {0};
+
+	if (!handle || !param) {
+		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		return -EFAULT;
+	}
+
+	in_ptr = (struct cam_node_cfg_param *)param;
+	pframe = (struct cam_frame *)in_ptr->param;
+	node = (struct dcam_online_node *)handle;
+	dcam_online_port = dcam_online_node_port_get(node, in_ptr->port_id);
+
+	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
+	if (pframe->common.buf.type== CAM_BUF_USER)
+		buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ION;
+	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
+	pframe->common.is_reserved = 0;
+	pframe->common.not_use_isp_reserved_buf = 0;
+	pframe->common.priv_data = dcam_online_port;
+	CAM_QUEUE_FRAME_FLAG_RESET(&pframe->common);
+
+	pool_id.private_pool_id = dcam_online_port->alter_pool.private_pool_id;
+	ret = cam_buf_manager_buf_enqueue(&pool_id, pframe, &buf_desc, dcam_online_port->buf_manager_handle);
+	if (ret) {
+		pr_err("fail to enqueue frame of online port %s\n", cam_port_name_get(dcam_online_port->port_id));
+		return ret;
+	}
+
+	pr_debug("port %s, alter_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
+		cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle),
+		pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
+
+	return ret;
+}
+
+int dcam_online_node_clr_alter_buf(void *handle, void *param)
+{
+	struct cam_node_cfg_param *in_ptr = NULL;
+	struct dcam_online_node *node = NULL;
+	struct dcam_online_port *dcam_online_port = NULL;
+	struct cam_buf_pool_id pool_id = {0};
+
+	if (!handle || !param) {
+		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		return -EFAULT;
+	}
+
+	in_ptr = (struct cam_node_cfg_param *)param;
+	node = (struct dcam_online_node *)handle;
+	dcam_online_port = dcam_online_node_port_get(node, in_ptr->port_id);
+
+	pool_id.private_pool_id = dcam_online_port->alter_pool.private_pool_id;
+	cam_buf_manager_buf_clear(&pool_id, dcam_online_port->buf_manager_handle);
+
+	pr_info("port %s, alter_buf_queue cnt:%d clear!\n", cam_port_name_get(dcam_online_port->port_id),
+		cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle));
+
+	return 0;
+}
+
 int dcam_online_node_reset(struct dcam_online_node *node, void *param)
 {
 	int ret = 0;
