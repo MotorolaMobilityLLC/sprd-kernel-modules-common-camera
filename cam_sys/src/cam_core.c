@@ -1946,9 +1946,9 @@ static int camcore_pipeline_init(struct camera_module *module,
 		isp_node_description->port_desc.output_size.h = channel->ch_uinfo.dst_size.h / 4;
 
 		channel->ch_uinfo.nonzsl_pre_ratio = 4;
-		if ((channel->ch_uinfo.src_crop.w / 4) < LTM_MIN_TILE_WIDTH * TILE_NUM_MIN)
+		if ((channel->ch_uinfo.src_crop.w / 4) < LTM_MIN_TILE_WIDTH * TILE_NUM_MAX)
 			channel->ch_uinfo.nonzsl_pre_ratio = 2;
-		if ((channel->ch_uinfo.src_crop.w / 2) < LTM_MIN_TILE_WIDTH * TILE_NUM_MIN)
+		if ((channel->ch_uinfo.src_crop.w / 2) < LTM_MIN_TILE_WIDTH * TILE_NUM_MAX)
 			channel->ch_uinfo.nonzsl_pre_ratio = 1;
 
 		pipeline_desc->pipeline_graph = &module->static_topology->pipeline_list[statis_pipe_type];
@@ -2001,9 +2001,9 @@ static int camcore_pipeline_init(struct camera_module *module,
 		isp_node_description->port_desc.output_size.h = channel->ch_uinfo.dst_size.h / 4;
 
 		channel->ch_uinfo.nonzsl_pre_ratio = 4;
-		if ((channel->ch_uinfo.src_crop.w / 4) < LTM_MIN_TILE_WIDTH * TILE_NUM_MIN)
+		if ((channel->ch_uinfo.src_crop.w / 4) < LTM_MIN_TILE_WIDTH * TILE_NUM_MAX)
 			channel->ch_uinfo.nonzsl_pre_ratio = 2;
-		if ((channel->ch_uinfo.src_crop.w / 2) < LTM_MIN_TILE_WIDTH * TILE_NUM_MIN)
+		if ((channel->ch_uinfo.src_crop.w / 2) < LTM_MIN_TILE_WIDTH * TILE_NUM_MAX)
 			channel->ch_uinfo.nonzsl_pre_ratio = 1;
 
 		pipeline_desc->pipeline_graph =
