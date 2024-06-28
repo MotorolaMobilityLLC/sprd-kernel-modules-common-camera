@@ -113,6 +113,10 @@ static int dcamintcommon_error_handler_param(struct dcam_hw_context *dcam_hw_ctx
 			dcam_hw_ctx->irq_ops.iommu_regs_dump(dcam_hw_ctx);
 			dcam_hw_ctx->iommu_status = val;
 		}
+		irq_proc.of = DCAM_INT_ERROR;
+		irq_proc.status = status;
+		dcam_hw_ctx->dcam_irq_cb_func(&irq_proc, dcam_hw_ctx->dcam_irq_cb_handle);
+		return -1;
 	}
 
 	if (dcam_hw_ctx->is_offline_proc && (status & error_bit->fatal_error)) {

@@ -284,8 +284,8 @@ static int ispscaler_port_store_frm_set(struct isp_pipe_info *pipe_info, uint32_
 static int ispscaler_port_store_frameproc(struct isp_scaler_port *port,
 	struct cam_frame *out_frame, struct isp_scaler_port_cfg *port_cfg)
 {
-	uint32_t hw_path_id = -1;
-	uint32_t ret = 0, loop = 0;
+	int ret = 0;
+	uint32_t hw_path_id = -1, loop = 0;
 	struct isp_yuv_scaler_node *inode = NULL;
 
 	if (out_frame == NULL || !port_cfg || !port_cfg->src_frame) {

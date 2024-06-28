@@ -2132,7 +2132,8 @@ static void camcore_timer_callback(unsigned long data)
 #endif
 
 	struct cam_frame *frame = NULL;
-	uint32_t timer = 0, ret = 0;
+	uint32_t timer = 0;
+	int ret = 0;
 
 	if (!module || atomic_read(&module->state) != CAM_RUNNING) {
 		pr_debug("warning get valid module %p or error state\n", module);
@@ -3135,7 +3136,7 @@ read_end:
 		ret = -EFAULT;
 
 	if (ret)
-		cnt = ret;
+		return ret;
 
 	return cnt;
 }

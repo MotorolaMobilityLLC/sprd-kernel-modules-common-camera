@@ -36,7 +36,8 @@
 void camt_write_image_to_file(unsigned char *buffer,
 	unsigned int size, const char *file)
 {
-	unsigned int result = 0, total = 0, cur = 0, left = 0;
+	int result = 0, total = 0;
+	unsigned int  cur = 0, left = 0;
 	unsigned int per = BYTE_PER_ONCE;
 	struct file *wfp;
 
