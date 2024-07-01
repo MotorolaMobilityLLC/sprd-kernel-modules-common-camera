@@ -186,7 +186,6 @@ static void csi_mipi_clk_disable(int sensor_id)
 		iounmap(reg_base);
 
 	}
-
 }
 
 int csi_set_dt_node_data(void *param, int sensor_id)

@@ -143,16 +143,15 @@ static void csi_mipi_clk_disable(int sensor_id)
 		return;
 	}
 
-
 	if (!dt_info->mipi_csi_gate_eb || !dt_info->csi_eb_clk) {
 		pr_err("fail to csi mipi clk disable\n");
 		return;
 	}
+
 	clk_disable_unprepare(dt_info->mipi_csi_gate_eb);
 	clk_disable_unprepare(dt_info->csi_eb_clk);
 	clk_disable_unprepare(dt_info->csi_src_eb);
 	clk_disable_unprepare(dt_info->clk_ckg_eb);
-
 }
 
 int csi_set_dt_node_data(void *param, int sensor_id)

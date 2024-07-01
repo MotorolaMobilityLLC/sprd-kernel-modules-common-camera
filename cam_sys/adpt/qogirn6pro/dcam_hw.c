@@ -2998,6 +2998,13 @@ static int dcamhw_raw_path_src_sel(void *handle, void *arg)
 	return ret;
 }
 
+static int dcamhw_csi_reg_trace(void *handle, void *arg)
+{
+	csi_api_reg_trace();
+
+	return 0;
+}
+
 static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_ENABLE_CLK,            dcamhw_clk_eb},
 	{DCAM_HW_CFG_DISABLE_CLK,           dcamhw_clk_dis},
@@ -3055,6 +3062,7 @@ static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_NONZSL_BLOCK_PARAM,    dcamhw_block_param_config},
 	{DCAM_HW_CFG_MIPI_CAP_FETCH_RESET,  dcamhw_reset_mipicap_fetch},
 	{DCAM_HW_CFG_PATH_SRC_SEL,          dcamhw_raw_path_src_sel},
+	{DCAM_HW_CFG_CSI_REG_TRACE,         dcamhw_csi_reg_trace},
 };
 
 static hw_ioctl_fun dcamhw_ioctl_fun_get(enum dcam_hw_cfg_cmd cmd)

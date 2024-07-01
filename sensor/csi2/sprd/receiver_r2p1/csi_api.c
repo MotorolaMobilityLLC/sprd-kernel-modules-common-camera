@@ -112,9 +112,6 @@ static void csi_mipi_clk_disable(int sensor_id)
 	/* enable ckg clock */
 	regmap_update_bits(dt_info->syscon.mm_ahb, dt_info->syscon.ckg_eb,
 		dt_info->syscon.ckg_eb_msk, ~(dt_info->syscon.ckg_eb_msk));
-
-
-
 }
 
 int csi_api_mipi_phy_cfg_init(struct device_node *phy_node, int sensor_id)
