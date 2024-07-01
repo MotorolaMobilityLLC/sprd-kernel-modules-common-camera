@@ -1368,10 +1368,15 @@ static int camioctl_frame_addr_set(struct camera_module *module,
 				ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_vid, CAM_PIPELINE_CFG_BUF, pframe);
 			} else if (ch->ch_id == CAM_CH_RAW && ch_cap->enable && ch->need_dcam_raw &&
 				(module->grp->hw_info->ip_isp->isphw_abt->fetch_raw_support ||
-				(module->cam_uinfo.is_raw_alg && module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR))) {
+				(module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR ||
+				module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR))) {
 				if (ch->ch_uinfo.dst_size.w == ch_cap->ch_uinfo.dst_size.w) {
 					pr_debug("cap path copy\n");
-					ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_cap, CAM_PIPELINE_CFG_BUF, pframe);
+					if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR)
+						ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch_cap, ch_cap->raw_port_id,
+							CAM_PIPELINE_CFG_ALTER_BUF, pframe);
+					else
+						ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_cap, CAM_PIPELINE_CFG_BUF, pframe);
 				} else {
 					pr_debug("pre path copy\n");
 					ret = CAM_PIPEINE_DATA_COPY_NODE_CFG(ch_pre, CAM_PIPELINE_CFG_BUF, pframe);
@@ -2058,6 +2063,10 @@ static int camioctl_capture_start(struct camera_module *module, unsigned long ar
 	} else
 		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, &cap_param);
 
+	if (module->channel[CAM_CH_RAW].enable && module->channel[CAM_CH_RAW].need_dcam_raw) {
+		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM,
+			FRAME_CACHE_OFFLINE_CAP_NODE_ID, &cap_param);
+	}
 	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR && cap_param.cap_scene == CAPTURE_AINR &&
 		ch->raw_port_id == PORT_RAW_OUT) {
 		cap_param.ori_raw_sel = BPC_RAW_SRC_SEL;
@@ -2147,6 +2156,10 @@ static int camioctl_capture_stop(struct camera_module *module,
 		need_cfg_shutoff = camcore_shutoff_param_prepare(module, &pipeline_shutoff);
 		if (need_cfg_shutoff)
 			CAM_PIPEINE_SHUTOFF_PARAM_CFG(ch, pipeline_shutoff);
+
+		if (module->channel[CAM_CH_RAW].enable)
+			ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
+				CAM_PIPELINE_CFG_ALTER_BUF_CLR, NULL);
 	}
 
 	ch_pre = &module->channel[CAM_CH_PRE];

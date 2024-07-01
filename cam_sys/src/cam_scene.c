@@ -1556,7 +1556,6 @@ static void camscene_online_normal_or_bpcraw2user2offlineyuv_pipeline_get(
 		uint32_t node_list_type[] = {
 			CAM_NODE_TYPE_DCAM_ONLINE,
 			CAM_NODE_TYPE_DUMP,
-			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_FRAME_CACHE,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
 			CAM_NODE_TYPE_DUMP,
@@ -1575,7 +1574,6 @@ static void camscene_online_normal_or_bpcraw2user2offlineyuv_pipeline_get(
 		uint32_t node_list_type[] = {
 			CAM_NODE_TYPE_DCAM_ONLINE,
 			CAM_NODE_TYPE_DUMP,
-			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_FRAME_CACHE,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
 			CAM_NODE_TYPE_DUMP,
@@ -1601,8 +1599,6 @@ static void camscene_online_normal_or_bpcraw2user2offlineyuv_pipeline_get(
 	cur_node->outport[dcam_online_raw_port_id].link.node_type = CAM_NODE_TYPE_FRAME_CACHE;
 	cur_node->outport[dcam_online_raw_port_id].link.node_id = FRAME_CACHE_OFFLINE_CAP_NODE_ID;
 	cur_node->outport[dcam_online_raw_port_id].link.port_id = PORT_FRAME_CACHE_IN;
-	cur_node->outport[dcam_online_raw_port_id].copy_en = 1;
-	cur_node->outport[dcam_online_raw_port_id].copy_node_id = CAM_COPY_NODE_ID_0;
 	cur_node->outport[PORT_FULL_OUT].dump_node_id = CAM_DUMP_NODE_ID_0;
 	cur_node->outport[PORT_FULL_OUT].dynamic_link_en = 1;
 	cur_node->outport[PORT_FULL_OUT].link_state = PORT_LINK_NORMAL;
@@ -1620,8 +1616,6 @@ static void camscene_online_normal_or_bpcraw2user2offlineyuv_pipeline_get(
 	}
 	cur_node++;
 	cur_node->id = CAM_DUMP_NODE_ID_0;
-	cur_node++;
-	cur_node->id = CAM_COPY_NODE_ID_0;
 	cur_node++;
 	cur_node->id = FRAME_CACHE_OFFLINE_CAP_NODE_ID;
 	cur_node->outport[PORT_FRAME_CACHE_OUT].dynamic_link_en = 1;
@@ -3110,6 +3104,7 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 	dcam_offline_desc->alg_type = module->cam_uinfo.alg_type;
 	if (channel->ch_id != CAM_CH_CAP)
 		dcam_offline_desc->port_desc.is_pyr_rec = module->cam_uinfo.is_pyr_rec;
+	dcam_offline_desc->switch_recovery_lock = &module->grp->switch_recovery_lock;
 
 	cam_valid_fmt_get(&channel->ch_uinfo.sensor_raw_fmt, hw->ip_dcam[0]->dcamhw_abt->sensor_raw_fmt);
 	dcam_offline_desc->fetch_fmt = channel->ch_uinfo.sensor_raw_fmt;
@@ -3200,6 +3195,7 @@ int cam_scene_dcamoffline_bpcraw_desc_get(void *module_ptr,
 	dcam_offline_desc->port_desc.endian = ENDIAN_LITTLE;
 	dcam_offline_desc->endian = ENDIAN_LITTLE;
 	dcam_offline_desc->port_desc.src_sel = BPC_RAW_SRC_SEL;
+	dcam_offline_desc->switch_recovery_lock = &module->grp->switch_recovery_lock;
 	cam_valid_fmt_get(&channel->ch_uinfo.sensor_raw_fmt, hw->ip_dcam[0]->dcamhw_abt->sensor_raw_fmt);
 	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR &&
 		hw->ip_isp->isphw_abt->fetch_raw_support == CAM_ENABLE)
@@ -3238,6 +3234,7 @@ int cam_scene_dcamoffline_lscraw_desc_get(void *module_ptr,
 	dcam_offline_desc->port_desc.src_sel = PROCESS_RAW_SRC_SEL;
 	dcam_offline_desc->fetch_fmt = module->channel[CAM_CH_DCAM_VCH].ch_uinfo.sensor_raw_fmt;
 	dcam_offline_desc->port_desc.dcam_out_fmt = module->channel[CAM_CH_DCAM_VCH].ch_uinfo.sensor_raw_fmt;
+	dcam_offline_desc->switch_recovery_lock = &module->grp->switch_recovery_lock;
 
 	return ret;
 }

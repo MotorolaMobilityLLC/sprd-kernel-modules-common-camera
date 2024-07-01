@@ -112,7 +112,10 @@ static enum cam_en_status camnode_rawalg_scene_skip(struct cam_frame *pframe,
 	}
 
 	if (node_type == CAM_NODE_TYPE_FRAME_CACHE && cap_param->alg_type == ALG_TYPE_CAP_XDR &&
-		!(cap_param->cap_scene == CAPTURE_RAWALG || cap_param->cap_scene == CAPTURE_AINR)) {
+		((cap_param->cap_scene != CAPTURE_RAWALG && cap_param->cap_scene != CAPTURE_AINR &&
+		pframe->common.channel_id != CAM_CH_RAW) ||
+		((cap_param->cap_scene == CAPTURE_RAWALG || cap_param->cap_scene == CAPTURE_AINR) &&
+		pframe->common.channel_id == CAM_CH_RAW))) {
 		pr_debug("cur scene is yuv capture, cache data no need link to user\n");
 		return CAM_DISABLE;
 	}
@@ -505,6 +508,12 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 		break;
 	case CAM_NODE_CFG_PRE_OUT_MODE:
 		ret = node->ops.cfg_port_param(node, PORT_CFG_PRE_OUT_MODE, param);
+		break;
+	case CAM_NODE_CFG_ALTER_BUF:
+		ret = dcam_online_node_cfg_alter_buf(node->handle, in_param);
+		break;
+	case CAM_NODE_CFG_ALTER_BUF_CLR:
+		ret = dcam_online_node_clr_alter_buf(node->handle, in_param);
 		break;
 	case CAM_NODE_CFG_CAP_PARAM:
 		cap_param = (struct cam_capture_param *)in_param->param;

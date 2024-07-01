@@ -333,7 +333,8 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 	if (irq_desc->dcam_cb_type == CAM_CB_DCAM_DEV_ERR) {
 		hw->dcam_ioctl(hw, node->hw_ctx->hw_ctx_id,
 			DCAM_HW_CFG_RESET, &node->hw_ctx->hw_ctx_id);
-		complete(&node->recovery_thread.thread_com);
+		atomic_set(&node->recovery_state, 1);
+		complete(&node->thread.thread_com);
 		return 0;
 	}
 	port_id = irq_desc->dcam_port_id;
@@ -415,6 +416,71 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 	return ret;
 }
 
+static int dcamoffline_recovery(void *handle)
+{
+	struct camera_buf_get_desc buf_desc = {0};
+	struct dcam_offline_port *dcam_port = NULL;
+	struct cam_frame *frame = NULL;
+	struct dcam_offline_node *node = NULL;
+	int ret = 0, is_frm_port = 0;
+	unsigned long flag = 0;
+
+	node = VOID_PTR_TO(handle, struct dcam_offline_node);
+	pr_info("offline node recovery start\n");
+
+	spin_lock_irqsave(&node->dev->ctx_lock, flag);
+	if (node->hw_ctx == NULL) {
+		pr_info("hw_ctx is NULL, No recovery\n");
+		spin_unlock_irqrestore(&node->dev->ctx_lock, flag);
+		return 0;
+	}
+
+	atomic_set(&node->status, STATE_ERROR);
+	if (node->hw_ctx->slice_info.slice_num > 0 && node->hw_ctx->slice_info.slice_count > 1)
+		complete(&node->slice_done);
+	spin_unlock_irqrestore(&node->dev->ctx_lock, flag);
+	complete(&node->slice_done);
+	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
+		frame = cam_buf_manager_buf_dequeue(
+			&dcam_port->result_pool, &buf_desc, node->buf_manager_handle);
+		if (!frame)
+			pr_err("fail to get dcam offline port param\n");
+		is_frm_port = (dcam_port->port_id == PORT_OFFLINE_FULL_OUT
+			|| dcam_port->port_id == PORT_OFFLINE_BIN_OUT
+			|| dcam_port->port_id == PORT_OFFLINE_RAW_OUT);
+		if (frame && is_frm_port)
+			cam_buf_manager_buf_status_cfg(
+			&frame->common.buf,
+			CAM_BUF_STATUS_PUT_IOVA,
+			CAM_BUF_IOMMUDEV_DCAM);
+		buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
+		buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
+		buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
+		ret = cam_buf_manager_buf_enqueue(
+			&dcam_port->unprocess_pool, frame, &buf_desc, node->buf_manager_handle);
+		if (ret)
+			pr_err("fail to enqueue port %s unprocess pool\n",
+				cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
+	}
+
+	frame = cam_buf_manager_buf_dequeue(&node->proc_pool, NULL, node->buf_manager_handle);
+	if (frame)
+		cam_buf_manager_buf_status_cfg(
+		&frame->common.buf,
+		CAM_BUF_STATUS_PUT_IOVA,
+		CAM_BUF_IOMMUDEV_DCAM);
+	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ION;
+	buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
+	ret = cam_buf_manager_buf_enqueue(
+		&node->in_pool, frame, &buf_desc, node->buf_manager_handle);
+	dcamoffline_ctx_unbind(node);
+	complete(&node->frm_done);
+	if (ret == 0)
+		complete(&node->thread.thread_com);
+	pr_info("offline node recovery done\n");
+	return 0;
+}
+
 static int dcamoffline_ctx_bind(struct dcam_offline_node *node)
 {
 	int ret = 0;
@@ -430,7 +496,7 @@ static int dcamoffline_ctx_bind(struct dcam_offline_node *node)
 	ret = node->dev->dcam_pipe_ops->bind(node->dev, node, node->node_id,
 			node->csi_controller_idx, slw_cnt, &node->hw_ctx_id, &slw_type);
 	if (ret) {
-		pr_warn("warning: bind ctx %d fail\n", node->node_id);
+		pr_warn_ratelimited("warning: bind ctx %d fail\n", node->node_id);
 		goto exit;
 	}
 
@@ -761,6 +827,7 @@ static int dcamoffline_node_frame_start(void *param)
 	struct dcam_dummy_param dummy_param = {0};
 	struct cam_pipeline *pipeline = NULL;
 	struct cam_node *cam_node = NULL, *cam_lsc_node = NULL;
+	unsigned long timeout = 0;
 
 	node = (struct dcam_offline_node *)param;
 	if (!node) {
@@ -772,6 +839,14 @@ static int dcamoffline_node_frame_start(void *param)
 	pipeline = (struct cam_pipeline *)cam_node->data_cb_handle;
 	hw = node->dev->hw;
 	pr_info("dcam offline frame start %p\n", param);
+
+	if (atomic_read(&node->recovery_state) == 1) {
+		dcamoffline_recovery(node);
+		atomic_set(&node->recovery_state, 0);
+		return 0;
+	}
+
+	down_read(node->switch_recovery_lock);
 	ret = wait_for_completion_interruptible_timeout(&node->frm_done, DCAM_OFFLINE_TIMEOUT);
 	if (ret <= 0) {
 		pr_err("fail to wait dcam offline node %p\n", node);
@@ -783,6 +858,7 @@ static int dcamoffline_node_frame_start(void *param)
 		}
 		ret = -EFAULT;
 		node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe, node->data_cb_handle);
+		up_read(node->switch_recovery_lock);
 		return ret;
 	}
 
@@ -799,16 +875,18 @@ static int dcamoffline_node_frame_start(void *param)
 	}
 
 	loop = 0;
+	timeout = jiffies + msecs_to_jiffies(4000);
 	do {
 		ret = dcamoffline_ctx_bind(node);
 		if (!ret)
 			break;
 		pr_info_ratelimited("node %d wait for hw loop %d\n", node->hw_ctx_id, loop);
 		os_adapt_time_usleep_range(600, 800);
-	} while (++loop < 5000);
+	} while (time_before(jiffies, timeout));
 
-	if ((loop == 5000) || (node->hw_ctx_id >= DCAM_HW_CONTEXT_MAX)) {
+	if (ret || (node->hw_ctx_id >= DCAM_HW_CONTEXT_MAX)) {
 		pr_err("fail to get hw_ctx_id\n");
+		up_read(node->switch_recovery_lock);
 		return -1;
 	}
 	pr_debug("bind hw context %d.\n", node->hw_ctx_id);
@@ -911,6 +989,7 @@ static int dcamoffline_node_frame_start(void *param)
 	ret = dcamoffline_slice_proc(node, pm);
 	if (ret == -EFAULT)
 		goto return_buf;
+	up_read(node->switch_recovery_lock);
 	pr_debug("done\n");
 
 	return ret;
@@ -946,6 +1025,7 @@ input_err:
 	complete(&node->slice_done);
 	complete(&node->frm_done);
 	dcamoffline_ctx_unbind(node);
+	up_read(node->switch_recovery_lock);
 	return ret;
 }
 
@@ -1200,74 +1280,6 @@ static void dcamoffline_pmbuf_destroy(void *param)
 	cam_queue_empty_frame_put(param_frm);
 }
 
-static int dcamoffline_recovery(void *handle)
-{
-	struct cam_node_cfg_param node_param = {0};
-	struct camera_buf_get_desc buf_desc = {0};
-	struct dcam_offline_port *dcam_port = NULL;
-	struct cam_frame *frame = NULL;
-	struct dcam_offline_node *node = NULL;
-	int ret = 0, is_frm_port = 0;
-	unsigned long flag = 0;
-
-	node = VOID_PTR_TO(handle, struct dcam_offline_node);
-	pr_info("offline node recovery start\n");
-
-	spin_lock_irqsave(&node->dev->ctx_lock, flag);
-	if (node->hw_ctx == NULL) {
-		pr_info("hw_ctx is NULL, No recovery\n");
-		spin_unlock_irqrestore(&node->dev->ctx_lock, flag);
-		return 0;
-	}
-
-	atomic_set(&node->status, STATE_ERROR);
-	if (node->hw_ctx->slice_info.slice_num > 0 && node->hw_ctx->slice_info.slice_count > 1)
-		complete(&node->slice_done);
-	spin_unlock_irqrestore(&node->dev->ctx_lock, flag);
-	complete(&node->slice_done);
-	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
-		node_param.port_id = dcam_port->port_id;
-		ret = node->port_cfg_cb_func(&node_param,
-			PORT_CFG_BUFFER_GET, node->port_cfg_cb_handle);
-		if (ret)
-			pr_err("fail to get dcam offline port param\n");
-		frame = (struct cam_frame *)(node_param.param);
-		is_frm_port = (dcam_port->port_id == PORT_OFFLINE_FULL_OUT
-			|| dcam_port->port_id == PORT_OFFLINE_BIN_OUT
-			|| dcam_port->port_id == PORT_OFFLINE_RAW_OUT);
-		if (frame && is_frm_port)
-			cam_buf_manager_buf_status_cfg(
-			&frame->common.buf,
-			CAM_BUF_STATUS_PUT_IOVA,
-			CAM_BUF_IOMMUDEV_DCAM);
-		buf_desc.buf_ops_cmd = CAM_BUF_STATUS_GET_IOVA;
-		buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
-		buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
-		ret = cam_buf_manager_buf_enqueue(
-			&dcam_port->unprocess_pool, frame, &buf_desc, node->buf_manager_handle);
-		if (ret)
-			pr_err("fail to enqueue port %s unprocess pool\n",
-				cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
-	}
-
-	frame = cam_buf_manager_buf_dequeue(&node->proc_pool, NULL, node->buf_manager_handle);
-	if (frame)
-		cam_buf_manager_buf_status_cfg(
-		&frame->common.buf,
-		CAM_BUF_STATUS_PUT_IOVA,
-		CAM_BUF_IOMMUDEV_DCAM);
-	buf_desc.buf_ops_cmd = CAM_BUF_STATUS_MOVE_TO_ION;
-	buf_desc.q_ops_cmd = CAM_QUEUE_FRONT;
-	ret = cam_buf_manager_buf_enqueue(
-		&node->in_pool, frame, &buf_desc, node->buf_manager_handle);
-	dcamoffline_ctx_unbind(node);
-	complete(&node->frm_done);
-	if (ret == 0)
-		complete(&node->thread.thread_com);
-	pr_info("offline node recovery done\n");
-	return 0;
-}
-
 int dcam_offline_node_port_insert(struct dcam_offline_node *node, void *param)
 {
 	struct dcam_offline_port *q_port = NULL;
@@ -1507,7 +1519,6 @@ void dcam_offline_node_close(void *handle)
 	node = (struct dcam_offline_node *)handle;
 	if (node->thread.thread_task) {
 		camthread_stop(&node->thread);
-		camthread_stop(&node->recovery_thread);
 		/* wait for last frame done */
 		ret = wait_for_completion_timeout(&node->frm_done, ISP_CONTEXT_TIMEOUT);
 		if (ret == 0)
@@ -1610,13 +1621,9 @@ void *dcam_offline_node_get(uint32_t node_id, struct dcam_offline_node_desc *par
 		pr_err("fail to create dcam offline node thread\n");
 		return NULL;
 	}
-	thrd = &node->recovery_thread;
-	snprintf(thrd->thread_name, ARRAY_SIZE(thrd->thread_name), "dcam_offline_recovery%d", node->node_id);
-	ret = camthread_create(node, thrd, dcamoffline_recovery);
-	if (unlikely(ret != 0)) {
-		pr_err("fail to create dcam offline node thread\n");
-		return NULL;
-	}
+
+	atomic_set(&node->recovery_state, 0);
+	node->switch_recovery_lock = param->switch_recovery_lock;
 	*param->node_dev = node;
 
 no_need_cfg:

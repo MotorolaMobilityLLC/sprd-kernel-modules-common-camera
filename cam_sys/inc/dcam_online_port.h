@@ -104,6 +104,7 @@ struct dcam_online_port {
 	/* queue info */
 	struct cam_buf_pool_id result_pool;
 	struct cam_buf_pool_id unprocess_pool;
+	struct cam_buf_pool_id alter_pool;
 	struct cam_buf_pool_id reserved_pool;
 	/* rds info */
 	struct dcam_rds_slice_ctrl gphase;
