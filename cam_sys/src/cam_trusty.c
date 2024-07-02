@@ -177,11 +177,12 @@ void cam_trusty_disconnect(void)
 	cam_ca_free_msg_buf_list(&ca->rx_msg_queue);
 	spin_unlock_irqrestore(&ca->queue_lock, flag);
 	ca->con_init = false;
-	ca->chanel_state = TIPC_CHANNEL_DISCONNECTED;
 
-	/* todo for Stability test
-	 * tipc_chan_destroy(ca->chan);
-	 */
+	/* shutdown channel  */
+	tipc_chan_shutdown(ca->chan);
+	ca->chanel_state = TIPC_CHANNEL_DISCONNECTED;
+	/* and destroy it */
+	tipc_chan_destroy(ca->chan);
 
 	pr_info("cam_trusty ca disconnect\n");
 }
@@ -451,7 +452,7 @@ static int camca_enter_tamode(struct sprd_cam_sec_cfg *camsec_cfg)
 
 	if (ca->chanel_state != TIPC_CHANNEL_CONNECTED) {
 		pr_err("fail to enter ta mode, con err\n");
-		return false;
+		return -EFAULT;
 	}
 
 	mutex_lock(&ca->wlock);

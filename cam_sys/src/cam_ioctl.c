@@ -628,6 +628,8 @@ static int camioctl_cam_security_set(struct camera_module *module,
 
 		sec_ret = cam_trusty_security_set(&uparam, CAM_TRUSTY_ENTER);
 		if (sec_ret) {
+			module->grp->ca_conn = CAM_DISABLE;
+			cam_trusty_disconnect();
 			ret = -EINVAL;
 			pr_err("fail to init cam security set\n");
 			goto exit;
