@@ -380,9 +380,9 @@ int camrawcap_raw_pre_proc(struct camera_module *module,
 		uint32_t statis_pipe_type = CAM_PIPELINE_ONLINERAW_2_OFFLINEPREVIEW;
 
 		ch->ch_uinfo.nonzsl_pre_ratio = 4;
-		if ((crop.w / 4) < LTM_MIN_TILE_WIDTH * TILE_NUM_MIN)
+		if ((crop.w / 4) < LTM_MIN_TILE_WIDTH * TILE_NUM_MAX)
 			ch->ch_uinfo.nonzsl_pre_ratio = 2;
-		if ((crop.w / 2) < LTM_MIN_TILE_WIDTH * TILE_NUM_MIN)
+		if ((crop.w / 2) < LTM_MIN_TILE_WIDTH * TILE_NUM_MAX)
 			ch->ch_uinfo.nonzsl_pre_ratio = 1;
 
 		dcam_offline_desc->offline_pre_en = CAM_ENABLE;
