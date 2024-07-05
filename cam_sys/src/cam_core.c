@@ -3628,8 +3628,10 @@ static int camcore_remove(struct platform_device *pdev)
 		cam_buf_iommudev_unreg(CAM_BUF_IOMMUDEV_DCAM_LITE);
 		cam_buf_iommudev_unreg(CAM_BUF_IOMMUDEV_ISP);
 		cam_debugger_deinit();
-		if (group->ca_conn)
+		if (group->ca_conn) {
+			group->ca_conn = CAM_DISABLE;
 			cam_trusty_disconnect();
+		}
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 		wakeup_source_remove(group->ws);
 		wakeup_source_destroy(group->ws);
