@@ -382,6 +382,10 @@ static int camzoom_scaler_node_need(struct cam_zoom_base *zoom_base,
 		/* update next scaler node trim size */
 		zoom_info->isp_src_size.w = zoom_base->dst.w;
 		zoom_info->isp_src_size.h = zoom_base->dst.h;
+		zoom_info->isp_input_crop.start_x = 0;
+		zoom_info->isp_input_crop.start_y = 0;
+		zoom_info->isp_input_crop.size_x = zoom_info->isp_src_size.w;
+		zoom_info->isp_input_crop.size_y = zoom_info->isp_src_size.h;
 		zoom_info->isp_crop[port_id].start_x = 0;
 		zoom_info->isp_crop[port_id].start_y = 0;
 		zoom_info->isp_crop[port_id].size_x = zoom_base->dst.w;
