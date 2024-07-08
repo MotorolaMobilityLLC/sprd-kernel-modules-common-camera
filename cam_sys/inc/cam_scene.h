@@ -27,6 +27,8 @@ int cam_scene_online2user2offline_dynamic_config(void *module_ptr,
 	enum cam_ch_id channel_id, enum cam_en_status enable);
 void cam_scene_onlineraw_ports_enable(void *module_ptr, int dcam_port_id);
 void cam_scene_onlineraw_ports_disable(void *module_ptr, int dcam_port_id);
+void cam_scene_offlineraw_port_dynamic_config(void *module_ptr, uint32_t pipeline_type,
+	uint32_t node_type, uint32_t port_id, uint32_t enable);
 int cam_scene_static_linkages_get(struct cam_scene *param, void *hw_info);
 int cam_scene_reserved_buf_cfg(void *param, void *priv_data);
 uint32_t cam_scene_dcamonline_buffers_alloc_num(void *channel_ptr,

@@ -61,6 +61,7 @@ struct dcam_offline_node {
 	uint32_t node_id;
 	atomic_t user_cnt;
 	atomic_t status;
+	uint32_t offline_icap_dump_en;
 	enum cam_en_status statis_en;
 	enum cam_en_status offline_pre_en;
 	enum cam_en_status is_3dnr;
@@ -102,6 +103,7 @@ int dcam_offline_node_port_insert(struct dcam_offline_node *node, void *param);
 struct dcam_offline_port *dcam_offline_node_port_get(struct dcam_offline_node *node, uint32_t port_id);
 void dcam_offline_node_buffer_clr(struct dcam_offline_node *node);
 int dcam_offline_fetch_param_reconfig(struct dcam_offline_node *node, void *param);
+int dcam_offline_icap_dump_param_en(struct dcam_offline_node *node, void *param);
 int dcam_offline_node_statis_cfg(struct dcam_offline_node *node, void *param);
 int dcam_offline_node_blkpm_fid_set(struct dcam_offline_node *node, void *param);
 void dcam_offline_node_param_ptr_reset(struct dcam_offline_node *node);

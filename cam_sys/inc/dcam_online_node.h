@@ -85,6 +85,7 @@ struct dcam_online_node_desc {
 	enum cam_en_status is_pyr_rec;
 	uint32_t csi_controller_idx;
 	enum alg_types alg_type;
+	enum cam_en_status need_dcam_raw;
 	uint32_t param_frame_sync;
 	struct dcam_isp_k_block *blk_pm;
 };
@@ -128,6 +129,7 @@ struct dcam_online_node {
 	ktime_t frame_ts_boot[DCAM_FRAME_TIMESTAMP_COUNT];
 	struct dcam_isp_k_block blk_pm;
 	enum alg_types alg_type;
+	enum cam_en_status need_dcam_raw;
 	uint32_t param_frame_sync;
 
 	shutoff_cfg_cb shutoff_cfg_cb_func;
@@ -137,6 +139,7 @@ struct dcam_online_node {
 int dcam_online_node_cfg_alter_buf(void *handle, void *param);
 int dcam_online_node_clr_alter_buf(void *handle, void *param);
 int dcam_online_set_raw_sel(void *handle, void *param);
+int dcam_online_shutoff_cnt_dec(void *handle, void *param);
 int dcam_online_node_cfg_alter_buf(void *handle, void *param);
 int dcam_online_node_clr_alter_buf(void *handle, void *param);
 int dcam_online_port_param_update(void *handle, uint32_t port_id, struct cam_port_shutoff_ctrl *port_shutoff);

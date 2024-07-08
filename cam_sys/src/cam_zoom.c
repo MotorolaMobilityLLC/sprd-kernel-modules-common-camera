@@ -1405,6 +1405,10 @@ int cam_zoom_channel_size_config(
 				zoom_info.dcam_crop[node_type][raw2yuv_port_id] = raw_zoom_base.crop;
 				zoom_info.dcam_dst[node_type][raw2yuv_port_id] = raw_zoom_base.dst;
 			}
+			if (channel->offline_need_dcam_raw == CAM_ENABLE) {
+				zoom_info.dcam_crop[node_type][raw_port_id] = raw_zoom_base.crop;
+				zoom_info.dcam_dst[node_type][raw_port_id] = raw_zoom_base.dst;
+			}
 		}
 	}
 

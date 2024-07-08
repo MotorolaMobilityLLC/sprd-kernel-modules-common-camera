@@ -752,6 +752,7 @@ struct dcam_hw_fetch_set {
 	uint32_t idx;
 	uint32_t simu_mode;
 	uint32_t virtualsensor_pre_sof;
+	uint32_t fetch_online_en;
 	struct dcam_fetch_info *fetch_info;
 };
 

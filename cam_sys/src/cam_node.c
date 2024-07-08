@@ -165,7 +165,7 @@ static int camnode_capture_switch_link_update(struct cam_frame *pframe,
 			switch_link->node_id = 0;
 			switch_link->port_id = PORT_USER_IN;
 		}
-		pr_info("cur node switch link to node %d\n", switch_link->node_id);
+		pr_debug("cur node switch link to node %d\n", switch_link->node_id);
 	}
 
 	return 0;
@@ -219,8 +219,6 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
 				pframe->common.link_to = cap_new_link;
 				atomic_dec(&cap_param->cap_cnt);
-				if (node->node_shutoff.outport_shutoff[cur_port_id].raw_switch_en == CAM_ENABLE)
-					atomic_dec(&node->node_shutoff.outport_shutoff[cur_port_id].cap_cnt);
 			} else
 				pframe->common.link_to = cap_ori_link;
 		} else {
@@ -229,8 +227,6 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
 				pframe->common.link_to = cap_new_link;
 				atomic_dec(&cap_param->cap_cnt);
-				if (node->node_shutoff.outport_shutoff[cur_port_id].raw_switch_en == CAM_ENABLE)
-					atomic_dec(&node->node_shutoff.outport_shutoff[cur_port_id].cap_cnt);
 			} else
 				pframe->common.link_to = cap_ori_link;
 		}
@@ -556,6 +552,9 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 	case CAM_NODE_CFG_PORT_RAW_SEL:
 		ret = dcam_online_set_raw_sel(node->handle, in_param->param);
 		break;
+	case CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC:
+		ret = dcam_online_shutoff_cnt_dec(node, in_param->param);
+		break;
 	default:
 		pr_err("fail to support node %s cmd %d\n", cam_node_name_get(node->node_graph->type), cmd);
 		ret = -EFAULT;
@@ -606,6 +605,9 @@ static int camnode_cfg_node_param_dcam_offline(void *handle, enum cam_node_cfg_c
 		break;
 	case CAM_NODE_CFG_FETCH_PARAM:
 		ret = dcam_offline_fetch_param_reconfig(node->handle, in_param->param);
+		break;
+	case CAM_NODE_CFG_OFFLINE_ICAP_DUMP_EN:
+		ret = dcam_offline_icap_dump_param_en(node->handle, in_param->param);
 		break;
 	case CAM_NODE_CFG_BUF_CLR:
 		if (in_param->port_type == PORT_TRANSFER_OUT)
@@ -827,7 +829,11 @@ static int camnode_cfg_node_param_dcam_fetch(void *handle, enum cam_node_cfg_cmd
 	case CAM_NODE_CFG_ALTER_BUF_CLR:
 	case CAM_NODE_CFG_PORT_RAW_SEL:
 	case CAM_NODE_CFG_REG_MIPICAP_RESET:
+	case CAM_NODE_CFG_FETCH_ONLINE_EN:
 		ret = dcam_fetch_node_cfg_param(node->handle, cmd, in_param);
+		break;
+	case CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC:
+		ret = dcam_online_shutoff_cnt_dec(node, in_param->param);
 		break;
 	case CAM_NODE_CFG_BLK_PARAM:
 		ret = dcam_fetch_node_blk_param_set(node->handle, in_param->param);

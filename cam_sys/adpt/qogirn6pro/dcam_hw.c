@@ -972,6 +972,9 @@ static int dcamhw_fetch_set(void *handle, void *arg)
 	DCAM_AXIM_MWR(0, IMG_FETCH_CTRL,
 		BIT_3 | BIT_2, fetch->fetch_info->endian << 2);
 	DCAM_AXIM_MWR(0, IMG_FETCH_CTRL, BIT_18 | BIT_17 | BIT_16, bwu_shift << 16);
+
+	DCAM_AXIM_MWR(0, IMG_FETCH_CTRL, BIT_31, fetch->fetch_online_en << 31);
+
 	DCAM_AXIM_WR(0, IMG_FETCH_SIZE,
 		(fetch->fetch_info->trim.size_y << 16) | (fetch->fetch_info->trim.size_x & 0xffff));
 	DCAM_AXIM_WR(0, IMG_FETCH_X,

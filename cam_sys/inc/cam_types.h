@@ -279,11 +279,13 @@ struct cam_postproc_param {
 	uint32_t need_cfg_blkpm;
 	uint32_t need_cfg_zoom;
 	uint32_t need_update_zoom;
+	uint32_t need_cfg_icap;
 	struct channel_context *ch;
 	uint64_t blkpm_ptr;
 	struct cam_frame *src_frm;
 	struct cam_frame *mid_frm;
 	struct cam_frame *dst_frm;
+	struct cam_frame *icap_dump_frm;
 	struct sprd_img_size dst_size;
 	enum cam_postproc_mode postproc_mode;
 };

@@ -218,7 +218,6 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 			dcam_port->in_trim.size_y = dcam_port->in_size.h;
 			dcam_port->out_size.w = dcam_port->in_size.w;
 			dcam_port->out_size.h = dcam_port->in_size.h;
-			pr_info("dcam port need post full size\n");
 		}
 		dcam_port->out_pitch = cal_sprd_pitch(dcam_port->out_size.w, dcam_port->dcamout_fmt);
 
@@ -356,7 +355,7 @@ static inline struct cam_frame *dcamonline_port_frame_cycle(struct dcam_online_p
 
 	if (dcam_port->port_id == PORT_FULL_OUT && dcam_port->need_post_proc) {
 		pool_id = dcam_port->alter_pool;
-		pr_info("buffer come from alter buffer queue\n");
+		pr_debug("buffer come from alter buffer queue\n");
 	} else {
 		if (dcam_port->share_full_path)
 			pool_id.tag_id = CAM_BUF_POOL_SHARE_FULL_PATH;
@@ -370,6 +369,7 @@ static inline struct cam_frame *dcamonline_port_frame_cycle(struct dcam_online_p
 			dcam_port->raw_src == BPC_RAW_SRC_SEL) {
 			pool_id = dcam_port->alter_pool;
 			frame = cam_buf_manager_buf_dequeue(&pool_id, &buf_desc, dcam_port->buf_manager_handle);
+			pr_debug("buffer come from alter buffer queue\n");
 		}
 		if (unlikely(!frame)) {
 			frame = dcamonline_port_reserved_buf_get(dcam_port);
@@ -576,7 +576,7 @@ static void dcamonline_port_update_addr_and_size(struct dcam_online_port *dcam_p
 		frame->common.width = dcam_port->out_size.w;
 		frame->common.height = dcam_port->out_size.h;
 		frame->common.raw_src = dcam_port->raw_src;
-		pr_info("fid %d raw src %d store set\n", frame->common.fid, frame->common.raw_src);
+		pr_debug("fid %d raw src %d store set\n", frame->common.fid, frame->common.raw_src);
 		break;
 	case PORT_AFM_OUT:
 		frame->common.afm_info.skip_num = blk_dcam_pm->afm.skip_num;

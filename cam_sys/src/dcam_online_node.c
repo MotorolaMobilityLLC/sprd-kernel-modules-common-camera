@@ -1577,9 +1577,8 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 					hw->dcam_ioctl(hw, node->hw_ctx_id, DCAM_HW_CFG_FBC_CTRL, &fbc_arg);
 				}
 			}
-
 			if ((port->port_id == PORT_RAW_OUT && node->alg_type == ALG_TYPE_CAP_AINR &&
-				!node->param_frame_sync) || (port->port_id == PORT_FULL_OUT &&
+				!node->param_frame_sync && !node->need_dcam_raw) || (port->port_id == PORT_FULL_OUT &&
 				node->alg_type == ALG_TYPE_CAP_XDR && cam_node->need_fetch == CAM_DISABLE &&
 				hw->ip_dcam[0]->dcamhw_abt->bpc_raw_support == CAM_ENABLE)) {
 				if ((port->port_id != PORT_FULL_OUT) && (port->port_cfg_cb_func)) {
@@ -1849,8 +1848,26 @@ int dcam_online_set_raw_sel(void *handle, void *param)
 	raw_sel = *(uint32_t *)param;
 	path_ctrl.raw_sel = raw_sel;
 	path_ctrl.idx = node->hw_ctx_id;
-	pr_info("dcam %d set raw sel %d\n", node->hw_ctx_id, path_ctrl.raw_sel);
+	pr_debug("dcam %d set raw sel %d\n", node->hw_ctx_id, path_ctrl.raw_sel);
 	node->dev->hw->dcam_ioctl(node->dev->hw, node->hw_ctx_id, DCAM_HW_CFG_PATH_SRC_SEL, &path_ctrl);
+
+	return 0;
+}
+
+int dcam_online_shutoff_cnt_dec(void *handle, void *param)
+{
+	uint32_t port_id = 0;
+	struct cam_node *node = NULL;
+
+	if (!handle || !param) {
+		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		return -EFAULT;
+	}
+	node = (struct cam_node *)handle;
+	port_id = *(int32_t *)param;
+	pr_debug("port %d, cnt %d\n", port_id, node->node_shutoff.outport_shutoff[port_id].cap_cnt);
+	if (node->node_shutoff.outport_shutoff[port_id].raw_switch_en == CAM_ENABLE)
+		atomic_dec(&node->node_shutoff.outport_shutoff[port_id].cap_cnt);
 
 	return 0;
 }
@@ -2396,7 +2413,7 @@ int dcam_online_node_cfg_alter_buf(void *handle, void *param)
 		return ret;
 	}
 
-	pr_info("port %s, alter_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
+	pr_debug("port %s, alter_buf_queue cnt:%d, addr:%x.\n", cam_port_name_get(dcam_online_port->port_id),
 		cam_buf_manager_pool_cnt(&pool_id, dcam_online_port->buf_manager_handle),
 		pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM]);
 
@@ -2498,6 +2515,7 @@ int dcam_online_node_reset(struct dcam_online_node *node, void *param)
 int dcam_online_node_request_proc(struct dcam_online_node *node, void *param)
 {
 	int ret = 0, port_id_match = 0;
+	struct cam_frame *pframe = NULL;
 	struct cam_node_cfg_param *in_ptr = NULL;
 	struct dcam_online_port *dcam_port = NULL;
 
@@ -2511,7 +2529,11 @@ int dcam_online_node_request_proc(struct dcam_online_node *node, void *param)
 		CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &node->port_queue.head, list) {
 			if (dcam_port->port_id == in_ptr->port_id) {
 				port_id_match = 1;
-				ret = dcam_port->port_cfg_cb_func(in_ptr->param, DCAM_PORT_BUFFER_CFG_SET, dcam_port);
+				pframe = (struct cam_frame *)in_ptr->param;
+				if (pframe->common.cfg_to_alter_q)
+					ret = dcam_online_node_cfg_alter_buf(node, in_ptr);
+				else
+					ret = dcam_port->port_cfg_cb_func(in_ptr->param, DCAM_PORT_BUFFER_CFG_SET, dcam_port);
 				if (ret)
 					pr_err("fail to set dcam online port outbuf_queue\n");
 			}
@@ -2634,6 +2656,7 @@ void *dcam_online_node_get(uint32_t node_id, struct dcam_online_node_desc *param
 
 exit:
 	node->is_3dnr |= param->enable_3dnr;
+	node->need_dcam_raw |= param->need_dcam_raw;
 	atomic_inc(&node->user_cnt);
 	pr_info("node id %d\n", node->node_id);
 	return node;

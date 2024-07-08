@@ -29,6 +29,18 @@ static void dcamfetch_cfg_mipi_reset(struct dcam_hw_context *hw_ctx)
 	pr_debug("mipi fetch reset done\n");
 }
 
+static int dcamfetch_cfg_fetch_online_en(struct dcam_fetch_node *node, void *param)
+{
+	if (!node || !param) {
+		pr_err("fail to get valid param %px %px\n", node, param);
+		return -EFAULT;
+	}
+	node->fetch_online_en = *(uint32_t *)param;
+	pr_debug("fetch online en %d\n", node->fetch_online_en);
+
+	return 0;
+}
+
 static void dcamfetch_nr3_mv_get(struct dcam_hw_context *hw_ctx, struct cam_frame *frame)
 {
 	int i = 0;
@@ -188,7 +200,7 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 			complete(&node->slice_done);
 		}
 		if (path_done[DCAM_PATH_FULL] != slice_info->slice_num
-				&& path_done[DCAM_PATH_BIN] != slice_info->slice_num)
+			&& path_done[DCAM_PATH_BIN] != slice_info->slice_num)
 			return 0;
 	}
 
@@ -347,7 +359,7 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 		break;
 	case CAP_DATA_DONE:
 		if (irq_proc->dcam_port_id == PORT_FULL_OUT
-				|| irq_proc->dcam_port_id == PORT_BIN_OUT) {
+			|| irq_proc->dcam_port_id == PORT_BIN_OUT) {
 			path_id = dcamonline_portid_convert_to_pathid(irq_proc->dcam_port_id);
 			atomic_inc(&hw_ctx->path_done[path_id]);
 			dcamfetch_done_proc(param, handle, hw_ctx);
@@ -469,6 +481,8 @@ static int dcamfetch_param_get(struct dcam_fetch_node *node,
 
 	node->online_node.hw_ctx->hw_fetch.idx = node->online_node.hw_ctx_id;
 	node->online_node.hw_ctx->hw_fetch.virtualsensor_pre_sof = 1;
+	pr_debug("fetch online en %d\n", node->fetch_online_en);
+	node->online_node.hw_ctx->hw_fetch.fetch_online_en = node->fetch_online_en;
 	node->online_node.hw_ctx->hw_fetch.fetch_info = &node->fetch_info;
 	node->online_node.hw_ctx->hw_fetch.simu_mode = CAM_ENABLE;
 
@@ -723,7 +737,9 @@ static int dcamfetch_node_frame_start(void *param)
 
 	dcam_slice_hw_info_set(slice, pframe, lbuf_width, &online_node->blk_pm);
 	dcamfetch_hw_frame_param_set(online_node->hw_ctx);
-	if (online_node->alg_type == ALG_TYPE_CAP_AINR)
+
+	if (node->fetch_online_en &&
+		online_node->hw_ctx->hw->ip_isp->isphw_abt->fetch_raw_support)
 		dcamfetch_hw_fetch_online_set(online_node);
 
 	ret = dcamfetch_slice_proc(node, pm);
@@ -811,6 +827,9 @@ int dcam_fetch_node_cfg_param(void *handle, uint32_t cmd, void *param)
 		break;
 	case CAM_NODE_CFG_REG_MIPICAP_RESET:
 		dcamfetch_cfg_mipi_reset(node->hw_ctx);
+		break;
+	case CAM_NODE_CFG_FETCH_ONLINE_EN:
+		ret = dcamfetch_cfg_fetch_online_en(node, in_param->param);
 		break;
 	default:
 		pr_err("fail to support vaild cmd %d\n", cmd);
