@@ -2864,6 +2864,74 @@ static int camcore_recovery_proc(void *param)
 	return ret;
 }
 
+void camcore_abnormal_reg_print(struct cam_hw_info *hw)
+{
+	int i = 0;
+	uint32_t *buf = NULL;
+	struct isphw_abnormal_regtab_size *size = NULL;
+
+	if (!hw || !hw->abnormal_info.abnormal_record_buf ||
+		atomic_read(&hw->abnormal_info.abnormal_record) == 0)
+		return;
+
+	if (atomic_inc_return(&hw->abnormal_info.is_print) != 1)
+		return;
+
+	size = &hw->abnormal_info.size_info;
+	if (size->sum_buf_length == 0)
+		return;
+
+	buf = (uint32_t *)hw->abnormal_info.abnormal_record_buf;
+	if (IS_DCAM_LITE(hw->abnormal_info.idx)) {
+		pr_info("DCAM%d: Register list\n", hw->abnormal_info.idx);
+		for (i = 0; i < size->dcamlite_tab_length; i += 5)
+			pr_info("%x: %8x %8x %8x %8x\n",
+				buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+
+		buf = (uint32_t *)(hw->abnormal_info.abnormal_record_buf +
+			size->dcamaxi_tab_offset);
+		pr_info("DCAMAXI: Register list\n");
+		for (i = 0; i < size->dcamliteaxi_tab_length; i += 5)
+			pr_info("%x: %8x %8x %8x %8x\n",
+				buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+
+	} else {
+		pr_info("DCAM%d: Register list\n", hw->abnormal_info.idx);
+		for (i = 0; i < size->dcam_tab_length; i += 5)
+			pr_info("%x: %8x %8x %8x %8x\n",
+				buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+
+		buf = (uint32_t *)(hw->abnormal_info.abnormal_record_buf +
+			size->dcamaxi_tab_offset);
+		pr_info("DCAMAXI: Register list\n");
+		for (i = 0; i < size->dcamaxi_tab_length; i += 5)
+			pr_info("%x: %8x %8x %8x %8x\n",
+				buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+
+		buf = (uint32_t *)(hw->abnormal_info.abnormal_record_buf +
+			size->dcamfmcu_tab_offset);
+		pr_info("DCAM FMCU: Register list\n");
+		for (i = 0; i < size->dcamfmcu_tab_length; i += 5)
+			pr_info("%x: %8x %8x %8x %8x\n",
+				buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+	}
+
+	buf = (uint32_t *)(hw->abnormal_info.abnormal_record_buf + size->isp_tab_offset);
+	pr_info("ISP: Register list\n");
+	for (i = 0; i < size->isp_tab_length; i += 5)
+		pr_info("%x: %8x %8x %8x %8x\n",
+			buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+
+	buf = (uint32_t *)(hw->abnormal_info.abnormal_record_buf + size->ispmmu_tab_offset);
+	pr_info("ISP IOMMU: Register list\n");
+	for (i = 0; i < size->ispmmu_tab_length; i += 5)
+		pr_info("%x: %8x %8x %8x %8x\n",
+			buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4]);
+
+	atomic_set(&hw->abnormal_info.is_print, 0);
+	atomic_set(&hw->abnormal_info.abnormal_record, 0);
+}
+
 static ssize_t camcore_read(struct file *file, char __user *u_data,
 		size_t cnt, loff_t *cnt_ret)
 {
@@ -2872,7 +2940,6 @@ static ssize_t camcore_read(struct file *file, char __user *u_data,
 	int64_t sec = 0, usec = 0;
 	timespec cur_ts = {0};
 	struct cam_frame *pframe = NULL;
-	struct cam_hw_reg_trace trace = {0};
 	struct sprd_img_read_op read_op = {0};
 	struct cam_hw_info *hw = NULL;
 	struct camera_module *module = NULL;
@@ -2966,6 +3033,7 @@ rewait:
 			cam_buf_manager_buf_clear(&recycle_pool, (void *)module->grp->global_buf_manager);
 			pframe = CAM_QUEUE_DEQUEUE(&module->img_queue, struct cam_frame, list);
 		}
+		camcore_abnormal_reg_print(module->grp->hw_info);
 		if (!pframe) {
 			/* any exception happens or user trigger exit. */
 			pr_info("No valid frame buffer. tx stop.\n");
@@ -3042,12 +3110,9 @@ rewait:
 				pr_err("fail to get correct event %d\n", pframe->common.evt);
 				hw->dcam_ioctl(hw, 0, DCAM_HW_CFG_CSI_REG_TRACE, module->grp->pdev);
 				if (module->nodes_dev.dcam_online_node_dev) {
-					trace.type = ABNORMAL_REG_TRACE;
 					dcam_online_node_dev = module->nodes_dev.dcam_online_node_dev;
 					if (dcam_online_node_dev->hw_ctx_id != DCAM_HW_CONTEXT_MAX &&
 						module->grp->camsec_cfg.camsec_mode == SEC_UNABLE) {
-						trace.idx = dcam_online_node_dev->hw_ctx_id;
-						hw->isp_ioctl(hw, ISP_HW_CFG_REG_TRACE, &trace);
 						hw->isp_ioctl(hw, ISP_HW_CFG_ABNORMAL_UEVENT,
 							module->grp->pdev);
 					}
@@ -3228,6 +3293,34 @@ static int camcore_power_off(struct camera_group *grp)
 	return ret;
 }
 
+void camcore_hw_abnormal_record_buf(struct cam_hw_info *hw)
+{
+	void *tmp = NULL;
+	struct isphw_abnormal_regtab_size size = {0};
+
+	hw->abnormal_info.abnormal_record_buf = NULL;
+	hw->isp_ioctl(hw, ISP_HW_CFG_GET_ABNORMAL_REG_TAB, &size);
+	if (size.sum_buf_length == 0)
+		return;
+
+	tmp = cam_buf_kernel_sys_vzalloc(size.sum_buf_length);
+	if (IS_ERR_OR_NULL(tmp)) {
+		pr_err("fail to alloc hw abnormal record buf\n");
+		return;
+	}
+
+	hw->abnormal_info.abnormal_record_buf = tmp;
+
+	atomic_set(&hw->abnormal_info.is_print, 0);
+	atomic_set(&hw->abnormal_info.abnormal_record, 0);
+}
+
+void camcore_hw_abnormal_record_buf_deinit(struct cam_hw_info *hw)
+{
+	if (hw->abnormal_info.abnormal_record_buf)
+		cam_buf_kernel_sys_vfree(hw->abnormal_info.abnormal_record_buf);
+}
+
 static int camcore_open(struct inode *node, struct file *file)
 {
 	int ret = 0;
@@ -3340,6 +3433,8 @@ static int camcore_open(struct inode *node, struct file *file)
 			pr_err("fail to reg CAM_BUF_POOL_SHARE_REC_BUF pool.\n");
 			return ret;
 		}
+
+		camcore_hw_abnormal_record_buf(grp->hw_info);
 
 		/* create recovery thread */
 		if (grp->hw_info->ip_dcam[DCAM_ID_0]->dcamhw_abt->recovery_support) {
@@ -3479,6 +3574,8 @@ static int camcore_release(struct inode *node, struct file *file)
 		__pm_relax(group->ws);
 #endif
 		camthread_stop(&group->recovery_thrd);
+
+		camcore_hw_abnormal_record_buf_deinit(group->hw_info);
 	}
 
 	cam_buf_manager_deinit(idx, (void *)group->global_buf_manager);

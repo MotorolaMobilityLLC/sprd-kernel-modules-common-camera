@@ -93,6 +93,8 @@ enum dcam_hw_context_id {
 	DCAM_HW_CONTEXT_2,
 	DCAM_HW_CONTEXT_MAX,
 };
+
+#define IS_DCAM_LITE(idx) 0
 #define DCAM_HW_CONTEXT_BIND_MAX DCAM_HW_CONTEXT_MAX
 
 enum dcam_id {

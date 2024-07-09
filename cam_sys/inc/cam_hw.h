@@ -276,6 +276,7 @@ enum isp_hw_cfg_cmd {
 	ISP_HW_CFG_GTMHIST_GET,
 	ISP_HW_CFG_MMU_FACEID_RECFG,
 	ISP_HW_CFG_BLOCKPARAM_CFG,
+	ISP_HW_CFG_GET_ABNORMAL_REG_TAB,
 	ISP_HW_CFG_MAX
 };
 
@@ -1239,6 +1240,22 @@ struct camhw_cal_fbc_addr_para {
 	struct dcam_compress_info fbc_info;
 };
 
+struct isphw_abnormal_regtab_size {
+	uint32_t sum_buf_length;
+	uint32_t dcam_tab_length;
+	uint32_t dcam_tab_offset;
+	uint32_t dcamaxi_tab_length;
+	uint32_t dcamaxi_tab_offset;
+	uint32_t isp_tab_length;
+	uint32_t isp_tab_offset;
+	uint32_t ispmmu_tab_length;
+	uint32_t ispmmu_tab_offset;
+	uint32_t dcamfmcu_tab_offset;
+	uint32_t dcamfmcu_tab_length;
+	uint32_t dcamlite_tab_length;
+	uint32_t dcamliteaxi_tab_length;
+};
+
 enum isp_alldone_ctrl_int {
 	ISP_ALLDONE_WAIT_DISPATCH,
 	ISP_ALLDONE_WAIT_LTMHIST,
@@ -1436,6 +1453,14 @@ struct isp_hw_cfg_info {
 	uint32_t hw_addr;
 };
 
+struct abnormal_record_info {
+	atomic_t is_print;
+	atomic_t abnormal_record;
+	void *abnormal_record_buf;
+	uint32_t idx;
+	struct isphw_abnormal_regtab_size size_info;
+};
+
 struct cam_hw_info {
 	enum cam_prj_id prj_id;
 	uint32_t csi_connect_type;
@@ -1452,6 +1477,7 @@ struct cam_hw_info {
 	int (*cam_ioctl)(void *,enum cam_hw_cfg_cmd, void *);
 	void *s_dcam_dev_debug;
 	void *s_isp_dev_debug;
+	struct abnormal_record_info abnormal_info;
 };
 
 #endif
