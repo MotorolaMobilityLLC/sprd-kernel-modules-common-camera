@@ -155,12 +155,10 @@ static void csi_mipi_clk_disable(int sensor_id)
 		return;
 	}
 
-
 	if (!dt_info->csi_eb_clk) {
 		pr_err("fail to csi mipi clk disable\n");
 		return;
 	}
-
 
 	regmap_update_bits(dt_info->phy.aon_apb_syscon,
 		REG_AON_APB_CGM_CLK_TOP_REG1,
@@ -185,7 +183,6 @@ static void csi_mipi_clk_disable(int sensor_id)
 		clk_disable_unprepare(dt_info->csi_src_eb);//don't need enable in ipg mode
     else
 		pr_info("don't need disable ipg mode\n");
-
 }
 
 int csi_set_dt_node_data(void *param, int sensor_id)

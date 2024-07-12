@@ -953,7 +953,16 @@ void csi_controller_enable(struct csi_dt_node_info *dt_info)
 
 void csi_controller_disable(struct csi_dt_node_info *dt_info, int32_t idx)
 {
+	unsigned long flag = 0;
+
+	if (!dt_info) {
+		pr_err("fail to get valid dt_info ptr\n");
+		return;
+	}
+
+	spin_lock_irqsave(&csi_dump_lock[dt_info->controller_id], flag);
 	csi_dump_regbase[dt_info->controller_id] = 0;
+	spin_unlock_irqrestore(&csi_dump_lock[dt_info->controller_id], flag);
 }
 
 void phy_csi_path_cfg(struct csi_dt_node_info *dt_info, int sensor_id)

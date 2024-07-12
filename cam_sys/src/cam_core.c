@@ -15,7 +15,6 @@
 #include "cam_test.h"
 #include "cam_trusty.h"
 #include "cam_zoom.h"
-#include "csi_api.h"
 #include "flash_interface.h"
 #include "isp_drv.h"
 #include "isp_hw_adpt.h"
@@ -1045,8 +1044,7 @@ static int camcore_pipeline_callback(enum cam_cb_type type, void *param, void *p
 
 	if (unlikely(type == CAM_CB_DCAM_DEV_ERR)) {
 		pr_err("fail to fatal err may need recovery\n");
-		if (hw->prj_id != QOGIRN6L)
-			csi_api_reg_trace();
+		hw->dcam_ioctl(hw, 0, DCAM_HW_CFG_CSI_REG_TRACE, module->grp->pdev);
 		if (*(uint32_t *)param) {
 			pr_info("cam %d start recovery\n", module->idx);
 			if (atomic_read(&module->grp->recovery_state) == CAM_RECOVERY_DONE) {
@@ -3042,7 +3040,7 @@ rewait:
 					read_op.parm.frame.sec, read_op.parm.frame.usec);
 			} else {
 				pr_err("fail to get correct event %d\n", pframe->common.evt);
-				csi_api_reg_trace();
+				hw->dcam_ioctl(hw, 0, DCAM_HW_CFG_CSI_REG_TRACE, module->grp->pdev);
 				if (module->nodes_dev.dcam_online_node_dev) {
 					trace.type = ABNORMAL_REG_TRACE;
 					dcam_online_node_dev = module->nodes_dev.dcam_online_node_dev;

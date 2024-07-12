@@ -985,6 +985,7 @@ void csi_controller_disable(struct csi_dt_node_info *dt_info, int32_t idx)
 	struct csi_phy_info *phy = NULL;
 	uint32_t mask_eb = 0;
 	uint32_t mask_rst = 0;
+	unsigned long flag = 0;
 
 	if (!dt_info) {
 		pr_err("fail to get valid dt_info ptr\n");
@@ -1026,8 +1027,9 @@ void csi_controller_disable(struct csi_dt_node_info *dt_info, int32_t idx)
 		return;
 	}
 
-
+	spin_lock_irqsave(&csi_dump_lock[dt_info->controller_id], flag);
 	csi_dump_regbase[dt_info->controller_id] = 0;
+	spin_unlock_irqrestore(&csi_dump_lock[dt_info->controller_id], flag);
 
 	//regmap_update_bits(phy->cam_ahb_syscon, 0x0c,
 	//		mask_eb, mask_eb);

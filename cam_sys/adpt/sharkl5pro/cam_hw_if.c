@@ -19,6 +19,7 @@
 #include <sprd_mm.h>
 
 #include "cam_trusty.h"
+#include "csi_api.h"
 #include "dcam_core.h"
 #include "dcam_dummy.h"
 #include "dcam_reg.h"
