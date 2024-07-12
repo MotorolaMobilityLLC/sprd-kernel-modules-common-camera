@@ -77,6 +77,7 @@ enum camera_raw_scene {
 struct compat_isp_io_param {
 	uint32_t scene_id;
 	uint32_t sub_block;
+	uint64_t uaddr_fid;
 	uint32_t property;
 	uint32_t property_param;
 };

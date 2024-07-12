@@ -136,6 +136,7 @@ struct dcam_online_node {
 	void *shutoff_cfg_cb_handle;
 };
 
+int dcam_online_node_fid_get(void *handle, void *param);
 int dcam_online_node_cfg_alter_buf(void *handle, void *param);
 int dcam_online_node_clr_alter_buf(void *handle, void *param);
 int dcam_online_set_raw_sel(void *handle, void *param);

@@ -287,9 +287,8 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 {
 	int ret = 0;
 	int for_capture = 0, for_fdr = 0;
-	uint32_t property_param = 0;
-	uint32_t node_id = 0;
-	uint32_t scene_id = 0;
+	uint32_t node_id = 0, scene_id = 0;
+	uint32_t property_param = 0, fid = 0;
 	struct channel_context *channel = NULL;
 	struct isp_io_param param = {0};
 	struct compat_isp_io_param __user *uparam = NULL;
@@ -339,7 +338,6 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 	if (for_capture && (module->channel[CAM_CH_CAP].enable == 0)) {
 		pr_debug("ch scene_id[%d] ch_cap en[%d] ch_pre en[%d]\n", param.scene_id,
 			module->channel[CAM_CH_CAP].enable, module->channel[CAM_CH_PRE].enable);
-
 		return 0;
 	}
 
@@ -467,6 +465,8 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 				}
 			}
 		}
+		if (param.scene_id == PM_SCENE_PRE)
+			fid = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(channel, CAM_PIPELINE_CFG_FID_GET, &param);
 		break;
 	case ISP_BLOCK_TYPE:
 		if (blk_type.sub_block == ISP_BLOCK_RGB_GTM)
@@ -494,6 +494,15 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 	default:
 		break;
 	}
+
+	if (param.scene_id == PM_SCENE_PRE && blk_type.block_type == DCAM_BLOCK_TYPE &&
+		blk_type.sub_block == DCAM_BLOCK_AWBC) {
+		pr_debug("fid:%d uaddr:%llx.\n", fid, param.uaddr_fid);
+		ret = copy_to_user((void __user *)param.uaddr_fid, &fid, sizeof(uint32_t));
+		if (unlikely(ret))
+			pr_err("fail to copy to user. ret %d\n", ret);
+	}
+
 exit:
 	return ret;
 }
