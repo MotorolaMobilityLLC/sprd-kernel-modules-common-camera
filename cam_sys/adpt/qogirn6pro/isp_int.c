@@ -67,7 +67,7 @@ int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
 			ISP_HREG_RD(addr + 12));
 	}
 	pr_info("ISP: Common Register list\n");
-	for (addr = 0x700; addr <= 0x998; addr += 16) {
+	for (addr = 0x700; addr <= 0xA2C; addr += 16) {
 		pr_info("0x%lx: 0x%x 0x%x 0x%x 0x%x\n",
 			addr,
 			ISP_HREG_RD(addr),
