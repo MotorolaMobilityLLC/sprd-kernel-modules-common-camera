@@ -3653,6 +3653,7 @@ static int camcore_probe(struct platform_device *pdev)
 	mutex_init(&group->module_lock);
 	spin_lock_init(&group->dual_deal_lock);
 	init_rwsem(&group->switch_recovery_lock);
+	spin_lock_init(&g_reg_wr_lock);
 
 	pr_info("sprd img probe pdev name %s\n", pdev->name);
 	pr_info("sprd dcam dev name %s\n", dev_name(&pdev->dev));

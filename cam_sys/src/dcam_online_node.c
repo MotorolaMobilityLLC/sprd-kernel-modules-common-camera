@@ -2052,7 +2052,7 @@ int dcam_online_node_pmctx_init(struct dcam_online_node *node)
 	atomic_set(&node->pm_cnt, 1);
 	mutex_init(&blk_pm_ctx->lsc.lsc_lock);
 	mutex_init(&blk_pm_ctx->param_lock);
-	spin_lock_init(&blk_pm_ctx->hist.param_update_lock);
+	spin_lock_init(&blk_pm_ctx->hist_update_lock);
 	spin_lock_init(&blk_pm_ctx->aem_win_lock);
 
 	cam_block_dcam_init(blk_pm_ctx);

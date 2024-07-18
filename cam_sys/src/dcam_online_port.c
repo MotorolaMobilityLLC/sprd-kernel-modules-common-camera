@@ -603,7 +603,7 @@ static void dcamonline_port_hist_update_statis_head(struct dcam_online_port *dca
 	hw = hw_ctx->hw;
 
 	/* Re-config hist win if it is updated */
-	spin_lock_irqsave(&blk_dcam_pm->hist.param_update_lock, flags);
+	spin_lock_irqsave(&blk_dcam_pm->hist_update_lock, flags);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_BAYER_HIST_ROI_UPDATE, blk_dcam_pm);
 	frame->common.bayerhist_info.roi_info.stx = blk_dcam_pm->hist.bayerHist_info.bayer_hist_stx;
 	frame->common.bayerhist_info.roi_info.sty = blk_dcam_pm->hist.bayerHist_info.bayer_hist_sty;
@@ -612,7 +612,7 @@ static void dcamonline_port_hist_update_statis_head(struct dcam_online_port *dca
 
 	frame->common.bayerhist_info.roi_info.endy =
 		blk_dcam_pm->hist.bayerHist_info.bayer_hist_endy;
-	spin_unlock_irqrestore(&blk_dcam_pm->hist.param_update_lock, flags);
+	spin_unlock_irqrestore(&blk_dcam_pm->hist_update_lock, flags);
 
 }
 

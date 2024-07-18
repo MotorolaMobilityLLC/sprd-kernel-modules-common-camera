@@ -115,10 +115,10 @@ int dcam_k_cfg_bayerhist(struct isp_io_param *param, struct dcam_isp_k_block *p)
 	int ret = 0;
 	unsigned long flags = 0;
 
-	spin_lock_irqsave(&p->hist.param_update_lock, flags);
+	spin_lock_irqsave(&p->hist_update_lock, flags);
 	ret = copy_from_user((void *)&p->hist.bayerHist_info,
 		param->property_param, sizeof(struct dcam_dev_hist_info));
-	spin_unlock_irqrestore(&p->hist.param_update_lock, flags);
+	spin_unlock_irqrestore(&p->hist_update_lock, flags);
 	if (ret) {
 		pr_err("fail to copy from user, ret=0x%x\n",
 			(unsigned int)ret);
