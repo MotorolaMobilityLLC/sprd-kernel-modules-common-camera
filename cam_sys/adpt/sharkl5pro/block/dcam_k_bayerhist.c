@@ -116,17 +116,18 @@ int dcam_k_bayerhist_roi(struct dcam_isp_k_block *param)
 int dcam_k_cfg_bayerhist(struct isp_io_param *param, struct dcam_isp_k_block *p)
 {
 	int ret = 0;
-	unsigned long flags = 0;
+	struct dcam_dev_hist_info hist = {0};
 
-	spin_lock_irqsave(&p->hist_update_lock, flags);
-	ret = copy_from_user((void *)&p->hist.bayerHist_info,
+	ret = copy_from_user((void *)&hist,
 		param->property_param, sizeof(struct dcam_dev_hist_info));
-	spin_unlock_irqrestore(&p->hist_update_lock, flags);
 	if (ret) {
 		pr_err("fail to copy from user, ret=0x%x\n",
 			(unsigned int)ret);
 		return -EPERM;
 	}
+	spin_lock_irqsave(&p->hist_update_lock, flags);
+	memcpy(&p->hist.bayerHist_info, &hist, sizeof(struct dcam_dev_hist_info));
+	spin_unlock_irqrestore(&p->hist_update_lock, flags);
 
 	if (p->idx >= DCAM_HW_CONTEXT_MAX)
 		return 0;
