@@ -45,7 +45,7 @@
 #define DCAM_RDS_UP_MAX                1
 #define DCAM_RDS_DOWN_MAX              4
 #define DCAM_RDS_MAX_IN_WIDTH          5664
-#define DCAM_RDS_MAX_OUT_WIDTH         2160
+#define DCAM_RDS_MAX_OUT_WIDTH         3264
 #define DCAM_FRAME_TIMESTAMP_COUNT     0x100
 #define GTM_HIST_VALUE_SIZE            1
 #define CAL_HW_PACK_PITCH(w)           (((w) * 10 + 127) / 128)
