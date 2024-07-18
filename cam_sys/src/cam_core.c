@@ -2232,7 +2232,7 @@ static int camcore_virtual_sensor_proc(struct camera_module *module,
 		goto virtualsensor_src_fail;
 
 	atomic_set(&module->timeout_flag, 1);
-	ret = camcore_timer_start(&module->cam_timer, CAMERA_LONGEXP_TIMEOUT);
+	ret = camcore_timer_start(&module->cam_timer, CAMERA_TIMEOUT);
 
 	return ret;
 virtualsensor_src_fail:
