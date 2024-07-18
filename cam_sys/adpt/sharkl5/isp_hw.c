@@ -190,11 +190,39 @@ static uint32_t cam_reg_trace_tab[] = {
 	ISP_NR3_WADDR,
 };
 
+static uint32_t camhw_dcam_abnormal_tab[] = {
+	DCAM_IP_REVISION, ISP_AFL_SUM2,
+};
+
+static uint32_t camhw_dcamaxi_abnormal_tab[] = {
+	AXIM_CTRL, IMG_FETCH_RADDR,
+};
+
+static uint32_t camhw_isp_abnormal_tab[] = {
+	(ISP_P0_INT_BASE + ISP_INT_EN0), (ISP_P0_INT_BASE + ISP_INT_ALL_DONE_SRC_CTRL),
+	(ISP_P1_INT_BASE + ISP_INT_EN0), (ISP_P1_INT_BASE + ISP_INT_ALL_DONE_SRC_CTRL),
+	(ISP_C0_INT_BASE + ISP_INT_EN0), (ISP_C0_INT_BASE + ISP_INT_ALL_DONE_SRC_CTRL),
+	(ISP_C1_INT_BASE + ISP_INT_EN0), (ISP_C1_INT_BASE + ISP_INT_ALL_DONE_SRC_CTRL),
+	ISP_FETCH_PARAM, ISP_FETCH_START,
+	ISP_DISPATCH_CH0_BAYER, ISP_DISPATCH_CHK_SUM,
+	(ISP_SCALER_PRE_CAP_BASE + ISP_SCALER_CFG),
+	(ISP_SCALER_PRE_CAP_BASE + ISP_SCALER_REGULAR_CFG),
+	(ISP_SCALER_VID_BASE + ISP_SCALER_CFG),
+	(ISP_SCALER_VID_BASE + ISP_SCALER_REGULAR_CFG),
+	(ISP_STORE_PRE_CAP_BASE + ISP_STORE_PARAM), (ISP_STORE_PRE_CAP_BASE + ISP_STORE_SHADOW_CLR),
+};
+
+static uint32_t camhw_ispmmu_abnormal_tab[] = {
+	ISP_MMU_INT_EN, ISP_MMU_INT_RAW,
+};
+
 static int isphw_reg_trace(void *handle, void *arg)
 {
 	unsigned long addr = 0;
 	uint32_t val_mmu = 0, val[8] = {0}, i = 0, j = 0, n = 0, cnt = 0;
 	struct cam_hw_reg_trace *trace = NULL;
+	struct cam_hw_info *hw = NULL;
+	uint32_t *buf = NULL;
 
 	trace = (struct cam_hw_reg_trace *)arg;
 
@@ -208,7 +236,67 @@ static int isphw_reg_trace(void *handle, void *arg)
 	}
 
 abnormal_reg_trace:
+	hw = (struct cam_hw_info *)handle;
+	buf = (uint32_t *)hw->abnormal_info.abnormal_record_buf;
+	if (!buf)
+		return 0;
+
+	if (atomic_read(&hw->abnormal_info.is_print))
+		return 0;
+	hw->abnormal_info.idx = trace->idx;
+
+	cnt = sizeof(camhw_dcam_abnormal_tab) / sizeof(camhw_dcam_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2) {
+		for (addr = camhw_dcam_abnormal_tab[i];
+			addr <= camhw_dcam_abnormal_tab[i + 1]; addr += 16) {
+			*buf++ = addr;
+			*buf++ = DCAM_REG_RD(trace->idx, addr);
+			*buf++ = DCAM_REG_RD(trace->idx, addr + 4);
+			*buf++ = DCAM_REG_RD(trace->idx, addr + 8);
+			*buf++ = DCAM_REG_RD(trace->idx, addr + 12);
+		}
+	}
+
+	cnt = sizeof(camhw_dcamaxi_abnormal_tab) / sizeof(camhw_dcamaxi_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2) {
+		for (addr = camhw_dcamaxi_abnormal_tab[i];
+			addr <= camhw_dcamaxi_abnormal_tab[i + 1]; addr += 16) {
+			*buf++ = addr;
+			*buf++ = DCAM_AXIM_RD(addr);
+			*buf++ = DCAM_AXIM_RD(addr + 4);
+			*buf++ = DCAM_AXIM_RD(addr + 8);
+			*buf++ = DCAM_AXIM_RD(addr + 12);
+		}
+	}
+
+	cnt = sizeof(camhw_isp_abnormal_tab) / sizeof(camhw_isp_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2) {
+		for (addr = camhw_isp_abnormal_tab[i];
+			addr <= camhw_isp_abnormal_tab[i + 1]; addr += 16) {
+			*buf++ = addr;
+			*buf++ = ISP_HREG_RD(addr);
+			*buf++ = ISP_HREG_RD(addr + 4);
+			*buf++ = ISP_HREG_RD(addr + 8);
+			*buf++ = ISP_HREG_RD(addr + 12);
+		}
+	}
+
+	cnt = sizeof(camhw_ispmmu_abnormal_tab) / sizeof(camhw_ispmmu_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2) {
+		for (addr = camhw_ispmmu_abnormal_tab[i];
+			addr <= camhw_ispmmu_abnormal_tab[i + 1]; addr += 16) {
+			*buf++ = addr;
+			*buf++ = ISP_MMU_RD(addr);
+			*buf++ = ISP_MMU_RD(addr + 4);
+			*buf++ = ISP_MMU_RD(addr + 8);
+			*buf++ = ISP_MMU_RD(addr + 12);
+		}
+	}
+
+	atomic_set(&hw->abnormal_info.abnormal_record, 1);
+
 	return 0;
+
 normal_reg_trace:
 	val_mmu = DCAM_MMU_RD(MMU_EN);
 	cnt = sizeof(cam_reg_trace_tab) /
@@ -2725,6 +2813,65 @@ static int isphw_block_param_config(void *handle, void *arg)
 	return 0;
 }
 
+int isphw_get_abnormal_reg_tab(void *handle, void *arg)
+{
+	uint32_t size = 0, sum_size = 0, i = 0, cnt = 0;
+	struct isphw_abnormal_regtab_size *param = (struct isphw_abnormal_regtab_size *)arg;
+	struct cam_hw_info *hw = (struct cam_hw_info *)handle;
+
+	if (!arg || !handle) {
+		pr_err("fail to get valid input arg%p, %p.\n", arg, handle);
+		return -EFAULT;
+	}
+
+	param->dcam_tab_offset = 0;
+	cnt = sizeof(camhw_dcam_abnormal_tab) / sizeof(camhw_dcam_abnormal_tab[0]);
+	size = 0;
+	for (i = 0; i < cnt; i += 2)
+		size += (camhw_dcam_abnormal_tab[i + 1] -
+			camhw_dcam_abnormal_tab[i] + 19) / 16 * 4;
+	sum_size += size;
+	param->dcam_tab_length = size / 4 * 5;
+
+	param->dcamaxi_tab_offset = sum_size  * 5;
+	size = 0;
+	cnt = sizeof(camhw_dcamaxi_abnormal_tab) / sizeof(camhw_dcamaxi_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2)
+		size += (camhw_dcamaxi_abnormal_tab[i + 1] -
+			camhw_dcamaxi_abnormal_tab[i] + 19) / 16 * 4;
+	sum_size += size;
+	param->dcamaxi_tab_length = size / 4 * 5;
+
+	param->isp_tab_offset = sum_size * 5;
+	size = 0;
+	cnt = sizeof(camhw_isp_abnormal_tab) / sizeof(camhw_isp_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2)
+		size += (camhw_isp_abnormal_tab[i + 1] -
+			camhw_isp_abnormal_tab[i] + 19) / 16 * 4;
+	sum_size += size;
+	param->isp_tab_length = size / 4 * 5;
+
+	param->ispmmu_tab_offset = sum_size * 5;
+	size = 0;
+	cnt= sizeof(camhw_ispmmu_abnormal_tab) / sizeof(camhw_ispmmu_abnormal_tab[0]);
+	for (i = 0; i < cnt; i += 2)
+		size += (camhw_ispmmu_abnormal_tab[i + 1] -
+			camhw_ispmmu_abnormal_tab[i] + 19) / 16 * 4;
+	sum_size += size;
+	param->ispmmu_tab_length = size / 4 * 5;
+
+	param->dcamfmcu_tab_length = 0;
+	param->dcamfmcu_tab_offset = 0;
+	param->dcamlite_tab_length = 0;
+	param->dcamliteaxi_tab_length = 0;
+
+	param->sum_buf_length = sum_size * 5;
+
+	hw->abnormal_info.size_info = *param;
+
+	return 0;
+}
+
 static struct hw_io_ctrl_fun isp_ioctl_fun_tab[] = {
 	{ISP_HW_CFG_ENABLE_CLK,              isphw_clk_eb},
 	{ISP_HW_CFG_DISABLE_CLK,             isphw_clk_dis},
@@ -2783,6 +2930,7 @@ static struct hw_io_ctrl_fun isp_ioctl_fun_tab[] = {
 	{ISP_HW_CFG_SUBBLOCK_RECFG,          isphw_subblock_reconfig},
 	{ISP_HW_CFG_MMU_FACEID_RECFG,        isphw_cfg_mmu_wbypass},
 	{ISP_HW_CFG_BLOCKPARAM_CFG,          isphw_block_param_config},
+	{ISP_HW_CFG_GET_ABNORMAL_REG_TAB,    isphw_get_abnormal_reg_tab},
 };
 
 static hw_ioctl_fun isphw_ioctl_fun_get(enum isp_hw_cfg_cmd cmd)
