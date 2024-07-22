@@ -315,6 +315,7 @@ exit:
 	}
 	pctx_hw->node = node;
 	pctx_hw->node_id = node_id;
+	memset(pctx_hw->frame_addr, 0, sizeof(uint32_t) * DCAM_ADDR_RECORD_FRAME_NUM * DCAM_RECORD_PORT_INFO_MAX);
 	for (i = DCAM_PATH_FULL; i < DCAM_PATH_MAX; i++)
 		atomic_set(&pctx_hw->path_done[i], 0);
 	*hw_id = hw_ctx_id;

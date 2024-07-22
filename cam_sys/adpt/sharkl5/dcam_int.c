@@ -181,9 +181,10 @@ void dcam_int_iommu_regs_dump(void *param)
 			dcam_hw_ctx->frame_addr[0][DCAM_RECORD_FRAME_CNT_SUM],
 				DCAM_MMU_RD(MMU_STS));
 		else
-			pr_err("fail to handle frame_cnt=%d, MMU_INT_STS: %08x, "
+			pr_err("fail to handle fid=%d last_frame_cnt=%d, MMU_INT_STS: %08x, "
 				"MMU_INT_RAW: %08x\n",
 				DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_CAP_FRM_CLR) & 0x3F,
+				dcam_hw_ctx->frame_addr[0][DCAM_RECORD_FRAME_CNT_SUM],
 				DCAM_MMU_RD(MMU_STS));
 
 		if (DCAM_MMU_RD(MMU_STS) & BIT_0)
