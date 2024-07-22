@@ -1526,6 +1526,7 @@ next:
 		ch_prev->ch_uinfo.total_src_crop = pre_zoom_coeff->user_zoom.total_zoom_crop;
 		update_pv |= 1;
 		cam_queue_empty_frame_put(pre_zoom_coeff);
+		pre_zoom_coeff = NULL;
 	}
 
 	if (ch_vid->enable)
@@ -1534,6 +1535,7 @@ next:
 		ch_vid->ch_uinfo.src_crop = vid_zoom_coeff->user_zoom.zoom_crop;
 		update_pv |= 1;
 		cam_queue_empty_frame_put(vid_zoom_coeff);
+		vid_zoom_coeff = NULL;
 	}
 
 update_cap:
@@ -1543,6 +1545,7 @@ update_cap:
 		ch_cap->ch_uinfo.src_crop = cap_zoom_coeff->user_zoom.zoom_crop;
 		update_c |= 1;
 		cam_queue_empty_frame_put(cap_zoom_coeff);
+		cap_zoom_coeff = NULL;
 	}
 
 	if (update_pv || update_c) {
