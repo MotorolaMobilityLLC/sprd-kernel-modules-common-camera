@@ -1139,6 +1139,8 @@ static int camcore_pipeline_callback(enum cam_cb_type type, void *param, void *p
 		}
 
 		pframe->common.evt = IMG_TX_DONE;
+		if (pframe->common.channel_id == CAM_CH_CAP && pframe->common.raw_src == ORI_RAW_SRC_SEL)
+			pframe->common.irq_property = CAM_FRAME_ORIGINAL_RAW;
 		if (pframe->common.irq_type == CAMERA_IRQ_4IN1_DONE)
 			pframe->common.channel_id = CAM_CH_RAW;
 		if (pframe->common.irq_type != CAMERA_IRQ_4IN1_DONE)
@@ -1155,6 +1157,11 @@ static int camcore_pipeline_callback(enum cam_cb_type type, void *param, void *p
 			if (ret)
 				pr_err("fail to enqueue recycle_pool\n");
 		} else {
+			if ((pframe->common.irq_property == CAM_FRAME_ORIGINAL_RAW) &&
+				(module->cap_scene == CAPTURE_AINR))
+				CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(channel,
+					CAM_PIPELINE_CFG_SHUTOFF_PORT_CNT_DEC, &channel->raw_port_id);
+
 			complete(&module->img_com);
 		}
 		break;
@@ -1221,6 +1228,7 @@ static int camcore_pipeline_callback(enum cam_cb_type type, void *param, void *p
 		} else
 			cam_queue_empty_frame_put(pframe);
 		break;
+	case CAM_CB_COPY_SRC_BUFFER:
 	case CAM_CB_ISP_RET_SRC_BUF:
 	case CAM_CB_PYRDEC_RET_SRC_BUF:
 		if ((atomic_read(&module->state) != CAM_RUNNING) || (channel->dcam_port_id < 0)) {
@@ -1657,7 +1665,7 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 		if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) {
 			*pipeline_type = CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV;
 			channel->raw_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
-			if (channel->ch_uinfo.sensor_raw_fmt == CAM_RAW_PACK_10)
+			if (channel->ch_uinfo.sensor_raw_fmt == CAM_RAW_PACK_10 && !module->cam_uinfo.virtualsensor)
 				channel->raw_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->sensor_raw_path_id);
 			if (module->cam_uinfo.zsl_num != 0)
 				*pipeline_type = CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2BPC2USER2YUV;
@@ -1667,6 +1675,7 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 			}
 		} else if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_MFNR) {
 			*dcam_port_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+			channel->raw_port_id = *dcam_port_id;
 			*pipeline_type = CAM_PIPELINE_ONLINERAW_2_USER_2_BPCRAW_2_USER_2_OFFLINEYUV;
 		} else {
 			*dcam_port_id = dcamoffline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
@@ -1678,7 +1687,6 @@ static void camcore_cap_pipeline_info_get(struct camera_module *module, struct c
 				*pipeline_type = CAM_PIPELINE_ONLINEBPCRAW_2_USER_2_OFFLINEYUV;
 		}
 	}
-	pr_debug("alg_type:%d, sensor raw fmt:%d.\n", module->cam_uinfo.alg_type, channel->ch_uinfo.sensor_raw_fmt);
 
 	if (module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1 && !module->cam_uinfo.virtualsensor) {
 		*pipeline_type = CAM_PIPELINE_ONLINERAW_2_OFFLINEYUV;
@@ -1721,6 +1729,7 @@ static int camcore_pipeline_init(struct camera_module *module,
 	int ret = 0, i = 0;
 	int dcam_port_id = 0, isp_port_id = 0;
 	uint32_t pipeline_type = 0, pyrdec_support = 0;
+	uint32_t icap_need_dcam_raw = 0;
 	struct cam_hw_info *hw = NULL;
 	struct channel_context *channel_cap = NULL;
 	struct channel_context *channel_vid = NULL;
@@ -1801,9 +1810,16 @@ static int camcore_pipeline_init(struct camera_module *module,
 				goto fail;
 			pr_info("ITS Only open preview pipeline,shoud open raw channel\n");
 		} else {
+			if ((channel_cap->pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV ||
+				channel_cap->pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV) &&
+				!hw->ip_isp->isphw_abt->fetch_raw_support && !module->cam_uinfo.need_dcam_raw) {
+				cam_scene_offlineraw_port_dynamic_config(module, channel_cap->pipeline_type,
+					CAM_NODE_TYPE_DCAM_OFFLINE, PORT_RAW_OUT, CAM_DISABLE);
+			}
 			if (module->cam_uinfo.need_dcam_raw &&
 				(hw->ip_isp->isphw_abt->fetch_raw_support ||
 				(module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR) ||
+				(module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) ||
 				module->cam_uinfo.dcam_slice_mode))
 				goto fail;
 		}
@@ -1843,6 +1859,16 @@ static int camcore_pipeline_init(struct camera_module *module,
 			goto fail;
 		}
 	}
+
+	if ((pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV ||
+		pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV) &&
+		module->channel[CAM_CH_DCAM_VCH].enable && !hw->ip_isp->isphw_abt->fetch_raw_support) {
+		cam_scene_offlineraw_port_dynamic_config(module, pipeline_type, CAM_NODE_TYPE_DCAM_OFFLINE,
+			PORT_RAW_OUT, CAM_ENABLE);
+		icap_need_dcam_raw = CAM_ENABLE;
+		channel->offline_need_dcam_raw = CAM_ENABLE;
+	}
+
 	camcore_compression_cal(module);
 	if (hw->ip_isp->isphw_abt->fetch_raw_support == 0 && channel->ch_id != CAM_CH_RAW)
 		channel->dcam_out_fmt = CAM_YVU420_2FRAME_MIPI;
@@ -1877,12 +1903,11 @@ static int camcore_pipeline_init(struct camera_module *module,
 	pipeline_desc->data_cb_handle = module;
 	pipeline_desc->buf_manager_handle = buf_manager_handle;
 	pipeline_desc->pipeline_graph = &module->static_topology->pipeline_list[pipeline_type];
-	if (channel->ch_id == CAM_CH_CAP) {
-		pr_info("pipeline type:%d, node id:%d.\n", pipeline_type,
-			pipeline_desc->pipeline_graph->nodes[CAM_NODE_TYPE_ISP_OFFLINE].id);
-	}
+
 	if (pipeline_desc->pipeline_graph->need_dcam_online) {
 		dcam_online_desc = &pipeline_desc->dcam_online_desc;
+		if (icap_need_dcam_raw == CAM_ENABLE)
+			dcam_online_desc->need_dcam_raw = icap_need_dcam_raw;
 		cam_scene_dcamonline_desc_get(module, channel, pipeline_type, dcam_online_desc);
 		if (module->cam_uinfo.virtualsensor) {
 			dcam_fetch_desc = &pipeline_desc->dcam_fetch_desc;
@@ -1895,6 +1920,8 @@ static int camcore_pipeline_init(struct camera_module *module,
 	if (pipeline_desc->pipeline_graph->need_dcam_offline) {
 		dcam_offline_desc = &pipeline_desc->dcam_offline_desc;
 		cam_scene_dcamoffline_desc_get(module, channel, pipeline_type, dcam_offline_desc);
+		if (icap_need_dcam_raw == CAM_ENABLE)
+			dcam_offline_desc->port_desc.offline_need_dcam_raw = icap_need_dcam_raw;
 	}
 
 	if (pipeline_desc->pipeline_graph->need_dcam_offline_bpc) {
@@ -2064,6 +2091,14 @@ static void camcore_pipeline_deinit(struct camera_module *module,
 		cam_scene_onlineraw_ports_disable(module, channel->dcam_port_id);
 	if (channel->pipeline_type == CAM_PIPELINE_ONLINERAW_2_USER_2_OFFLINEYUV && channel->ch_id != CAM_CH_PRE)
 		cam_scene_online2user2offline_dynamic_config(module, channel->ch_id, CAM_DISABLE);
+
+	if ((channel->pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV ||
+		channel->pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV) &&
+		!module->grp->hw_info->ip_isp->isphw_abt->fetch_raw_support) {
+		cam_scene_offlineraw_port_dynamic_config(module, channel->pipeline_type,
+			CAM_NODE_TYPE_DCAM_OFFLINE, PORT_RAW_OUT, CAM_DISABLE);
+	}
+
 	nodes_dev->dcam_online_node_dev = NULL;
 	nodes_dev->dcam_fetch_node_dev = NULL;
 	nodes_dev->dcam_offline_node_dev = NULL;
@@ -2349,8 +2384,8 @@ static int camcore_shutoff_param_prepare(struct camera_module *module,
 		return 1;
 	}
 
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR && module->cap_scene == CAPTURE_AINR &&
-		!module->cam_uinfo.param_frame_sync && raw_port_id != PORT_FULL_OUT) {
+	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR && module->cap_scene == CAPTURE_AINR
+		&& !module->cam_uinfo.param_frame_sync) {
 		pipeline_shutoff->node_type = CAM_NODE_TYPE_DCAM_ONLINE;
 		CAM_NODE_SHUTOFF_PARAM_INIT(pipeline_shutoff->node_shutoff);
 		atomic_set(&node_shutoff->outport_shutoff[PORT_FULL_OUT].cap_cnt, shutoff_cnt + 1);
@@ -2361,48 +2396,60 @@ static int camcore_shutoff_param_prepare(struct camera_module *module,
 		node_shutoff->outport_shutoff[raw_port_id].port_id = raw_port_id;
 		node_shutoff->outport_shutoff[raw_port_id].shutoff_scene = SHUTOFF_MULTI_PORT_SWITCH;
 		node_shutoff->outport_shutoff[raw_port_id].shutoff_type = SHUTOFF_RESUME;
-		pr_info("AINR set shutoff\n");
+		if (raw_port_id == PORT_FULL_OUT) {
+			CAM_NODE_SHUTOFF_PARAM_INIT(pipeline_shutoff->node_shutoff);
+			atomic_set(&node_shutoff->outport_shutoff[raw_port_id].cap_cnt, shutoff_cnt);
+			node_shutoff->outport_shutoff[raw_port_id].port_id = raw_port_id;
+			node_shutoff->outport_shutoff[raw_port_id].raw_switch_en = CAM_ENABLE;
+			node_shutoff->outport_shutoff[raw_port_id].cur_raw_sel = ORI_RAW_SRC_SEL;
+			node_shutoff->outport_shutoff[raw_port_id].pre_raw_sel = PROCESS_RAW_SRC_SEL;
+			pr_debug("shutoff: port %d raw sel change! old %d new %d\n", raw_port_id,
+				node_shutoff->outport_shutoff[raw_port_id].pre_raw_sel,
+				node_shutoff->outport_shutoff[raw_port_id].cur_raw_sel);
+		}
+		pr_debug("AINR set shutoff\n");
 		return 1;
 	}
 
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR && module->cap_scene != CAPTURE_RAWALG &&
-		module->cap_scene != CAPTURE_AINR && raw_port_id == PORT_RAW_OUT) {
+	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR && module->cap_scene != CAPTURE_RAWALG) {
 		pipeline_shutoff->node_type = CAM_NODE_TYPE_DCAM_ONLINE;
 		CAM_NODE_SHUTOFF_PARAM_INIT(pipeline_shutoff->node_shutoff);
+		atomic_set(&node_shutoff->outport_shutoff[PORT_FULL_OUT].cap_cnt, shutoff_cnt + 1);
 		if (module->capture_type == CAM_CAPTURE_STOP) {
-			atomic_set(&node_shutoff->outport_shutoff[PORT_FULL_OUT].cap_cnt, shutoff_cnt + 1);
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].port_id = PORT_FULL_OUT;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_type = SHUTOFF_PAUSE;
-			if (module->cam_uinfo.raw_zsl_num == 0 && !module->channel[CAM_CH_RAW].enable) {
-				atomic_set(&node_shutoff->outport_shutoff[PORT_RAW_OUT].cap_cnt, shutoff_cnt + 1);
-				node_shutoff->outport_shutoff[PORT_RAW_OUT].port_id = PORT_RAW_OUT;
-				node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
-				node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_type = SHUTOFF_RESUME;
-				pr_info("shutoff: full pause, raw resume\n");
+			if (module->cam_uinfo.raw_zsl_num == 0 && !module->cam_uinfo.need_dcam_raw) {
+				atomic_set(&node_shutoff->outport_shutoff[raw_port_id].cap_cnt, shutoff_cnt + 1);
+				node_shutoff->outport_shutoff[raw_port_id].port_id = raw_port_id;
+				node_shutoff->outport_shutoff[raw_port_id].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
+				node_shutoff->outport_shutoff[raw_port_id].shutoff_type = SHUTOFF_RESUME;
+				pr_debug("shutoff: full pause, raw resume\n");
 			}
 		} else {
-			atomic_set(&node_shutoff->outport_shutoff[PORT_FULL_OUT].cap_cnt, shutoff_cnt + 1);
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].port_id = PORT_FULL_OUT;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
 			node_shutoff->outport_shutoff[PORT_FULL_OUT].shutoff_type = SHUTOFF_RESUME;
-			if (module->cam_uinfo.raw_zsl_num == 0 && !module->channel[CAM_CH_RAW].enable) {
-				atomic_set(&node_shutoff->outport_shutoff[PORT_RAW_OUT].cap_cnt, shutoff_cnt + 1);
-				node_shutoff->outport_shutoff[PORT_RAW_OUT].port_id = PORT_RAW_OUT;
-				node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
-				node_shutoff->outport_shutoff[PORT_RAW_OUT].shutoff_type = SHUTOFF_PAUSE;
-				pr_info("shutoff: raw pause, full resume\n");
+			if (module->cam_uinfo.raw_zsl_num == 0 && !module->cam_uinfo.need_dcam_raw) {
+				atomic_set(&node_shutoff->outport_shutoff[raw_port_id].cap_cnt, shutoff_cnt + 1);
+				node_shutoff->outport_shutoff[raw_port_id].port_id = raw_port_id;
+				node_shutoff->outport_shutoff[raw_port_id].shutoff_scene = SHUTOFF_SINGLE_PORT_NORMAL;
+				node_shutoff->outport_shutoff[raw_port_id].shutoff_type = SHUTOFF_PAUSE;
+				pr_debug("shutoff: raw pause, full resume\n");
 			}
 		}
-		return 1;
-	}
 
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR && module->cap_scene == CAPTURE_AINR) {
-		atomic_set(&node_shutoff->outport_shutoff[PORT_RAW_OUT].cap_cnt, shutoff_cnt);
-		node_shutoff->outport_shutoff[PORT_RAW_OUT].port_id = PORT_RAW_OUT;
-		node_shutoff->outport_shutoff[PORT_RAW_OUT].raw_switch_en = CAM_ENABLE;
-		node_shutoff->outport_shutoff[PORT_RAW_OUT].raw_switch_type = SWITCH_ORI_RAW;
-		pr_debug("shutoff: raw sel change!\n");
+		if (module->cap_scene == CAPTURE_AINR && raw_port_id == PORT_RAW_OUT) {
+			CAM_NODE_SHUTOFF_PARAM_INIT(pipeline_shutoff->node_shutoff);
+			atomic_set(&node_shutoff->outport_shutoff[raw_port_id].cap_cnt, shutoff_cnt);
+			node_shutoff->outport_shutoff[raw_port_id].port_id = raw_port_id;
+			node_shutoff->outport_shutoff[raw_port_id].raw_switch_en = CAM_ENABLE;
+			node_shutoff->outport_shutoff[raw_port_id].cur_raw_sel = ORI_RAW_SRC_SEL;
+				node_shutoff->outport_shutoff[raw_port_id].pre_raw_sel = BPC_RAW_SRC_SEL;
+			pr_debug("shutoff: port %d raw sel change! old %d new %d\n", raw_port_id,
+				node_shutoff->outport_shutoff[raw_port_id].pre_raw_sel,
+				node_shutoff->outport_shutoff[raw_port_id].cur_raw_sel);
+		}
 		return 1;
 	}
 
@@ -2488,7 +2535,7 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 	uint32_t i = 0, reserved[4] = {0};
 	struct cam_frame *pframe = NULL;
 	struct sprd_img_postproc_param __user *uparam = NULL;
-	struct cam_frame *pfrm[3] = {NULL, NULL, NULL};
+	struct cam_frame *pfrm[4] = {NULL, NULL, NULL, NULL};
 
 	if (!module || !postproc_param) {
 		pr_err("fail to get input handle:%p, %p.\n", module, postproc_param);
@@ -2522,7 +2569,7 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 	} else
 		postproc_param->ch = &module->channel[CAM_CH_CAP];
 
-	for (i = 0; i < 3; i++) {
+	for (i = 0; i < SPRD_IMG_POSTPROC_BUF_CNT; i++) {
 		pframe = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
 		ret |= get_user(pframe->common.buf.mfd, &uparam->fd_array[i]);
 		if (pframe->common.buf.mfd == 0) {
@@ -2591,14 +2638,18 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 				postproc_param->need_cfg_dcam = 1;
 				postproc_param->need_cfg_isp = 1;
 				postproc_param->need_cfg_zoom = 1;
-				if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR ||
-					module->cam_uinfo.alg_type == ALG_TYPE_CAP_XDR) {
+				if (cam_pipeline_have_node_id(postproc_param->ch->pipeline_handle,
+					CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID))
+					postproc_param->isp_node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
+				else
 					postproc_param->isp_node_id = ISP_NODE_MODE_CAP_ID;
-					if (cam_pipeline_have_node_id(postproc_param->ch->pipeline_handle,
-						CAM_NODE_TYPE_ISP_OFFLINE, ISP_NODE_MODE_OFFLINE_CAP_ID))
-						postproc_param->isp_node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
-				} else
-					postproc_param->isp_node_id = ISP_NODE_MODE_CAP_ID;
+				pr_debug("need dcam raw %d %d\n", module->cam_uinfo.need_dcam_raw, module->cap_scene);
+				if (module->cam_uinfo.need_dcam_raw && module->cap_scene == CAPTURE_AINR &&
+					!module->grp->hw_info->ip_isp->isphw_abt->fetch_raw_support) {
+					postproc_param->icap_dump_frm = pfrm[3];
+					postproc_param->need_cfg_icap = 1;
+					pfrm[3]->common.channel_id = CAM_CH_RAW;
+				}
 			} else {
 				postproc_param->need_update_zoom = 1;
 				postproc_param->need_cfg_zoom = 1;
@@ -3653,6 +3704,7 @@ static int camcore_probe(struct platform_device *pdev)
 	mutex_init(&group->module_lock);
 	spin_lock_init(&group->dual_deal_lock);
 	init_rwsem(&group->switch_recovery_lock);
+	spin_lock_init(&g_reg_wr_lock);
 
 	pr_info("sprd img probe pdev name %s\n", pdev->name);
 	pr_info("sprd dcam dev name %s\n", dev_name(&pdev->dev));

@@ -722,6 +722,7 @@ struct dcam_mipi_info {
 	uint32_t dcam_slice_mode;
 	uint32_t is_cphy;
 	uint32_t ipg_skip_first_frm;
+	uint32_t fetch_online_en;
 	struct img_trim cap_size;
 };
 
@@ -751,6 +752,7 @@ struct dcam_hw_fetch_set {
 	uint32_t idx;
 	uint32_t simu_mode;
 	uint32_t virtualsensor_pre_sof;
+	uint32_t fetch_online_en;
 	struct dcam_fetch_info *fetch_info;
 };
 

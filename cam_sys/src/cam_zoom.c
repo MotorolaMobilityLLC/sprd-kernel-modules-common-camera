@@ -1371,8 +1371,8 @@ int cam_zoom_channel_size_config(
 		node_type = CAM_NODE_TYPE_DCAM_ONLINE;
 		if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_MFNR ||
 			module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR) {
-			zoom_info.dcam_crop[node_type][raw_port_id] = raw_zoom_base.crop;
-			zoom_info.dcam_dst[node_type][raw_port_id] = raw_zoom_base.dst;
+			zoom_info.dcam_crop[node_type][PORT_RAW_OUT] = raw_zoom_base.crop;
+			zoom_info.dcam_dst[node_type][PORT_RAW_OUT] = raw_zoom_base.dst;
 			node_type = CAM_NODE_TYPE_DCAM_OFFLINE_BPC_RAW;
 			zoom_info.dcam_crop[node_type][raw_port_id] = raw_zoom_base.crop;
 			zoom_info.dcam_dst[node_type][raw_port_id] = raw_zoom_base.dst;
@@ -1404,6 +1404,10 @@ int cam_zoom_channel_size_config(
 				node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
 				zoom_info.dcam_crop[node_type][raw2yuv_port_id] = raw_zoom_base.crop;
 				zoom_info.dcam_dst[node_type][raw2yuv_port_id] = raw_zoom_base.dst;
+			}
+			if (channel->offline_need_dcam_raw == CAM_ENABLE) {
+				zoom_info.dcam_crop[node_type][raw_port_id] = raw_zoom_base.crop;
+				zoom_info.dcam_dst[node_type][raw_port_id] = raw_zoom_base.dst;
 			}
 		}
 	}

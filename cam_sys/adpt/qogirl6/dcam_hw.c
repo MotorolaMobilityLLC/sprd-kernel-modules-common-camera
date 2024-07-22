@@ -576,8 +576,12 @@ static int dcamhw_fetch_set(void *handle, void *arg)
 
 	DCAM_REG_MWR(fetch->idx, DCAM_INT_CLR,
 		DCAMINT_IRQ_LINE_MASK, DCAMINT_IRQ_LINE_MASK);
-	DCAM_REG_MWR(fetch->idx, DCAM_INT_EN,
-		DCAMINT_IRQ_LINE_MASK, DCAMINT_IRQ_LINE_MASK);
+	if (fetch->virtualsensor_pre_sof) {
+		DCAM_REG_WR(fetch->idx, DCAM_INT_EN,
+			DCAMINT_IRQ_LINE_EN_NORMAL & (~BIT_2) | BIT(DCAM_PREVIEW_SOF));
+	} else
+		DCAM_REG_MWR(fetch->idx, DCAM_INT_EN,
+			DCAMINT_IRQ_LINE_MASK, DCAMINT_IRQ_LINE_MASK);
 	DCAM_REG_MWR(fetch->idx, DCAM_MIPI_CAP_CFG, BIT_12, 0x1 << 12);
 	DCAM_REG_MWR(fetch->idx, DCAM_MIPI_CAP_CFG, BIT_1, 0x1 << 1);
 	DCAM_REG_MWR(fetch->idx, DCAM_MIPI_CAP_CFG, BIT_3, 0x0 << 3);
@@ -691,15 +695,18 @@ static int dcamhw_mipi_cap_set(void *handle, void *arg)
 		DCAM_REG_MWR(idx, DCAM_BAYER_INFO_CFG, BIT_0, 0);
 	}
 
+	if (cap_info->fetch_online_en)
+		DCAM_REG_MWR(idx, DCAM_MIPI_CAP_CFG, BIT_4, 1 << 4);
+
 	pr_debug("cap size : %d %d %d %d\n",
 		cap_info->cap_size.start_x, cap_info->cap_size.start_y,
 		cap_info->cap_size.size_x, cap_info->cap_size.size_y);
 	pr_debug("cap: frm %d, mode %d, bits %d, pattern %d, href %d\n",
 		cap_info->format, cap_info->mode, cap_info->data_bits,
 		cap_info->pattern, cap_info->href);
-	pr_debug("cap: deci %d, skip %d, x %d, y %d, 4in1 %d\n",
+	pr_debug("cap: deci %d, skip %d, x %d, y %d, 4in1 %d fetch online %d\n",
 		cap_info->frm_deci, cap_info->frm_skip, cap_info->x_factor,
-		cap_info->y_factor, cap_info->is_4in1);
+		cap_info->y_factor, cap_info->is_4in1, cap_info->fetch_online_en);
 
 	return 0;
 }
@@ -744,7 +751,7 @@ static int dcamhw_path_start(void *handle, void *arg)
 		} else if (data_bits == CAM_8_BITS) {
 			/*8bit*/
 			DCAM_REG_MWR(patharg->idx, DCAM_BAYER_INFO_CFG, 0x3 << 16, 0);
-		}else {
+		} else {
 			pr_debug("full path data_bits %d\n", data_bits);
 		}
 
@@ -886,7 +893,7 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 		sizearg->in_trim.start_x, sizearg->in_trim.start_y, sizearg->in_trim.size_x, sizearg->in_trim.size_y);
 
 	switch (sizearg->path_id) {
-	case  DCAM_PATH_FULL:
+	case DCAM_PATH_FULL:
 		if ((sizearg->in_size.w > sizearg->in_trim.size_x) ||
 			(sizearg->in_size.h > sizearg->in_trim.size_y)) {
 
@@ -901,7 +908,7 @@ static int dcamhw_path_size_update(void *handle, void *arg)
 			DCAM_REG_MWR(idx, DCAM_FULL_CFG, BIT_1, 0 << 1);
 		}
 		break;
-	case  DCAM_PATH_BIN:
+	case DCAM_PATH_BIN:
 		DCAM_REG_MWR(idx, DCAM_CAM_BIN_CFG, BIT_6, sizearg->bin_ratio << 6);
 		DCAM_REG_MWR(idx, DCAM_CAM_BIN_CFG, BIT_5 | BIT_4, (sizearg->scaler_sel & 3) << 4);
 		/* set size to path[DCAM_PATH_3DNR]
@@ -1099,7 +1106,10 @@ static int dcamhw_slice_fetch_set(void *handle, void *arg)
 	fetch_pitch = cam_cal_hw_pitch(fetch->size.w, fetch->fmt);
 
 	DCAM_REG_MWR(idx, DCAM_INT_CLR, DCAMINT_IRQ_LINE_MASK, DCAMINT_IRQ_LINE_MASK);
-	DCAM_REG_MWR(idx, DCAM_INT_EN, DCAMINT_IRQ_LINE_MASK, DCAMINT_IRQ_LINE_MASK);
+	if (slicearg->virtualsensor_pre_sof)
+		DCAM_REG_WR(idx, DCAM_INT_EN, DCAMINT_IRQ_LINE_EN_NORMAL & (~BIT_2) | BIT(DCAM_PREVIEW_SOF));
+	else
+		DCAM_REG_MWR(idx, DCAM_INT_EN, DCAMINT_IRQ_LINE_MASK, DCAMINT_IRQ_LINE_MASK);
 
 	switch (fetch->fmt) {
 	case CAM_RAW_PACK_10:
@@ -1569,6 +1579,34 @@ static int dcamhw_csi_reg_trace(void *handle, void *arg)
 	return 0;
 }
 
+static int dcamhw_full_path_src_sel(void *handle, void *arg)
+{
+	int ret = 0;
+	struct dcam_hw_path_ctrl *patharg = NULL;
+
+	if (!arg) {
+		pr_err("fail to get valid handle\n");
+		return -EFAULT;
+	}
+
+	patharg = (struct dcam_hw_path_ctrl *)arg;
+	switch (patharg->raw_sel) {
+	case ORI_RAW_SRC_SEL:
+		DCAM_REG_MWR(patharg->idx, DCAM_FULL_CFG, BIT(4), 0 << 4);
+		break;
+	case PROCESS_RAW_SRC_SEL:
+		DCAM_REG_MWR(patharg->idx, DCAM_FULL_CFG, BIT(4), BIT(4));
+		break;
+	default:
+		pr_err("fail to support src_sel %d\n", patharg->raw_sel);
+		ret = -EINVAL;
+		break;
+	}
+	pr_debug("full path raw sel %d\n", patharg->raw_sel);
+
+	return ret;
+}
+
 static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_ENABLE_CLK,            dcamhw_clk_eb},
 	{DCAM_HW_CFG_DISABLE_CLK,           dcamhw_clk_dis},
@@ -1607,6 +1645,7 @@ static struct hw_io_ctrl_fun dcam_ioctl_fun_tab[] = {
 	{DCAM_HW_CFG_DIS_SN_EOF,            dcamhw_disable_sn_eof},
 	{DCAM_HW_CFG_NONZSL_BLOCK_PARAM,    dcamhw_block_param_config},
 	{DCAM_HW_CFG_CSI_REG_TRACE,         dcamhw_csi_reg_trace},
+	{DCAM_HW_CFG_PATH_SRC_SEL,          dcamhw_full_path_src_sel},
 };
 
 static hw_ioctl_fun dcamhw_ioctl_fun_get(enum dcam_hw_cfg_cmd cmd)

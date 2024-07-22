@@ -279,11 +279,13 @@ struct cam_postproc_param {
 	uint32_t need_cfg_blkpm;
 	uint32_t need_cfg_zoom;
 	uint32_t need_update_zoom;
+	uint32_t need_cfg_icap;
 	struct channel_context *ch;
 	uint64_t blkpm_ptr;
 	struct cam_frame *src_frm;
 	struct cam_frame *mid_frm;
 	struct cam_frame *dst_frm;
+	struct cam_frame *icap_dump_frm;
 	struct sprd_img_size dst_size;
 	enum cam_postproc_mode postproc_mode;
 };
@@ -377,9 +379,9 @@ struct cam_capture_param {
 	uint32_t zsl_num;
 	enum cam_node_frmsel_mode frm_sel_mode;
 	uint32_t fid;
-	uint32_t ori_raw_sel;
-	uint32_t switch_raw_sel;
-	uint32_t rawalg_update_dcamraw_link;
+	uint32_t pre_raw_sel;
+	uint32_t cur_raw_sel;
+	uint32_t update_online_raw_link;
 	uint32_t alg_type;
 };
 
@@ -436,12 +438,6 @@ enum shutoff_type {
 	SHUTOFF_TYPE_MAX,
 };
 
-enum raw_switch_type {
-	SWITCH_ORI_RAW = 0,
-	SWITCH_BPC_RAW,
-	SWITCH_TYPE_MAX,
-};
-
 uint32_t cam_data_bits(uint32_t dcam_out_fmt);
 uint32_t cam_is_pack(uint32_t dcam_out_fmt);
 uint32_t cam_format_get(uint32_t img_pix_fmt);
@@ -455,8 +451,6 @@ uint32_t dcamonline_portid_convert_to_pathid(uint32_t port_id);
 uint32_t dcamoffline_portid_convert_to_pathid(uint32_t port_id);
 uint32_t dcamoffline_pathid_convert_to_portid(uint32_t path_id);
 uint32_t dcamonline_pathid_convert_to_portid(uint32_t path_id);
-uint32_t dcamonline_shutoff_convert_to_raw_type(uint32_t shutoff_type);
-
 
 typedef int(*pyr_dec_buf_cb)(void *param, void *cb_handle);
 typedef int(*reserved_buf_get_cb)(void *param, void *cb_handle);

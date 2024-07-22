@@ -58,6 +58,11 @@ static int dcamoffline_port_base_cfg(struct dcam_offline_port *port,
 		port->endian = port_desc->endian;
 		port->out_fmt = port_desc->dcam_out_fmt;
 		port->src_sel = port_desc->src_sel;
+		if (port_desc->offline_need_dcam_raw) {
+			port->out_fmt = CAM_RAW_14;
+			port->src_sel = BPC_RAW_SRC_SEL;
+			port->offline_need_dcam_raw = port_desc->offline_need_dcam_raw;
+		}
 		atomic_set(&port->is_work, 1);
 		break;
 	case PORT_OFFLINE_GTM_HIST_OUT:
@@ -265,6 +270,10 @@ static int dcamoffline_port_param_get(void *handle, void *param)
 	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
 	frame = cam_buf_manager_buf_dequeue(&dcam_port->unprocess_pool, &buf_desc, dcam_port->buf_manager_handle);
 	if (!frame) {
+		if (dcam_port->port_id == PORT_OFFLINE_RAW_OUT && dcam_port->offline_need_dcam_raw) {
+			pr_warn("warning: offline icap can not get buffer, skip port %d\n", dcam_port->port_id);
+			return 0;
+		}
 		pr_err("fail to get dcam offline port %s frame\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
 		return -EFAULT;
 	}
@@ -479,7 +488,8 @@ int dcam_offline_port_param_cfg(void *handle, uint32_t cmd, void *param)
 			pr_err("fail to enqueue frame of dcam path %s\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
 			goto exit;
 		}
-		pr_info("config dcam offline path %s output buffer.\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id));
+		pr_info("config dcam offline path %s output buffer. mfd 0x%x\n", cam_port_dcam_offline_out_id_name_get(dcam_port->port_id),
+			pframe->common.buf.mfd);
 		break;
 	case PORT_CFG_PARAM_GET:
 		ret = dcamoffline_port_param_get(dcam_port, param);

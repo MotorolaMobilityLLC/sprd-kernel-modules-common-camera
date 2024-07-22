@@ -200,6 +200,7 @@ struct channel_context {
 	int32_t isp_port_id;
 	enum cam_en_status need_framecache;
 	enum cam_en_status need_dcam_raw;
+	enum cam_en_status offline_need_dcam_raw;
 
 	uint32_t zsl_buffer_num;
 	uint32_t zsl_skip_num;

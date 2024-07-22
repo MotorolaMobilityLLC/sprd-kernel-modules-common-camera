@@ -96,17 +96,19 @@ int dcam_k_cfg_aem(struct isp_io_param *param, struct dcam_isp_k_block *p)
 	int ret = 0;
 	void *pcpy;
 	unsigned long flags = 0;
+	struct dcam_dev_aem_param aem = {0};
 
 	pcpy = (void *)&(p->aem);
 	if (p->offline == 0) {
-		spin_lock_irqsave(&p->aem_win_lock, flags);
-		ret = copy_from_user(pcpy, param->property_param,
+		ret = copy_from_user(&aem, param->property_param,
 			sizeof(struct dcam_dev_aem_param));
-		spin_unlock_irqrestore(&p->aem_win_lock, flags);
 		if (ret) {
 			pr_err("fail to copy from user ret=0x%x\n", (unsigned int)ret);
 			return -EPERM;
 		}
+		spin_lock_irqsave(&p->aem_win_lock, flags);
+		memcpy(pcpy, &aem, sizeof(struct dcam_dev_aem_param));
+		spin_unlock_irqrestore(&p->aem_win_lock, flags);
 		if (p->idx == DCAM_HW_CONTEXT_MAX)
 			return 0;
 		ret = dcam_k_aem_block(p);

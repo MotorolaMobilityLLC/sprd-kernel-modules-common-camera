@@ -1386,6 +1386,7 @@ static void camscene_online_normal_or_raw2user2bpc2user2yuv_pipeline_get(
 		uint32_t node_list_type[] = {
 			CAM_NODE_TYPE_DCAM_ONLINE,
 			CAM_NODE_TYPE_DUMP,
+			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_DCAM_OFFLINE_BPC_RAW,
 			CAM_NODE_TYPE_DUMP,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
@@ -1405,6 +1406,7 @@ static void camscene_online_normal_or_raw2user2bpc2user2yuv_pipeline_get(
 		uint32_t node_list_type[] = {
 			CAM_NODE_TYPE_DCAM_ONLINE,
 			CAM_NODE_TYPE_DUMP,
+			CAM_NODE_TYPE_DATA_COPY,
 			CAM_NODE_TYPE_DCAM_OFFLINE_BPC_RAW,
 			CAM_NODE_TYPE_DUMP,
 			CAM_NODE_TYPE_DCAM_OFFLINE,
@@ -1454,6 +1456,8 @@ static void camscene_online_normal_or_raw2user2bpc2user2yuv_pipeline_get(
 	}
 	cur_node++;
 	cur_node->id = CAM_DUMP_NODE_ID_0;
+	cur_node++;
+	cur_node->id = CAM_COPY_NODE_ID_0;
 	cur_node++;
 	dcam_offline_bpcraw_port_id = dcamoffline_pathid_convert_to_portid(raw_path_id);
 	if (dcam_offline_bpcraw_port_id >= PORT_DCAM_OFFLINE_OUT_MAX) {
@@ -1516,6 +1520,8 @@ static void camscene_online_normal_or_raw2user2bpc2user2yuv_pipeline_get(
 		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_type = CAM_NODE_TYPE_DCAM_ONLINE;
 		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_id = DCAM_ONLINE_PRE_NODE_ID;
 		cur_node->inport[PORT_ISP_OFFLINE_IN].link.port_id = PORT_FULL_OUT;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].copy_en = 1;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].copy_node_id = CAM_COPY_NODE_ID_0;
 	}
 	cur_node->outport[PORT_CAP_OUT].link_state = PORT_LINK_NORMAL;
 	cur_node->outport[PORT_CAP_OUT].link.node_type = CAM_NODE_TYPE_USER;
@@ -1531,6 +1537,8 @@ static void camscene_online_normal_or_raw2user2bpc2user2yuv_pipeline_get(
 		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_type = CAM_NODE_TYPE_DCAM_OFFLINE;
 		cur_node->inport[PORT_ISP_OFFLINE_IN].link.node_id = DCAM_OFFLINE_NODE_ID;
 		cur_node->inport[PORT_ISP_OFFLINE_IN].link.port_id = dcam_offline_port_id;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].copy_en = 1;
+		cur_node->inport[PORT_ISP_OFFLINE_IN].copy_node_id = CAM_COPY_NODE_ID_0;
 	}
 	cur_node->outport[PORT_CAP_OUT].link_state = PORT_LINK_NORMAL;
 	cur_node->outport[PORT_CAP_OUT].link.node_type = CAM_NODE_TYPE_USER;
@@ -1658,7 +1666,7 @@ static void camscene_online_normal_or_bpcraw2user2offlineyuv_pipeline_get(
 		cur_node->id = CAM_DUMP_NODE_ID_2;
 	} else {
 		cur_node->outport[dcam_offline_port_id].link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_CAP_ID;
+		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 		cur_node->outport[dcam_offline_port_id].link.port_id = PORT_ISP_OFFLINE_IN;
 		cur_node++;
 		cur_node->id = CAM_DUMP_NODE_ID_1;
@@ -2024,7 +2032,7 @@ static void camscene_onlinezsl_or_bpcraw2user2offlineyuv_pipeline_get(
 		cur_node->id = CAM_DUMP_NODE_ID_2;
 	} else {
 		cur_node->outport[dcam_offline_port_id].link.node_type = CAM_NODE_TYPE_ISP_OFFLINE;
-		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_CAP_ID;
+		cur_node->outport[dcam_offline_port_id].link.node_id = ISP_NODE_MODE_OFFLINE_CAP_ID;
 		cur_node->outport[dcam_offline_port_id].link.port_id = PORT_ISP_OFFLINE_IN;
 		cur_node++;
 		cur_node->id = CAM_DUMP_NODE_ID_1;
@@ -2547,7 +2555,7 @@ static int camscene_topology_creat(struct cam_pipeline_topology *param, struct c
 			.prev_type = PIPELINE_SCENE_TYPE_MAX,
 			.base_cfg_func = camscene_online_normal_or_raw2user2bpc2user2yuv_pipeline_get,
 			.need_dcam_online = 1, .need_dcam_offline = 1, .need_dcam_offline_bpc = 1, .need_dcam_offline_lsc = 0,
-			.need_isp_offline = 1, .need_frame_cache = 0, .need_pyr_dec = 1, .need_yuv_scaler = 0, .need_copy_node = 0,
+			.need_isp_offline = 1, .need_frame_cache = 0, .need_pyr_dec = 1, .need_yuv_scaler = 0, .need_copy_node = 1,
 		},
 		[CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV] = {
 			.name = "CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV",
@@ -2791,6 +2799,36 @@ void cam_scene_onlineraw_ports_disable(void *module_ptr, int dcam_port_id)
 	pr_debug("disable port id %d\n", dcam_port_id);
 }
 
+void cam_scene_offlineraw_port_dynamic_config(void *module_ptr, uint32_t pipeline_type,
+	uint32_t node_type, uint32_t port_id, uint32_t enable)
+{
+	int i = 0;
+	uint32_t link_state = 0;
+	struct camera_module *module = NULL;
+	struct cam_pipeline_topology *topology = NULL;
+	struct cam_node_topology *dcamoffline_node = NULL;
+
+	if (!module_ptr) {
+		pr_warn("not get valid module ptr\n");
+		return;
+	}
+
+	module = (struct camera_module *)module_ptr;
+	topology = &module->static_topology->pipeline_list[pipeline_type];
+	for (i = 0; i < CAM_PIPELINE_NODE_NUM; i++) {
+		if (topology->nodes[i].type == node_type) {
+			dcamoffline_node = &topology->nodes[i];
+			break;
+		}
+	}
+	if (dcamoffline_node) {
+		link_state = (enable == CAM_ENABLE) ? PORT_LINK_NORMAL : PORT_LINK_IDLE;
+		dcamoffline_node->outport[port_id].link_state = link_state;
+		dcamoffline_node->outport[port_id].link.node_type = CAM_NODE_TYPE_USER;
+		dcamoffline_node->outport[port_id].link.port_id = PORT_USER_IN;
+	}
+}
+
 int cam_scene_static_linkages_get(struct cam_scene *param, void *hw_info)
 {
 	int ret = 0;
@@ -3013,6 +3051,10 @@ int cam_scene_dcamonline_desc_get(void *module_ptr, void *channel_ptr, uint32_t 
 			dcam_online_desc->port_desc[i].is_pyr_rec = dcam_online_desc->is_pyr_rec;
 			dcam_online_desc->port_desc[i].is_ultr_virtualsensor = 0;
 		}
+		if (i == PORT_VCH2_OUT) {
+			dcam_online_desc->port_desc[i].sn_size.w = channel->ch_uinfo.src_size.w;
+			dcam_online_desc->port_desc[i].sn_size.h = channel->ch_uinfo.src_size.h;
+		}
 		cam_valid_fmt_get(&channel->ch_uinfo.dcam_raw_fmt, hw->ip_dcam[0]->dcampath_abt[rawpath_id]->format[0]);
 		dcam_online_desc->port_desc[i].dcam_out_fmt = channel->dcam_out_fmt;
 		dcam_online_desc->port_desc[i].compress_en = channel->compress_en;
@@ -3037,9 +3079,19 @@ int cam_scene_dcamonline_desc_get(void *module_ptr, void *channel_ptr, uint32_t 
 		} else if (pipeline_type == CAM_PIPELINE_ONLINERAW_2_USER_2_BPCRAW_2_USER_2_OFFLINEYUV
 				|| pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV
 				|| pipeline_type == CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2BPC2USER2YUV) {
-			if (outport_graph->id == PORT_RAW_OUT) {
+			if (outport_graph->id == channel->raw_port_id) {
 				dcam_online_desc->port_desc[i].is_raw = 1;
 				dcam_online_desc->port_desc[i].dcam_out_fmt = CAM_RAW_14;
+				rawport_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
+				if (channel->raw_port_id == PORT_FULL_OUT) {
+					dcam_online_desc->port_desc[i].is_raw = 0;
+					camscene_dcamport_link_state_update(module, channel->raw_port_id,
+						dcam_online_desc, pipeline_type, rawport_id, PORT_VCH2_OUT);
+				}
+				if (channel->raw_port_id == PORT_RAW_OUT && dcam_online_desc->need_dcam_raw) {
+					dcam_online_desc->port_desc[i].is_raw = 0;
+					dcam_online_desc->port_desc[i].raw_src = BPC_RAW_SRC_SEL;
+				}
 			}
 		} else if (pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2YUV
 				|| pipeline_type == CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2YUV) {
@@ -3049,7 +3101,7 @@ int cam_scene_dcamonline_desc_get(void *module_ptr, void *channel_ptr, uint32_t 
 				rawport_id = dcamonline_pathid_convert_to_portid(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
 				if (rawport_id != PORT_RAW_OUT) {
 					camscene_dcamport_link_state_reset(module, pipeline_type, PORT_RAW_OUT);
-					if (channel->ch_uinfo.sensor_raw_fmt != CAM_RAW10PACK_RAW)
+					if (channel->ch_uinfo.sensor_raw_fmt != CAM_RAW_PACK_10)
 						camscene_dcamport_link_state_update(module, channel->raw_port_id, dcam_online_desc, pipeline_type, rawport_id, PORT_VCH2_OUT);
 				} else
 					camscene_dcamport_link_state_update(module, channel->raw_port_id, dcam_online_desc, pipeline_type, rawport_id, PORT_VCH2_OUT);
@@ -3132,8 +3184,11 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2YUV
 		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV
 		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV) {
-		if (module->cam_uinfo.alg_type != ALG_TYPE_DEFAULT)
+		if (module->cam_uinfo.alg_type != ALG_TYPE_DEFAULT) {
 			dcam_offline_desc->fetch_fmt = CAM_RAW_14;
+			if (channel->raw_port_id == PORT_VCH2_OUT)
+				dcam_offline_desc->fetch_fmt = channel->ch_uinfo.sensor_raw_fmt;
+		}
 		dcam_offline_desc->port_desc.dcam_out_fmt = channel->ch_uinfo.dcam_raw_fmt;
 		if (hw->ip_isp->isphw_abt->fetch_raw_support == 0)
 			dcam_offline_desc->port_desc.dcam_out_fmt = CAM_YVU420_2FRAME_MIPI;
@@ -3158,12 +3213,14 @@ int cam_scene_dcamoffline_desc_get(void *module_ptr, void *channel_ptr,
 		|| pipeline_type == CAM_PIPELINE_ONLINEBPCRAW_2_USER_2_OFFLINEYUV
 		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_BPCRAW2USER2YUV
 		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMAL2YUV_OR_RAW2USER2BPC2USER2YUV
+		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_BPCRAW2USER2YUV
+		|| pipeline_type == CAM_PIPELINE_ONLINE_NORMALZSLCAPTURE_OR_RAW2USER2BPC2USER2YUV
 		|| (pipeline_type == CAM_PIPELINE_ONLINERAW_2_USER_2_OFFLINEYUV && !module->cam_uinfo.is_4in1
 		&& module->cam_uinfo.alg_type != ALG_TYPE_VID_NR))
 		dcam_offline_desc->buf_type = CAM_NODE_BUF_USER;
 	channel->ch_uinfo.dcam_raw_fmt = dcam_offline_desc->port_desc.dcam_out_fmt;
 
-	pr_info("pipe %d fetch fmt %d, dcam out fmt %d, dcam raw fmt %d\n", pipeline_type,
+	pr_debug("pipe %d fetch fmt %d, dcam out fmt %d, dcam raw fmt %d\n", pipeline_type,
 		dcam_offline_desc->fetch_fmt, dcam_offline_desc->port_desc.dcam_out_fmt,
 		channel->ch_uinfo.dcam_raw_fmt);
 
@@ -3197,8 +3254,7 @@ int cam_scene_dcamoffline_bpcraw_desc_get(void *module_ptr,
 	dcam_offline_desc->port_desc.src_sel = BPC_RAW_SRC_SEL;
 	dcam_offline_desc->switch_recovery_lock = &module->grp->switch_recovery_lock;
 	cam_valid_fmt_get(&channel->ch_uinfo.sensor_raw_fmt, hw->ip_dcam[0]->dcamhw_abt->sensor_raw_fmt);
-	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR &&
-		hw->ip_isp->isphw_abt->fetch_raw_support == CAM_ENABLE)
+	if (channel->raw_port_id == PORT_VCH2_OUT)
 		dcam_offline_desc->fetch_fmt = CAM_RAW_PACK_10;
 	else
 		dcam_offline_desc->fetch_fmt = CAM_RAW_14;

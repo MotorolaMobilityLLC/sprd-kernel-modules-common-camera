@@ -246,6 +246,12 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	case CAM_PIPELINE_CFG_FETCH_PARAM:
 		node_cmd = CAM_NODE_CFG_FETCH_PARAM;
 		break;
+	case CAM_PIPELINE_CFG_OFFLINE_ICAP_DUMP_EN:
+		node_cmd = CAM_NODE_CFG_OFFLINE_ICAP_DUMP_EN;
+		break;
+	case CAM_PIPELINE_CFG_FETCH_ONLINE_EN:
+		node_cmd = CAM_NODE_CFG_FETCH_ONLINE_EN;
+		break;
 	case CAM_PIPELINE_CFG_BUF_CLR:
 		node_cmd = CAM_NODE_CFG_BUF_CLR;
 		break;
@@ -353,6 +359,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 		break;
 	case CAM_PIPELINE_CFG_PORT_RAW_SEL:
 		node_cmd = CAM_NODE_CFG_PORT_RAW_SEL;
+		break;
+	case CAM_PIPELINE_CFG_SHUTOFF_PORT_CNT_DEC:
+		node_cmd = CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC;
 		break;
 	default:
 		pr_err("fail to support cfg cmd %d\n", cmd);
@@ -479,7 +488,7 @@ static int campipeline_cfg_shutoff(void *handle, enum cam_node_type node_type,vo
 
 	pr_debug("node %s set shutoff\n", cam_node_name_get(node_type));
 
-	cmd = CAM_NODE_SHUTOFF_CONFIG;
+	cmd = node_shutoff->cmd;
 	ret = cur_node->ops.cfg_shutoff(cur_node, cmd, node_shutoff);
 
 	return ret;

@@ -496,16 +496,16 @@ void csi_reg_trace(unsigned int idx)
 		}
 #endif
 #ifdef DEBUG_CHIP_TOP
-		reg_dump_rd(ANALOG_G4_REG_BASE, 0xff, "ana-g4");
-		reg_dump_rd(ANALOG_G4L_REG_BASE, 0xff, "ana-g4l");
-		reg_dump_rd(0x30000000, 0xdf, "mm-ahb");
-		reg_dump_rd(0x30010100, 0x100, "mm-clk");
-		reg_dump_rd(0x64900000, 0xff, "aon-apb");
-		reg_dump_rd(0x64910100, 0x1ff, "aon-pm");
+	reg_dump_rd(ANALOG_G4_REG_BASE, 0xff, "ana-g4");
+	reg_dump_rd(ANALOG_G4L_REG_BASE, 0xff, "ana-g4l");
+	reg_dump_rd(0x30000000, 0xdf, "mm-ahb");
+	reg_dump_rd(0x30010100, 0x100, "mm-clk");
+	reg_dump_rd(0x64900000, 0xff, "aon-apb");
+	reg_dump_rd(0x64910100, 0x1ff, "aon-pm");
 #endif
-		reg_dump_rd(0x3b600000, 0x10, "csi-sw");
 
-#ifdef DEBUG_DCAM
+#ifdef DEBUG_DCAM_RECOVERY_BYPASS
+	reg_dump_rd(0x3b600000, 0x10, "csi-sw");
 	reg_dump_rd(0x3e000000, 0xff, "dcam");
 	reg_dump_rd(0x3e000400, 0xff, "dcam-mipicap");
 #endif

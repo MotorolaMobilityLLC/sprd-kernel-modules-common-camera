@@ -106,8 +106,8 @@ static enum cam_en_status camnode_rawalg_scene_skip(struct cam_frame *pframe,
 		return CAM_DISABLE;
 	}
 
-	if (cap_param->cap_scene == CAPTURE_AINR && pframe->common.raw_src != cap_param->switch_raw_sel) {
-		pr_info("raw src not match %d %d\n", pframe->common.raw_src, cap_param->switch_raw_sel);
+	if (cap_param->cap_scene == CAPTURE_AINR && pframe->common.raw_src != cap_param->cur_raw_sel) {
+		pr_info("raw src not match %d %d\n", pframe->common.raw_src, cap_param->cur_raw_sel);
 		return CAM_DISABLE;
 	}
 
@@ -156,10 +156,15 @@ static enum cam_en_status camnode_multi_capture_switch_link_en(struct cam_frame 
 static int camnode_capture_switch_link_update(struct cam_frame *pframe,
 	struct cam_port_linkage *switch_link, struct cam_capture_param *cap_param)
 {
-	if (cap_param->cap_scene != CAPTURE_RAWALG && cap_param->rawalg_update_dcamraw_link) {
+	if (cap_param->cap_scene != CAPTURE_RAWALG && cap_param->update_online_raw_link) {
 		switch_link->node_type = CAM_NODE_TYPE_ISP_OFFLINE;
 		switch_link->node_id = ISP_NODE_MODE_CAP_ID;
 		switch_link->port_id = PORT_ISP_OFFLINE_IN;
+		if (cap_param->cap_scene == CAPTURE_AINR) {
+			switch_link->node_type = CAM_NODE_TYPE_USER;
+			switch_link->node_id = 0;
+			switch_link->port_id = PORT_USER_IN;
+		}
 		pr_debug("cur node switch link to node %d\n", switch_link->node_id);
 	}
 
@@ -214,15 +219,12 @@ static int camnode_dynamic_link_update(struct cam_node *node, struct cam_frame *
 				camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
 				pframe->common.link_to = cap_new_link;
 				atomic_dec(&cap_param->cap_cnt);
-				if (node->node_shutoff.outport_shutoff[cur_port_id].raw_switch_en == CAM_ENABLE)
-					atomic_dec(&node->node_shutoff.outport_shutoff[cur_port_id].cap_cnt);
-				if (!atomic_read(&cap_param->cap_cnt) && cap_param->cap_scene == CAPTURE_AINR)
-					cap_param->switch_raw_sel = cap_param->ori_raw_sel;
 			} else
 				pframe->common.link_to = cap_ori_link;
 		} else {
 			if (camnode_multi_capture_switch_link_en(pframe, cap_param,
 				CAM_NODE_FRAME_SEL, node_type)) {
+				camnode_capture_switch_link_update(pframe, &cap_new_link, cap_param);
 				pframe->common.link_to = cap_new_link;
 				atomic_dec(&cap_param->cap_cnt);
 			} else
@@ -257,13 +259,12 @@ static void camnode_frame_flag_update(struct cam_node *node, struct cam_frame *p
 
 static int camnode_shutoff_callback(void *param, void *priv_data)
 {
-	uint32_t ret = 0, port_id = 0, is_shutoff = 0, raw_sel = 0;
+	uint32_t ret = 0, port_id = 0, is_shutoff = 0;
 	enum shutoff_scene shutoff_scene;
 	struct cam_node *node = NULL;
 	struct cam_node_cfg_param *in_param = NULL;
 	struct cam_node_shutoff_ctrl *node_shutoff = NULL;
 	struct cam_port_shutoff_ctrl *port_shutoff = NULL;
-	struct dcam_hw_path_ctrl path_ctrl = {0};
 
 	if (!priv_data || !param) {
 		pr_err("fail to get valid %p %p\n", priv_data, param);
@@ -280,24 +281,9 @@ static int camnode_shutoff_callback(void *param, void *priv_data)
 	port_shutoff = &node_shutoff->outport_shutoff[port_id];
 	shutoff_scene = port_shutoff->shutoff_scene;
 
-	if (node->node_graph->type == CAM_NODE_TYPE_DCAM_ONLINE && port_id == PORT_RAW_OUT &&
-		port_shutoff->raw_switch_en) {
-		pr_debug("cap cnt %d, raw_type %d\n", atomic_read(&port_shutoff->cap_cnt),
-			port_shutoff->raw_switch_type);
-		if (atomic_read(&port_shutoff->cap_cnt)) {
-			raw_sel = dcamonline_shutoff_convert_to_raw_type(port_shutoff->raw_switch_type);
-			ret = dcam_online_update_frame_raw_sel(node->handle, port_id, raw_sel);
-			if (ret != 0)
-				return 0;
-
-			if (!atomic_read(&port_shutoff->cap_cnt)) {
-				port_shutoff->raw_switch_type = !port_shutoff->raw_switch_type;
-				path_ctrl.raw_sel = dcamonline_shutoff_convert_to_raw_type(port_shutoff->raw_switch_type);
-				is_shutoff = dcam_online_set_raw_sel(node->handle, &path_ctrl);
-				port_shutoff->raw_switch_en = CAM_DISABLE;
-			}
-		}
-		return 0;
+	if (port_shutoff->raw_switch_en) {
+		ret = dcam_online_port_param_update(node, port_id, port_shutoff);
+		return ret;
 	}
 
 	switch (shutoff_scene) {
@@ -372,7 +358,8 @@ static void camnode_cfg_shutoff_init(void *handle)
 		node->node_shutoff.inport_shutoff[i].shutoff_scene = SHUTOFF_SCENE_MAX;
 		node->node_shutoff.inport_shutoff[i].shutoff_type = SHUTOFF_TYPE_MAX;
 		node->node_shutoff.inport_shutoff[i].raw_switch_en = CAM_DISABLE;
-		node->node_shutoff.inport_shutoff[i].raw_switch_type = SWITCH_TYPE_MAX;
+		node->node_shutoff.inport_shutoff[i].pre_raw_sel = MAX_RAW_SRC_SEL;
+		node->node_shutoff.inport_shutoff[i].cur_raw_sel = MAX_RAW_SRC_SEL;
 	}
 	for (i = 0; i < CAM_NODE_PORT_OUT_NUM; i++) {
 		atomic_set(&node->node_shutoff.outport_shutoff[i].cap_cnt, 0);
@@ -380,7 +367,8 @@ static void camnode_cfg_shutoff_init(void *handle)
 		node->node_shutoff.outport_shutoff[i].shutoff_scene = SHUTOFF_SCENE_MAX;
 		node->node_shutoff.outport_shutoff[i].shutoff_type = SHUTOFF_TYPE_MAX;
 		node->node_shutoff.outport_shutoff[i].raw_switch_en = CAM_DISABLE;
-		node->node_shutoff.outport_shutoff[i].raw_switch_type = SWITCH_TYPE_MAX;
+		node->node_shutoff.outport_shutoff[i].pre_raw_sel = MAX_RAW_SRC_SEL;
+		node->node_shutoff.outport_shutoff[i].cur_raw_sel = MAX_RAW_SRC_SEL;
 	}
 }
 
@@ -405,7 +393,8 @@ static int camnode_cfg_shutoff_config(void *handle, void *param)
 			node->node_shutoff.inport_shutoff[i].shutoff_scene = node_shutoff->inport_shutoff[i].shutoff_scene;
 			node->node_shutoff.inport_shutoff[i].shutoff_type = node_shutoff->inport_shutoff[i].shutoff_type;
 			node->node_shutoff.inport_shutoff[i].raw_switch_en = node_shutoff->inport_shutoff[i].raw_switch_en;
-			node->node_shutoff.inport_shutoff[i].raw_switch_type = node_shutoff->inport_shutoff[i].raw_switch_type;
+			node->node_shutoff.inport_shutoff[i].pre_raw_sel = node_shutoff->inport_shutoff[i].pre_raw_sel;
+			node->node_shutoff.inport_shutoff[i].cur_raw_sel = node_shutoff->inport_shutoff[i].cur_raw_sel;
 			pr_debug("i %d, cap_cnt %d, port_id %d, shutoff_type %d, shutoff_scene %d\n",
 				i, atomic_read(&node_shutoff->inport_shutoff[i].cap_cnt), node_shutoff->inport_shutoff[i].port_id,
 				node_shutoff->inport_shutoff[i].shutoff_type, node_shutoff->inport_shutoff[i].shutoff_scene);
@@ -418,7 +407,8 @@ static int camnode_cfg_shutoff_config(void *handle, void *param)
 			node->node_shutoff.outport_shutoff[i].shutoff_scene = node_shutoff->outport_shutoff[i].shutoff_scene;
 			node->node_shutoff.outport_shutoff[i].shutoff_type = node_shutoff->outport_shutoff[i].shutoff_type;
 			node->node_shutoff.outport_shutoff[i].raw_switch_en = node_shutoff->outport_shutoff[i].raw_switch_en;
-			node->node_shutoff.outport_shutoff[i].raw_switch_type = node_shutoff->outport_shutoff[i].raw_switch_type;
+			node->node_shutoff.outport_shutoff[i].pre_raw_sel = node_shutoff->outport_shutoff[i].pre_raw_sel;
+			node->node_shutoff.outport_shutoff[i].cur_raw_sel = node_shutoff->outport_shutoff[i].cur_raw_sel;
 			pr_debug("i %d, cap_cnt %d, port_id %d, shutoff_type %d, shutoff_scene %d\n",
 				i, atomic_read(&node_shutoff->outport_shutoff[i].cap_cnt), node_shutoff->outport_shutoff[i].port_id,
 				node_shutoff->outport_shutoff[i].shutoff_type, node_shutoff->outport_shutoff[i].shutoff_scene);
@@ -527,7 +517,10 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 		node->cap_param.cap_opt_frame_scene = cap_param->cap_opt_frame_scene;
 		node->cap_param.fid = cap_param->fid;
 		node->cap_param.offline_icap_scene = cap_param->offline_icap_scene;
-		node->cap_param.rawalg_update_dcamraw_link = cap_param->rawalg_update_dcamraw_link;
+		node->cap_param.alg_type = cap_param->alg_type;
+		node->cap_param.update_online_raw_link = cap_param->update_online_raw_link;
+		node->cap_param.pre_raw_sel = cap_param->pre_raw_sel;
+		node->cap_param.cur_raw_sel = cap_param->cur_raw_sel;
 		pr_info("node: %s id %d cap K_type %d, scene %d, cnt %d, skip first_frame %d time %lld, fid %d, opt_scene %d icap scene %d\n",
 			cam_node_name_get(node->node_graph->type), node->node_graph->id, node->cap_param.cap_type,
 			node->cap_param.cap_scene, atomic_read(&node->cap_param.cap_cnt),
@@ -558,6 +551,9 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 		break;
 	case CAM_NODE_CFG_PORT_RAW_SEL:
 		ret = dcam_online_set_raw_sel(node->handle, in_param->param);
+		break;
+	case CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC:
+		ret = dcam_online_shutoff_cnt_dec(node, in_param->param);
 		break;
 	default:
 		pr_err("fail to support node %s cmd %d\n", cam_node_name_get(node->node_graph->type), cmd);
@@ -609,6 +605,9 @@ static int camnode_cfg_node_param_dcam_offline(void *handle, enum cam_node_cfg_c
 		break;
 	case CAM_NODE_CFG_FETCH_PARAM:
 		ret = dcam_offline_fetch_param_reconfig(node->handle, in_param->param);
+		break;
+	case CAM_NODE_CFG_OFFLINE_ICAP_DUMP_EN:
+		ret = dcam_offline_icap_dump_param_en(node->handle, in_param->param);
 		break;
 	case CAM_NODE_CFG_BUF_CLR:
 		if (in_param->port_type == PORT_TRANSFER_OUT)
@@ -812,6 +811,10 @@ static int camnode_cfg_node_param_dcam_fetch(void *handle, enum cam_node_cfg_cmd
 		node->cap_param.cap_user_crop = cap_param->cap_user_crop;
 		node->cap_param.no_need_skip_frame_scene = cap_param->no_need_skip_frame_scene;
 		node->cap_param.fid = cap_param->fid;
+		node->cap_param.alg_type = cap_param->alg_type;
+		node->cap_param.update_online_raw_link = cap_param->update_online_raw_link;
+		node->cap_param.pre_raw_sel = cap_param->pre_raw_sel;
+		node->cap_param.cur_raw_sel = cap_param->cur_raw_sel;
 		pr_info("node: %s id %d cap K_type %d, scene %d, cnt %d, time %lld, fid %d\n", cam_node_name_get(node->node_graph->type),
 			node->node_graph->id, node->cap_param.cap_type, node->cap_param.cap_scene, atomic_read(&node->cap_param.cap_cnt),
 			node->cap_param.cap_timestamp, node->cap_param.fid);
@@ -822,8 +825,15 @@ static int camnode_cfg_node_param_dcam_fetch(void *handle, enum cam_node_cfg_cmd
 	case CAM_NODE_CFG_FETCH_BUF:
 	case CAM_NODE_CFG_RECT_GET:
 	case CAM_NODE_CFG_STATIS:
+	case CAM_NODE_CFG_ALTER_BUF:
+	case CAM_NODE_CFG_ALTER_BUF_CLR:
+	case CAM_NODE_CFG_PORT_RAW_SEL:
 	case CAM_NODE_CFG_REG_MIPICAP_RESET:
-		ret = dcam_fetch_node_cfg_param(node->handle, cmd, in_param->param);
+	case CAM_NODE_CFG_FETCH_ONLINE_EN:
+		ret = dcam_fetch_node_cfg_param(node->handle, cmd, in_param);
+		break;
+	case CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC:
+		ret = dcam_online_shutoff_cnt_dec(node, in_param->param);
 		break;
 	case CAM_NODE_CFG_BLK_PARAM:
 		ret = dcam_fetch_node_blk_param_set(node->handle, in_param->param);
@@ -987,10 +997,10 @@ static int camnode_cfg_node_param_frame_cache(void *handle, enum cam_node_cfg_cm
 		node->cap_param.cap_user_crop = cap_param->cap_user_crop;
 		node->cap_param.cap_opt_frame_scene = cap_param->cap_opt_frame_scene;
 		node->cap_param.fid = cap_param->fid;
-		node->cap_param.rawalg_update_dcamraw_link = cap_param->rawalg_update_dcamraw_link;
-		node->cap_param.ori_raw_sel = cap_param->ori_raw_sel;
-		node->cap_param.switch_raw_sel = cap_param->switch_raw_sel;
 		node->cap_param.alg_type = cap_param->alg_type;
+		node->cap_param.update_online_raw_link = cap_param->update_online_raw_link;
+		node->cap_param.pre_raw_sel = cap_param->pre_raw_sel;
+		node->cap_param.cur_raw_sel = cap_param->cur_raw_sel;
 		pr_debug("node type %s id %d cap type %d, scene %d, cnt %d, time %lld opt_frame %d, fid %d\n", cam_node_name_get(node->node_graph->type),
 			node->node_graph->id, node->cap_param.cap_type, node->cap_param.cap_scene, atomic_read(&node->cap_param.cap_cnt),
 			node->cap_param.cap_timestamp, node->cap_param.cap_opt_frame_scene, node->cap_param.fid);
@@ -1435,8 +1445,7 @@ static int camnode_data_callback(enum cam_cb_type type, void *param, void *priv_
 				pframe->common.replace_node_id = node->node_graph->outport[cur_port_id].replace_node_id;
 			}
 			if (node->node_graph->outport[cur_port_id].copy_en &&
-				!(node->cap_param.cap_scene == CAPTURE_RAWALG ||
-				node->cap_param.cap_scene == CAPTURE_AINR)) {
+				(node->cap_param.cap_scene != CAPTURE_RAWALG)) {
 				pframe->common.copy_en = CAM_ENABLE;
 				pframe->common.copy_node_id = node->node_graph->outport[cur_port_id].copy_node_id;
 			}

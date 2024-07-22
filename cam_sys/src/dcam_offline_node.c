@@ -343,7 +343,7 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 		port_id == PORT_OFFLINE_RAW_OUT);
 
 	node->in_irq_proc = 1;
-	pr_debug("dcam offline irq proc\n");
+	pr_debug("dcam offline port %d irq proc\n", port_id);
 	if (slice_info->slice_num > 0 && is_frm_port) {
 		pr_debug("dcam%d offline slice%d done.\n", node->hw_ctx_id,
 			(slice_info->slice_num - slice_info->slice_count));
@@ -352,8 +352,9 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 
 		for (i = DCAM_PATH_FULL; i <= DCAM_PATH_RAW; i++)
 			path_done[i] = atomic_read(&node->hw_ctx->path_done[i]);
-		if ((node->offline_pre_en && path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN])
-			|| (!node->offline_pre_en)) {
+		if ((node->offline_pre_en && path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN]) ||
+			(node->offline_icap_dump_en && path_done[DCAM_PATH_RAW] == path_done[DCAM_PATH_FULL]) ||
+			(!node->offline_pre_en && !node->offline_icap_dump_en)) {
 			slice_info->slice_count--;
 			complete(&node->slice_done);
 			slice_info->slice_valid_num_static--;
@@ -582,6 +583,7 @@ static int dcamoffline_fetch_param_get(struct dcam_offline_node *node,
 	fetch->addr.addr_ch0 = (uint32_t)pframe->common.buf.iova[CAM_BUF_IOMMUDEV_DCAM];
 
 	node->hw_ctx->hw_fetch.idx = node->hw_ctx_id;
+	node->hw_ctx->hw_fetch.fetch_online_en = 0;
 	node->hw_ctx->hw_fetch.fetch_info = &node->fetch;
 
 	return ret;
@@ -1344,6 +1346,20 @@ int dcam_offline_fetch_param_reconfig(struct dcam_offline_node *node, void *para
 	node->fetch.fmt = *(uint32_t *)param;
 
 	pr_debug("dcam offline fetch fmt:%d.\n", node->fetch.fmt);
+
+	return ret;
+}
+
+int dcam_offline_icap_dump_param_en(struct dcam_offline_node *node, void *param)
+{
+	int ret = 0;
+
+	if (!node || !param) {
+		pr_err("fail to get valid param %px %px\n", node, param);
+		return -EFAULT;
+	}
+	node->offline_icap_dump_en = *(uint32_t *)param;
+	pr_debug("dcam offline icap dump_en:%d.\n", node->offline_icap_dump_en);
 
 	return ret;
 }

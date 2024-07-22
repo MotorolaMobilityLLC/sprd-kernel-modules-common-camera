@@ -34,6 +34,7 @@ struct dcam_fetch_node_desc {
 
 struct dcam_fetch_node {
 	atomic_t user_cnt;
+	uint32_t fetch_online_en;
 	struct dcam_online_node online_node;
 	struct dcam_hw_context *hw_ctx;
 	enum cam_en_status offline_pre_en;

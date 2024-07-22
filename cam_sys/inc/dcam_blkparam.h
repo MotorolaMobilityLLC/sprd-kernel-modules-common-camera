@@ -48,7 +48,6 @@ struct dcam_dev_rgb_param {
 
 struct dcam_dev_hist_param {
 	uint32_t update;
-	spinlock_t param_update_lock;
 	struct dcam_dev_hist_info bayerHist_info;
 };
 

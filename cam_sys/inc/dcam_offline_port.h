@@ -31,6 +31,7 @@ struct dcam_offline_port_desc {
 	enum cam_en_status is_pyr_rec;
 	enum cam_format pyr_out_fmt;
 	uint32_t src_sel;
+	uint32_t offline_need_dcam_raw;
 };
 
 struct dcam_offline_port {
@@ -48,6 +49,7 @@ struct dcam_offline_port {
 	uint32_t out_pitch;
 	uint32_t bin_ratio;
 	uint32_t scaler_sel;
+	uint32_t offline_need_dcam_raw;
 	enum cam_en_status compress_en;
 	struct img_size in_size;
 	struct img_trim in_trim;
