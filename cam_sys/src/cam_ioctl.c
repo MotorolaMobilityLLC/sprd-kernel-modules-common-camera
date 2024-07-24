@@ -432,6 +432,9 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 			ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(channel, CAM_PIPELINE_CFG_BLK_PARAM, &param);
 			/* only for L3 icap scene config, due to L3 hw limit so need take two walk dcam offline */
 			if (module->offline_icap_scene) {
+				if (param.sub_block == DCAM_BLOCK_AFL || param.sub_block == DCAM_BLOCK_AEM
+						|| param.sub_block == DCAM_BLOCK_AFM || param.sub_block == DCAM_BLOCK_PDAF)
+					break;
 				/* it is strongly dependent on the hardware block to match the software  macor definition */
 				if (blk_type.sub_block <= DCAM_BLOCK_LSC) {
 					if (module->capture_type == CAM_CAPTURE_STOP) {

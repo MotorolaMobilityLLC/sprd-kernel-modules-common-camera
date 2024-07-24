@@ -347,6 +347,7 @@ static int dcamhw_record_addr(void *handle, void *arg)
 			count = count / hw_ctx->slowmotion_count;
 		count = count % DCAM_ADDR_RECORD_FRAME_NUM;
 		hw_ctx->frame_addr[count][DCAM_RECORD_FRAME_CUR_COUNT] = DCAM_REG_RD(idx, DCAM_CAP_FRM_CLR) & 0xFF;
+		hw_ctx->frame_addr[0][DCAM_RECORD_FRAME_CNT_SUM] = count;
 	}
 	hw_ctx->frame_addr[count][DCAM_RECORD_PORT_FULL] = DCAM_REG_RD(idx, DCAM_FULL_BASE_WADDR);
 	hw_ctx->frame_addr[count][DCAM_RECORD_PORT_BIN] = DCAM_REG_RD(idx, DCAM_BIN_BASE_WADDR0);
@@ -374,7 +375,8 @@ static int dcamhw_record_addr(void *handle, void *arg)
 	hw_ctx->frame_addr[count][DCAM_RECORD_PORT_AFM] = DCAM_REG_RD(idx, ISP_AFM_BASE_WADDR);
 	hw_ctx->frame_addr[count][DCAM_RECORD_PORT_NR3] = DCAM_REG_RD(idx, ISP_NR3_WADDR);
 
-	pr_debug("DCAM%u copy addr done.\n", idx);
+	pr_debug("DCAM%u copy cnt %d addr done.\n", idx,
+		hw_ctx->frame_addr[count][DCAM_RECORD_FRAME_CUR_COUNT]);
 	return 0;
 }
 

@@ -590,9 +590,10 @@ void dcam_int_iommu_regs_dump(void *param)
 				DCAM_MMU_RD(dcam_hw_ctx->hw_ctx_id, DCAM_MMU_DEBUG_USER), DCAM_MMU_RD(dcam_hw_ctx->hw_ctx_id, DCAM_MMU_INT_STS),
 				DCAM_MMU_RD(dcam_hw_ctx->hw_ctx_id, DCAM_MMU_INT_RAW));
 		else
-			pr_err("fail to handle frame_cnt=%d, MMU_DEBUG_USER: %08x, MMU_INT_STS: %08x, "
+			pr_err("fail to handle fid=%d last_frame_cnt=%d, MMU_DEBUG_USER: %08x, MMU_INT_STS: %08x, "
 				"MMU_INT_RAW: %08x\n",
 				DCAM_REG_RD(dcam_hw_ctx->hw_ctx_id, DCAM_CAP_FRM_CLR) & 0xFF,
+				dcam_hw_ctx->frame_addr[0][DCAM_RECORD_FRAME_CNT_SUM],
 				DCAM_MMU_RD(dcam_hw_ctx->hw_ctx_id, DCAM_MMU_DEBUG_USER), DCAM_MMU_RD(dcam_hw_ctx->hw_ctx_id, DCAM_MMU_INT_STS),
 				DCAM_MMU_RD(dcam_hw_ctx->hw_ctx_id, DCAM_MMU_INT_RAW));
 
