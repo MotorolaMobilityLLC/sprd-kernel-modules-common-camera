@@ -89,6 +89,7 @@ static int dcamintcommon_error_handler_param(struct dcam_hw_context *dcam_hw_ctx
 	struct dcam_irq_proc_desc irq_desc = {0};
 	struct dcam_irq_proc irq_proc = {0};
 	struct dcam_irq_error_flag *error_bit = NULL;
+	uint32_t recovery_support_abt = 0;
 
 	const char *tb_ovr[2] = {"", ", overflow"};
 	const char *tb_lne[2] = {"", ", line error"};
@@ -112,8 +113,12 @@ static int dcamintcommon_error_handler_param(struct dcam_hw_context *dcam_hw_ctx
 		if (val != dcam_hw_ctx->iommu_status) {
 			dcam_hw_ctx->irq_ops.iommu_regs_dump(dcam_hw_ctx);
 			dcam_hw_ctx->iommu_status = val;
-			if (!dcam_hw_ctx->is_offline_proc && (status & error_bit->fatal_error)
-					&& dcam_hw_ctx->dcam_irq_cb_func) {
+
+			if (dcam_hw_ctx->hw && dcam_hw_ctx->hw->ip_dcam[dcam_hw_ctx->hw_ctx_id]
+					&& dcam_hw_ctx->hw->ip_dcam[dcam_hw_ctx->hw_ctx_id]->dcamhw_abt)
+				recovery_support_abt = dcam_hw_ctx->hw->ip_dcam[dcam_hw_ctx->hw_ctx_id]->dcamhw_abt->recovery_support;
+			if (!dcam_hw_ctx->is_offline_proc && !dcam_hw_ctx->is_virtualsensor_proc
+					&& (error_bit->mmu_int & recovery_support_abt) && dcam_hw_ctx->dcam_irq_cb_func) {
 				irq_proc.of = DCAM_INT_ERROR;
 				irq_proc.status = status;
 				dcam_hw_ctx->dcam_irq_cb_func(&irq_proc, dcam_hw_ctx->dcam_irq_cb_handle);
