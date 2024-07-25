@@ -128,6 +128,8 @@ static int camzoom_binning_swapsize_get(struct camera_module *module, struct img
 		shift = 1;
 	max_bin->w >>= shift;
 	max_bin->h >>= shift;
+	max_bin->w = ALIGN_UP(max_bin->w, DCAM_PATH_CROP_ALIGN);
+	max_bin->h = ALIGN_UP(max_bin->h, DCAM_PATH_CROP_ALIGN);
 
 	pr_debug("shift %d for binning, p=%d v=%d src=%d, %d\n",
 		shift, dst_p.w, dst_v.w, max_bin->w, g_camctrl.isp_linebuf_len);
@@ -939,7 +941,7 @@ static int camzoom_channel_size_normal_calc(struct camera_module *module)
 				swap_size = ch_prev->swap_size.w * ch_prev->swap_size.h;
 				trim_pv_size = trim_pv.size_x * trim_pv.size_y;
 				/*decide binning or not*/
-				if (shift && swap_size > trim_pv_size) {
+				if (shift && swap_size >= trim_pv_size) {
 					dcam_out.w = trim_pv.size_x;
 					dcam_out.h = trim_pv.size_y;
 				} else if (shift == 0) {

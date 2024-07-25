@@ -1884,15 +1884,20 @@ static int ispslice_3dnr_store_info_cfg(
 		slc_3dnr_store->bypass = nr3_store->st_bypass;
 		if (nr3_ctx->nr3_mv_version == ALG_NR3_MV_VER_0) {
 			/* YUV420_2FRAME */
-			ch0_offset = orig_s_row * pitch_y + orig_s_col;
-			ch1_offset = ((orig_s_row * pitch_u + 1) >> 1) + orig_s_col;
+			if (idx == 0) {
+				ch0_offset = orig_s_row * pitch_y + orig_s_col;
+				ch1_offset = ((orig_s_row * pitch_u + 1) >> 1) + orig_s_col;
+			} else {
+				ch0_offset = orig_s_row * pitch_y + orig_s_col - overlap_left;
+				ch1_offset = ((orig_s_row * pitch_u + 1) >> 1) + orig_s_col - overlap_left;
+			}
 
 			slc_3dnr_store->addr.addr_ch0 = nr3_store->st_luma_addr +
 				ch0_offset;
 			slc_3dnr_store->addr.addr_ch1 = nr3_store->st_chroma_addr +
 				ch1_offset;
 
-			slc_3dnr_store->size.w = orig_e_col - orig_s_col + 1;
+			slc_3dnr_store->size.w = orig_e_col - orig_s_col + 1 + overlap_left + overlap_right;
 			slc_3dnr_store->size.h = orig_e_row - orig_s_row + 1;
 		}
 		pr_debug("store w[%d], h[%d] bypass %d\n", slc_3dnr_store->size.w,
@@ -2051,10 +2056,7 @@ static int ispslice_3dnr_crop_info_cfg(
 		slc_3dnr_crop->dst.h = slc_3dnr_store->size.h;
 
 		if (nr3_ctx->nr3_mv_version == ALG_NR3_MV_VER_0) {
-			slc_3dnr_crop->bypass = !(overlap_left || overlap_up ||
-				overlap_right || overlap_down);
-			slc_3dnr_crop->start_x = overlap_left;
-			slc_3dnr_crop->start_y = overlap_up;
+			slc_3dnr_crop->bypass = 1;
 		}
 
 		pr_debug("src.w[%d], src.h[%d], des.w[%d], des.h[%d]",
