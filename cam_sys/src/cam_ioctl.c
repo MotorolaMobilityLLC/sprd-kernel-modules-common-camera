@@ -2135,7 +2135,7 @@ static int camioctl_capture_stop(struct camera_module *module,
 		unsigned long arg)
 {
 	int ret = 0, need_cfg_shutoff = 0;
-	uint32_t node_id = 0;
+	uint32_t node_id = 0, ori_cap_scene = 0;
 	struct cam_hw_info *hw = NULL;
 	struct channel_context *ch = NULL;
 	struct cam_capture_param cap_param = {0};
@@ -2162,6 +2162,7 @@ static int camioctl_capture_stop(struct camera_module *module,
 		ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_XTM_EN, &eb);
 	}
 
+	ori_cap_scene = module->cap_scene;
 	module->cap_scene = CAPTURE_COMMON;
 	module->is_flash_status = 0;
 
@@ -2192,7 +2193,7 @@ static int camioctl_capture_stop(struct camera_module *module,
 		}
 		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, node_id, &cap_param);
 
-		if (module->cam_uinfo.virtualsensor)
+		if (module->cam_uinfo.virtualsensor && ori_cap_scene == CAPTURE_RAWALG)
 			ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_REG_MIPICAP_RESET, &cap_param);
 
 		if (module->channel[CAM_CH_RAW].need_dcam_raw)
