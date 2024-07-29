@@ -2193,9 +2193,6 @@ static int camioctl_capture_stop(struct camera_module *module,
 		}
 		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, node_id, &cap_param);
 
-		if (module->cam_uinfo.virtualsensor && ori_cap_scene == CAPTURE_RAWALG)
-			ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_REG_MIPICAP_RESET, &cap_param);
-
 		if (module->channel[CAM_CH_RAW].need_dcam_raw)
 			ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
 				CAM_PIPELINE_CFG_ALTER_BUF_CLR, NULL);

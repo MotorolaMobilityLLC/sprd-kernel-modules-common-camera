@@ -387,6 +387,10 @@ static int dcamoffline_irq_proc(void *param, void *handle)
 				node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF,
 					frame, node->data_cb_handle);
 		}
+		if (node->hw_ctx->is_virtualsensor_proc) {
+			complete(&node->dev->fetch_done);
+		}
+
 		if (!node->is_3dnr) {
 			ret = dcam_hwctx_offline_reset(node->hw_ctx);
 			if (ret)
@@ -638,11 +642,17 @@ static int dcamoffline_hw_statis_work_set(struct dcam_offline_node *node)
 	return ret;
 }
 
-static int dcamoffline_hw_frame_param_set(struct dcam_hw_context *hw_ctx)
+static int dcamoffline_hw_frame_param_set(struct dcam_hw_context *hw_ctx, void *dev_handle)
 {
 	int ret = 0;
+	struct dcam_pipe_dev *dev = NULL;
 	struct cam_hw_info *hw = NULL;
 
+	if (!hw_ctx || !dev_handle) {
+		pr_err("fail to get valid ptr %p %p\n", hw_ctx, dev_handle);
+		return -EFAULT;
+	}
+	dev = (struct dcam_pipe_dev *)dev_handle;
 	hw = hw_ctx->hw;
 
 	dcam_hwctx_frame_param_set(hw_ctx);
@@ -653,6 +663,15 @@ static int dcamoffline_hw_frame_param_set(struct dcam_hw_context *hw_ctx)
 	dcam_hwctx_block_set(hw_ctx);
 
 	hw_ctx->fid++;
+
+	if (hw_ctx->is_virtualsensor_proc) {
+		ret = wait_for_completion_interruptible_timeout(&dev->fetch_done, DCAM_OFFLINE_TIMEOUT);
+		if (ret <= 0) {
+			pr_err("fail to wait as dcam%d offline fetch timeout. ret: %d\n",
+				hw_ctx->hw_ctx_id, ret);
+			return -EFAULT;
+		}
+	}
 	ret = dcam_hwctx_fetch_set(hw_ctx);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_RECORD_ADDR, hw_ctx);
 
@@ -903,6 +922,7 @@ static int dcamoffline_node_frame_start(void *param)
 	if (!pframe)
 		goto input_err;
 
+	node->hw_ctx->is_virtualsensor_proc = cam_node->need_fetch;
 	pm_pctx = &node->pm_ctx;
 	pm = &pm_pctx->blk_pm;
 	if ((node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE ||
@@ -977,7 +997,11 @@ static int dcamoffline_node_frame_start(void *param)
 	}
 
 	dcam_slice_hw_info_set(slice, pframe, lbuf_width, pm);
-	dcamoffline_hw_frame_param_set(node->hw_ctx);
+	ret = dcamoffline_hw_frame_param_set(node->hw_ctx, node->dev);
+	if (ret) {
+		pr_err("fail to config dcam offline hw param\n");
+		goto return_buf;
+	}
 	atomic_set(&node->status, STATE_RUNNING);
 
 	if (node->hw_ctx->dummy_slave) {
@@ -1026,6 +1050,7 @@ input_err:
 	}
 	complete(&node->slice_done);
 	complete(&node->frm_done);
+	complete(&node->dev->fetch_done);
 	dcamoffline_ctx_unbind(node);
 	up_read(node->switch_recovery_lock);
 	return ret;

@@ -831,8 +831,8 @@ static int camnode_cfg_node_param_dcam_fetch(void *handle, enum cam_node_cfg_cmd
 	case CAM_NODE_CFG_ALTER_BUF:
 	case CAM_NODE_CFG_ALTER_BUF_CLR:
 	case CAM_NODE_CFG_PORT_RAW_SEL:
-	case CAM_NODE_CFG_REG_MIPICAP_RESET:
 	case CAM_NODE_CFG_FETCH_ONLINE_EN:
+	case CAM_NODE_CFG_FID_GET:
 		ret = dcam_fetch_node_cfg_param(node->handle, cmd, in_param);
 		break;
 	case CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC:

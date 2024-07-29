@@ -22,7 +22,6 @@
 
 struct statis_port_buf_info s_statis_port_info_all[] = {
 	{PORT_PDAF_OUT,       STATIS_PDAF,    0,  0},
-	{PORT_VCH2_OUT,       STATIS_EBD,     0,  0},
 	{PORT_AEM_OUT,        STATIS_AEM,     0,  0},
 	{PORT_AFM_OUT,        STATIS_AFM,     0,  0},
 	{PORT_AFL_OUT,        STATIS_AFL,     0,  0},
