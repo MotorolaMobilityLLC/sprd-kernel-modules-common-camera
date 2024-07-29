@@ -505,6 +505,9 @@ static int camnode_cfg_node_param_dcam_online(void *handle, enum cam_node_cfg_cm
 	case CAM_NODE_CFG_ALTER_BUF_CLR:
 		ret = dcam_online_node_clr_alter_buf(node->handle, in_param);
 		break;
+	case CAM_NODE_CFG_FID_GET:
+		ret = dcam_online_node_fid_get(node->handle, in_param);
+		break;
 	case CAM_NODE_CFG_CAP_PARAM:
 		cap_param = (struct cam_capture_param *)in_param->param;
 		node->cap_param.cap_type = cap_param->cap_type;

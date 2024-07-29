@@ -398,6 +398,7 @@ enum cam_pm_scene {
 struct isp_io_param {
 	uint32_t scene_id;
 	uint32_t sub_block;
+	uint64_t uaddr_fid;
 	uint32_t property;
 	void  __user  *property_param;
 };
@@ -2620,6 +2621,13 @@ struct isp_raw_proc_info {
 };
 
 /********** which blocks need open in postproc process *************/
+struct isp_pipeline_debug_param {
+	uint32_t lscm_id;
+	uint32_t aem_id;
+	uint32_t awbc_id;
+	uint32_t ltm_id;
+};
+
 struct cam_blk_nr_param {
 	struct isp_dev_post_cnr_h_info post_cnr_h_info;
 	struct isp_dev_ynr_info_v3 ynr_info_v3;
@@ -2713,6 +2721,7 @@ struct isp_pipeline_param_l3 {
 	struct isp_dev_ynr_info ynr_param;
 	struct isp_dev_noise_filter_info nf_param;
 	struct isp_dev_ygamma_info ygamma_param;
+	struct isp_pipeline_debug_param dbg_param;
 };
 
 struct isp_pipeline_param_l5 {
@@ -2761,6 +2770,7 @@ struct isp_pipeline_param_l5 {
 	struct isp_dev_ynr_info_v2 ynr_param;
 	struct isp_dev_noise_filter_info nf_param;
 	struct isp_dev_ygamma_info ygamma_param;
+	struct isp_pipeline_debug_param dbg_param;
 };
 
 struct isp_pipeline_param_l5pro {
@@ -2811,6 +2821,7 @@ struct isp_pipeline_param_l5pro {
 	struct isp_dev_ynr_info_v2 ynr_param;
 	struct isp_dev_noise_filter_info nf_param;
 	struct isp_dev_ygamma_info ygamma_param;
+	struct isp_pipeline_debug_param dbg_param;
 };
 
 struct isp_pipeline_param_l6 {
@@ -2859,6 +2870,7 @@ struct isp_pipeline_param_l6 {
 	struct isp_dev_ynr_info_v2 ynr_param;
 	struct isp_dev_noise_filter_info nf_param;
 	struct isp_dev_ygamma_info ygamma_param;
+	struct isp_pipeline_debug_param dbg_param;
 };
 
 struct isp_pipeline_param_n6pro {
@@ -2909,6 +2921,7 @@ struct isp_pipeline_param_n6pro {
 	struct isp_pyramid_onl_info pyronl_param;
 	struct isp_pyramid_offl_info pyroffl_param;
 	struct isp_dev_dct_info dct_param;
+	struct isp_pipeline_debug_param dbg_param;
 };
 
 #endif

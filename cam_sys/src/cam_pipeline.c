@@ -363,6 +363,9 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	case CAM_PIPELINE_CFG_SHUTOFF_PORT_CNT_DEC:
 		node_cmd = CAM_NODE_CFG_SHUTOFF_PORT_CNT_DEC;
 		break;
+	case CAM_PIPELINE_CFG_FID_GET:
+		node_cmd = CAM_NODE_CFG_FID_GET;
+		break;
 	default:
 		pr_err("fail to support cfg cmd %d\n", cmd);
 		ret = -EFAULT;

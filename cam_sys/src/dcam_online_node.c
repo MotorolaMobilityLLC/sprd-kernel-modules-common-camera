@@ -2445,6 +2445,24 @@ int dcam_online_node_clr_alter_buf(void *handle, void *param)
 	return 0;
 }
 
+int dcam_online_node_fid_get(void *handle, void *param)
+{
+	uint32_t fid = 0;
+	struct dcam_online_node *node = NULL;
+
+	if (!handle || !param) {
+		pr_err("fail to get valid input ptr %px %px\n", handle, param);
+		return -EFAULT;
+	}
+
+	node = (struct dcam_online_node *)handle;
+
+	if (node->hw_ctx)
+		fid = node->hw_ctx->fid;
+
+	return fid;
+}
+
 int dcam_online_node_reset(struct dcam_online_node *node, void *param)
 {
 	int ret = 0;
