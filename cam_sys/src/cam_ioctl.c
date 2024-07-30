@@ -496,7 +496,7 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 	}
 
 	if (param.scene_id == PM_SCENE_PRE && blk_type.block_type == DCAM_BLOCK_TYPE &&
-		blk_type.sub_block == DCAM_BLOCK_AWBC) {
+		(blk_type.sub_block == DCAM_BLOCK_AWBC || blk_type.sub_block == DCAM_BLOCK_LSC)) {
 		pr_debug("fid:%d uaddr:%llx.\n", fid, param.uaddr_fid);
 		ret = copy_to_user((void __user *)param.uaddr_fid, &fid, sizeof(uint32_t));
 		if (unlikely(ret))
