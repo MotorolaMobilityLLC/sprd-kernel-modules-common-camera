@@ -172,6 +172,7 @@ struct dcam_pipe_dev {
 	struct dcam_hw_context hw_ctx[DCAM_HW_CONTEXT_MAX];
 	struct mutex ctx_mutex;
 	struct mutex path_mutex;
+	struct completion fetch_done;
 	spinlock_t ctx_lock;
 	struct dcam_pipe_ops *dcam_pipe_ops;
 	struct cam_hw_info *hw;

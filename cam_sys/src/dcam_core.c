@@ -470,6 +470,9 @@ void *dcam_core_pipe_dev_get(struct cam_hw_info *hw, void *s_dcam_dev)
 	atomic_set(&dev->enable, 0);
 	mutex_init(&dev->ctx_mutex);
 
+	init_completion(&dev->fetch_done);
+	complete(&dev->fetch_done);
+
 	dev->dcam_pipe_ops = &s_dcam_pipe_ops;
 	dev->hw = hw;
 	hw->s_dcam_dev_debug = dev;

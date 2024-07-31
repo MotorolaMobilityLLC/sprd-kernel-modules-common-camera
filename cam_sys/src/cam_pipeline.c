@@ -354,9 +354,6 @@ static int campipeline_cfg_param(void *handle, enum cam_pipeline_cfg_cmd cmd, vo
 	case CAM_PIPELINE_CFG_FLASH_SKIP_FID:
 		node_cmd = CAM_NODE_CFG_FLASH_SKIP_FID;
 		break;
-	case CAM_PIPELINE_CFG_REG_MIPICAP_RESET:
-		node_cmd = CAM_NODE_CFG_REG_MIPICAP_RESET;
-		break;
 	case CAM_PIPELINE_CFG_PORT_RAW_SEL:
 		node_cmd = CAM_NODE_CFG_PORT_RAW_SEL;
 		break;
