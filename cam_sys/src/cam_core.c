@@ -543,6 +543,7 @@ static struct cam_frame *camcore_dual_frame_deal(void *param, void *priv_data, i
 				pframe = module->dual_frame;
 				module->dual_frame = NULL;
 			}
+			atomic_set(&module->dual_select_frame_done, 0);
 			*frame_flag = CAM_FRAME_DEAL;
 		}
 	} else {
