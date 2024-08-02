@@ -158,7 +158,7 @@ struct nr3_done dcam_int_nr3_done_rd(void *param, uint32_t idx)
 
 void dcam_int_iommu_regs_dump(void *param)
 {
-	uint32_t i = 0, j = 0;
+	uint32_t i = 0, j = 0, addr = 0;
 	struct dcam_hw_context *dcam_hw_ctx = NULL;
 
 	if (!param) {
@@ -196,6 +196,12 @@ void dcam_int_iommu_regs_dump(void *param)
 		if (DCAM_MMU_RD(MMU_STS) & BIT_7)
 			pr_err("fail to handle, MMU_VPN_PAOR_RD: %08x, MMU_PPN_PAOR_RD: %08x\n",
 				DCAM_MMU_RD(MMU_VPN_PAOR_RD), DCAM_MMU_RD(MMU_PPN_PAOR_RD));
+		if (DCAM_MMU_RD(MMU_STS) == 0) {
+			for (addr = MMU_EN; addr <= MMU_PPN_RANGE2_SHAD; addr += 16)
+				pr_info("addr 0x%x: 0x%x 0x%x 0x%x 0x%x\n", addr,
+					DCAM_MMU_RD(addr), DCAM_MMU_RD(addr + 4),
+					DCAM_MMU_RD(addr + 8), DCAM_MMU_RD(addr + 12));
+		}
 
 		for (i = 0; i < DCAM_ADDR_RECORD_FRAME_NUM; i++) {
 			for (j = DCAM_RECORD_PORT_FULL; j < DCAM_RECORD_PORT_NR3; j += 5) {
@@ -209,10 +215,12 @@ void dcam_int_iommu_regs_dump(void *param)
 			}
 			pr_err("fail to handle used frame_cnt%d, %s: %08x\n", dcam_hw_ctx->frame_addr[i][DCAM_RECORD_FRAME_CUR_COUNT],
 				dcamint_addr_name_get(j), dcam_hw_ctx->frame_addr[i][j]);
-			if (dcam_hw_ctx->is_offline_proc)
+			if (dcam_hw_ctx->is_offline_proc) {
 				pr_err("fail to handle used frame_cnt%d, offline fetch %08x\n",
 					dcam_hw_ctx->frame_addr[i][DCAM_RECORD_FRAME_CUR_COUNT],
 					dcam_hw_ctx->frame_addr[i][DCAM_RECORD_PORT_IMG_FETCH]);
+				break;
+			}
 		}
 		dcam_hw_ctx->err_count -= 1;
 	}

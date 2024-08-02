@@ -624,12 +624,13 @@ int dcam_offline_lsc_raw_port_buf_alloc(void *handle, struct cam_buf_alloc_desc 
 		cal_fbc.fmt = out_fmt;
 		cal_fbc.height = height;
 		cal_fbc.width = width;
-		size = dcam_if_cal_compressed_size (&cal_fbc);
+		size = dcam_if_cal_compressed_size(&cal_fbc);
 	} else {
 		size = cal_sprd_size(width, height, out_fmt);
 	}
 
-	size = ALIGN(size, CAM_BUF_ALIGN_SIZE);
+	/*to avoid l3 icap fetch mmu err, increase store buf size*/
+	size = ALIGN(size * 2, CAM_BUF_ALIGN_SIZE);
 
 	total = param->dcamoffline_lsc_buf_alloc_num;
 	pr_info("ch %d alloc shared buffer size: %u (w %u h %u), fmt %s, num %d\n",
