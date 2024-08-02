@@ -191,6 +191,7 @@ int dcamonline_port_zoom_cfg(struct dcam_online_port *dcam_port, struct cam_zoom
 	case PORT_FULL_OUT:
 		dcam_port->in_size = zoom_base->src;
 		dcam_port->in_trim = zoom_base->crop;
+		dcam_port->ori_user_trim = zoom_base->ori_user_crop;
 		invalid |= ((dcam_port->in_size.w == 0) || (dcam_port->in_size.h == 0));
 		invalid |= ((dcam_port->in_trim.start_x + dcam_port->in_trim.size_x) > dcam_port->in_size.w);
 		invalid |= ((dcam_port->in_trim.start_y + dcam_port->in_trim.size_y) > dcam_port->in_size.h);
