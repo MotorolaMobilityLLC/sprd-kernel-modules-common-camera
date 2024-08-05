@@ -457,7 +457,7 @@ static int camcore_dual_same_frame_get(struct camera_module *module, struct cam_
 		}
 	}
 
-	if (!slave_module)
+	if (!slave_module  || !slave_module->cam_uinfo.is_dual)
 		return -EFAULT;
 
 	if (atomic_read(&slave_module->state) != CAM_RUNNING) {

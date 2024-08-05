@@ -204,7 +204,9 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 			return 0;
 	}
 
-	dcamfetch_cfg_mipi_reset(node->hw_ctx);
+	if ((path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN]) &&
+		hw_ctx->virtualsensor_dec_int_done == 0)
+		dcamfetch_cfg_mipi_reset(node->hw_ctx);
 
 	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &online_node->port_queue.head, list) {
 		if (dcam_port->port_id != irq_proc->dcam_port_id)
