@@ -18,13 +18,13 @@
 #endif
 #define pr_fmt(fmt) "ISP_LTM: %d %d %s : "fmt, current->pid, __LINE__, __func__
 
-#define ISP_LTM_TIMEOUT         msecs_to_jiffies(100)
-
+#define ISP_LTM_TIMEOUT           msecs_to_jiffies(100)
+#define ISP_LTM_CLIP_TURN_OFF_VAL 65535
 /*
  * row : 2, 4, 8
  * col : 2, 4, 8
  */
-#define MAX_TILE                64
+#define MAX_TILE                  64
 
 /*
  * LTM logical and algorithm
@@ -374,7 +374,7 @@ static int ispltm_histo_config_gen(struct isp_ltm_ctx_desc *ctx, struct isp_ltm_
 	ltm_hist_frame->common.height = param->frame_height;
 	ltm_hist_frame->common.fid = ctx->fid;
 
-	if (tuning->clip_limit == 0 && tuning->clip_limit_min == 0) {
+	if (tuning->clip_limit_min != ISP_LTM_CLIP_TURN_OFF_VAL) {
 		hists->clip_limit = param->clipLimit;
 		hists->clip_limit_min = param->clipLimit_min;
 	} else {
