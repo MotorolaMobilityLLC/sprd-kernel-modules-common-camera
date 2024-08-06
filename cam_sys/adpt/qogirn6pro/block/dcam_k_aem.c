@@ -63,7 +63,7 @@ int dcam_k_aem_block(struct dcam_isp_k_block *param)
 
 	if (param->is_high_fps)
 		param->aem.skip_num = hw_ctx->slowmotion_count - 1;
-	if (param->aem.skip_num != param->latest_skip_num) {
+	if (hw_ctx->fid == 0) {
 		val = (param->aem.skip_num & 0xFF) << 4;
 		DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL0, 0xFF0, val);
 		/* It is better to set aem_skip_num_clr when new skip_num is set. */
