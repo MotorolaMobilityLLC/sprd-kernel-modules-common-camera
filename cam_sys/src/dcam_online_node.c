@@ -1833,6 +1833,15 @@ static int dcamonline_dummy_proc(struct dcam_online_node *node, void *param, str
 	return 0;
 }
 
+void dcam_online_mipi_fetch_reset(struct dcam_hw_context *hw_ctx)
+{
+	hw_ctx->hw->dcam_ioctl(hw_ctx->hw, hw_ctx->hw_ctx_id,
+		DCAM_HW_CFG_MIPI_CAP_FETCH_RESET, &hw_ctx->hw_ctx_id);
+	dcam_hwctx_slice_force_copy(hw_ctx, 1);
+
+	pr_debug("mipi fetch reset done\n");
+}
+
 int dcam_online_set_raw_sel(void *handle, void *param)
 {
 	uint32_t raw_sel = 0;

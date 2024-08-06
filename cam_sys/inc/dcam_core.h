@@ -164,6 +164,7 @@ struct dcam_hw_context {
 	uint32_t gtm_hist_stat_bypass;
 	uint32_t relative_offset[DCAM_PATH_MAX];
 	atomic_t path_done[DCAM_PATH_MAX];
+	uint32_t sw_all_done;
 };
 
 struct dcam_pipe_dev {
