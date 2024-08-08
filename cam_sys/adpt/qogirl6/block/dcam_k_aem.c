@@ -68,12 +68,13 @@ int dcam_k_aem_block(struct dcam_isp_k_block *param)
 	}
 	pr_debug("dcam%d skip_num %d", idx, param->aem.skip_num);
 
-	val = (param->aem.skip_num & 0xF) << 4;
-	DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL0, 0xF0, val);
-	/* It is better to set aem_skip_num_clr when new skip_num is set. */
-	DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL1, BIT_1, 1 << 1);
-	dcam_online_port_skip_num_set(param->dev, idx, DCAM_PATH_AEM, param->aem.skip_num);
-
+	if (hw_ctx->fid == 0) {
+		val = (param->aem.skip_num & 0xF) << 4;
+		DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL0, 0xF0, val);
+		/* It is better to set aem_skip_num_clr when new skip_num is set. */
+		DCAM_REG_MWR(idx, DCAM_AEM_FRM_CTRL1, BIT_1, 1 << 1);
+		dcam_online_port_skip_num_set(param->dev, idx, DCAM_PATH_AEM, param->aem.skip_num);
+	}
 	val = ((p_thr->aem_r_thr.low_thr & 0x3FF) << 16) | (p_thr->aem_r_thr.high_thr & 0x3FF);
 	DCAM_REG_WR(idx, DCAM_AEM_RED_THR, val);
 	val = ((p_thr->aem_b_thr.low_thr & 0x3FF) << 16) | (p_thr->aem_b_thr.high_thr & 0x3FF);
