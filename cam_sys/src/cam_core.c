@@ -40,7 +40,7 @@ struct cam_global_ctrl g_camctrl = {
 /* TBD: need move to cam_ability.c later */
 uint32_t camcore_dcampath_id_convert(uint32_t path_k_id)
 {
-	uint32_t path_u_id = DCAM_PATH_ID_MAX;
+	uint32_t path_u_id = DCAM_PATH_ID_MAX - 1;
 
 	switch(path_k_id) {
 	case DCAM_PATH_RAW:
@@ -1991,8 +1991,10 @@ static int camcore_pipeline_init(struct camera_module *module,
 			isp_node_description->mode_ltm = MODE_LTM_CAP;
 		isp_node_description->port_desc.output_size = channel->ch_uinfo.dst_size;
 	}
-	if (module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1 &&
-		module->cam_uinfo.virtualsensor) {
+	if (pipeline_desc->pipeline_graph->need_dcam_online &&
+		pipeline_desc->pipeline_graph->need_isp_offline &&
+			module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1 &&
+				module->cam_uinfo.virtualsensor) {
 		uint32_t rawpath_id = 0, statis_pipe_type = CAM_PIPELINE_PREVIEW;
 
 		rawpath_id =
