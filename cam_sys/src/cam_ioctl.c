@@ -1098,6 +1098,10 @@ static int camioctl_crop_set(struct camera_module *module,
 			goto exit;
 		}
 		zoom_param = cam_queue_empty_frame_get(CAM_FRAME_NODE_ZOOM);
+		if (!zoom_param) {
+			pr_err("fail to get empty frame\n");
+			goto exit;
+		}
 		zoom_param->user_zoom.zoom_crop = crop;
 		zoom_param->user_zoom.total_zoom_crop = total_crop;
 		if (ch->ch_id == CAM_CH_CAP && module->offline_icap_scene
