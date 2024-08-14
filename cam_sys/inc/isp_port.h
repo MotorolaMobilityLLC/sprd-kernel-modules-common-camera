@@ -71,6 +71,7 @@ struct isp_port_cfg {
 	int valid_out_frame;
 	int hw_ctx_id;
 	uint32_t target_fid;
+	enum cam_en_status sync_slw_vid_en;
 	struct check_blk_param *blkparam_info;
 	struct cam_frame *src_frame;
 	struct cam_frame *superzoom_frame;

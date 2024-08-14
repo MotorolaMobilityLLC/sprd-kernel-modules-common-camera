@@ -711,7 +711,8 @@ static int ispnode_rec_frame_process(struct isp_node *inode, struct isp_hw_conte
 	return ret;
 }
 
-static int ispnode_fmcu_slw_queue_set(struct isp_fmcu_ctx_desc *fmcu, struct isp_node *inode, struct isp_hw_context *pctx_hw, uint32_t vid_valid)
+static int ispnode_fmcu_slw_queue_set(struct isp_fmcu_ctx_desc *fmcu, struct isp_node *inode,
+	struct isp_hw_context *pctx_hw, uint32_t vid_valid, uint32_t target_fid, uint32_t sync_slw_vid_en)
 {
 	int ret = 0;
 	struct isp_port *port = NULL;
@@ -727,6 +728,8 @@ static int ispnode_fmcu_slw_queue_set(struct isp_fmcu_ctx_desc *fmcu, struct isp
 	port_cfg.dev = inode->dev;
 	port_cfg.vid_valid = vid_valid;
 	port_cfg.uinfo = &inode->uinfo;
+	port_cfg.target_fid = target_fid;
+	port_cfg.sync_slw_vid_en = sync_slw_vid_en;
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (atomic_read(&port->user_cnt) > 0 && atomic_read(&port->is_work) > 0) {
 			ret |= port->port_cfg_cb_func(&port_cfg, ISP_PORT_SLOWMOTION, port);
@@ -868,6 +871,7 @@ static int ispnode_start_proc(void *node)
 	struct isp_port *port = NULL;
 	struct cam_frame *frame = NULL;
 	struct camera_buf_get_desc buf_desc = {0};
+	uint32_t target_fid = CAMERA_RESERVE_FRAME_NUM;
 
 	inode = VOID_PTR_TO(node, struct isp_node);
 	if (atomic_read(&inode->user_cnt) < 1) {
@@ -1006,7 +1010,9 @@ static int ispnode_start_proc(void *node)
 			vid_valid_count, inode->uinfo.frame_num.stage_a_frame_num, inode->uinfo.frame_num.stage_b_frame_num,
 			inode->uinfo.frame_num.stage_c_frame_num, inode->uinfo.slowmotion_count);
 		for (i = 0; i < inode->uinfo.slowmotion_count - 1; i++) {
-			ret = ispnode_fmcu_slw_queue_set(pctx_hw->fmcu_handle, inode, pctx_hw, i < vid_valid_count);
+			target_fid = port_cfg.target_fid + i + 1;
+			ret = ispnode_fmcu_slw_queue_set(pctx_hw->fmcu_handle, inode, pctx_hw, i < vid_valid_count,
+				target_fid, port_cfg.sync_slw_vid_en);
 			if (ret)
 				pr_err("fail to set fmcu slw queue\n");
 		}

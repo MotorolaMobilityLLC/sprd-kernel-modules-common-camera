@@ -21,6 +21,8 @@
 #endif
 #define pr_fmt(fmt) "ISP_PORT: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
+#define TIMEOUT_WAIT_FOR_VALID_BUFFER 50
+
 static int ispport_slice_fetch_prepare(struct isp_port *port, void *param)
 {
 	uint32_t ret = 0, width = 0, height = 0;
@@ -421,12 +423,17 @@ normal_out_put:
 			out_frame = cam_buf_manager_buf_dequeue(&port->store_unprocess_pool, NULL, port->buf_manager_handle);
 	}
 
-	if (out_frame)
+	if (out_frame) {
 		port_cfg->valid_out_frame = 1;
+		if (port->port_id == PORT_VID_OUT)
+			port_cfg->sync_slw_vid_en = CAM_ENABLE;
+	}
 	else {
 		out_frame = ispport_reserved_buf_get(port->resbuf_get_cb, port->resbuf_cb_data, port);
 		if (out_frame && port_cfg->ltm_enable)
 			port_cfg->valid_out_frame = 1;
+		if (port->port_id == PORT_VID_OUT)
+			port_cfg->sync_slw_vid_en = CAM_DISABLE;
 	}
 
 	if (out_frame != NULL) {
@@ -436,8 +443,8 @@ normal_out_put:
 				pr_debug("out_frame->common.buf.size = %zu, path->reserve_buf_size = %zu\n",
 					out_frame->common.buf.size, port->reserve_buf_size);
 			} else
-				pr_debug("out_frame->common.buf.size = %zu\n",
-				out_frame->common.buf.size);
+				pr_debug("port%d, target_fid %d, out_frame->common.buf.size = %zu\n",
+				port->port_id, port_cfg->target_fid, out_frame->common.buf.size);
 		}
 	}
 exit:
@@ -1483,12 +1490,35 @@ static int ispport_start_error(struct isp_port *port, void *param)
 
 static int ispport_video_slowmotion(struct isp_port *port, struct isp_port_cfg *port_cfg)
 {
+	uint32_t ret = 0, hw_path_id = 0, cnt = 0;
 	struct cam_frame *out_frame = NULL;
-	uint32_t ret = 0, hw_path_id = 0;
+	struct camera_buf_get_desc buf_desc = {0};
 
 	if (port_cfg->vid_valid) {
-		out_frame = cam_buf_manager_buf_dequeue(&port->store_unprocess_pool, NULL, port->buf_manager_handle);
-		pr_debug("vid use valid %p\n", out_frame);
+		pr_debug("target_fid %d uframe_sync %d sync_slw_vid_en %d\n",
+			port_cfg->target_fid, port->uframe_sync, port_cfg->sync_slw_vid_en);
+		if (port->uframe_sync) {
+			if (port_cfg->target_fid != CAMERA_RESERVE_FRAME_NUM && port_cfg->sync_slw_vid_en) {
+				buf_desc.q_ops_cmd = CAM_QUEUE_IF;
+				buf_desc.filter = ispport_fid_check;
+				buf_desc.target_fid = port_cfg->target_fid;
+				do {
+					out_frame = cam_buf_manager_buf_dequeue(&port->store_unprocess_pool, &buf_desc, port->buf_manager_handle);
+					if (!out_frame) {
+						pr_warn_ratelimited("warning: wait for frame %d\n", cnt++);
+						usleep_range(100, 150);
+					}
+				} while ((!out_frame) && (cnt < TIMEOUT_WAIT_FOR_VALID_BUFFER));
+				if (cnt == TIMEOUT_WAIT_FOR_VALID_BUFFER)
+					pr_err("fail to wait valid slw vid buffer.\n");
+				if (out_frame)
+					pr_debug("sync success, user_fid=%d, mfd=0x%x\n",
+						out_frame->common.user_fid, out_frame->common.buf.mfd);
+			}
+		} else {
+			out_frame = cam_buf_manager_buf_dequeue(&port->store_unprocess_pool, NULL, port->buf_manager_handle);
+			pr_debug("vid use valid %p\n", out_frame);
+		}
 	}
 
 	if (!out_frame) {
