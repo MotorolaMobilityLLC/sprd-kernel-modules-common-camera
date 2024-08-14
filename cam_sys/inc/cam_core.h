@@ -182,6 +182,12 @@ struct nonzsl_pre_info {
 	struct camera_queue zoom_param_q;
 };
 
+struct xtm_zoom_info {
+	struct img_size dcam_out;
+	struct img_trim trim_c;
+	uint32_t isp_scaler_crop_need;
+};
+
 struct channel_context {
 	enum cam_ch_id ch_id;
 	enum cam_en_status enable;
@@ -217,6 +223,7 @@ struct channel_context {
 	struct img_trim total_trim_dcam;
 	struct img_trim trim_isp;
 	struct img_size dst_dcam;
+	struct xtm_zoom_info xtm_zoom;
 	enum cam_format dcam_out_fmt; /*for online path*/
 
 	enum cam_en_status alloc_start;
