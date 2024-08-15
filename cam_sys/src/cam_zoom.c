@@ -54,9 +54,12 @@ static inline void camzoom_largest_crop_get(
 	}
 }
 
-static inline int camzoom_deci_enable_get(uint32_t intrim_w, uint32_t intrim_h, uint32_t dst_w, uint32_t dst_h)
+static inline int camzoom_deci_enable_get(uint32_t intrim_w, uint32_t intrim_h,
+	uint32_t dst_w, uint32_t dst_h)
 {
-	return intrim_w > DCAM_SCALER_DECI_MAX_WIDTH && ((intrim_w > dst_w * DCAM_SCALE_DOWN_MAX) || (intrim_h > dst_h * DCAM_SCALE_DOWN_MAX));
+	return (intrim_w > DCAM_SCALER_DECI_MAX_WIDTH) &&
+		((intrim_w > dst_w * DCAM_SCALE_DOWN_MAX) ||
+		(intrim_h > dst_h * DCAM_SCALE_DOWN_MAX));
 }
 
 static int camzoom_binning_swapsize_get(struct camera_module *module, struct img_size *max_bin)
@@ -1343,7 +1346,9 @@ int cam_zoom_channel_size_config(
 	raw_zoom_base.crop.start_y = 0;
 	raw_zoom_base.crop.size_x = ch_uinfo->src_size.w;
 	raw_zoom_base.crop.size_y = ch_uinfo->src_size.h;
-	if (channel->ch_id == CAM_CH_RAW || module->cam_uinfo.alg_type || module->cam_uinfo.is_4in1
+	if (channel->ch_id == CAM_CH_RAW
+		|| (module->cam_uinfo.alg_type != ALG_TYPE_DEFAULT)
+		|| module->cam_uinfo.is_4in1
 		|| (channel->ch_id == CAM_CH_CAP && module->cam_uinfo.dcam_slice_mode && !module->cam_uinfo.is_4in1)
 		|| (module->offline_icap_scene && channel->ch_id == CAM_CH_CAP)
 		|| (channel->ch_id == CAM_CH_DCAM_VCH && channel->dcam_port_id == PORT_FULL_OUT)) {

@@ -20,15 +20,6 @@
 #endif
 #define pr_fmt(fmt) "DCAM_FETCH_NODE: %d %d %s : " fmt, current->pid, __LINE__, __func__
 
-static void dcamfetch_cfg_mipi_reset(struct dcam_hw_context *hw_ctx)
-{
-	hw_ctx->hw->dcam_ioctl(hw_ctx->hw, hw_ctx->hw_ctx_id,
-		DCAM_HW_CFG_MIPI_CAP_FETCH_RESET, &hw_ctx->hw_ctx_id);
-	dcam_hwctx_slice_force_copy(hw_ctx, 1);
-
-	pr_debug("mipi fetch reset done\n");
-}
-
 static int dcamfetch_cfg_fetch_online_en(struct dcam_fetch_node *node, void *param)
 {
 	if (!node || !param) {
@@ -204,9 +195,11 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 			return 0;
 	}
 
-	if ((path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN]) &&
-		hw_ctx->virtualsensor_dec_int_done == 0)
-		dcamfetch_cfg_mipi_reset(node->hw_ctx);
+	online_node->hw_ctx->sw_all_done &= ~(1 << (irq_proc->dcam_port_id));
+	if (!online_node->hw_ctx->sw_all_done && hw_ctx->virtualsensor_dec_int_done == 0) {
+		dcam_online_mipi_fetch_reset(node->hw_ctx);
+		complete(&online_node->dev->fetch_done);
+	}
 
 	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &online_node->port_queue.head, list) {
 		if (dcam_port->port_id != irq_proc->dcam_port_id)
@@ -248,7 +241,6 @@ return_fetch_buf:
 					online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, frame, online_node->data_cb_handle);
 			}
 			complete(&node->frm_done);
-			complete(&online_node->dev->fetch_done);
 			break;
 		case PORT_BIN_OUT:
 			cnt = atomic_read(&dcam_port->set_frm_cnt);
@@ -311,7 +303,6 @@ bin_return_fetch_buf:
 						online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, frame, online_node->data_cb_handle);
 				}
 				complete(&node->frm_done);
-				complete(&online_node->dev->fetch_done);
 			}
 			break;
 		default:
@@ -369,8 +360,16 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 			path_id = dcamonline_portid_convert_to_pathid(irq_proc->dcam_port_id);
 			atomic_inc(&hw_ctx->path_done[path_id]);
 			dcamfetch_done_proc(param, handle, hw_ctx);
-		} else
+		} else {
+			if (irq_proc->dcam_port_id == PORT_RAW_OUT && !irq_proc->is_nr3_done) {
+				online_node->hw_ctx->sw_all_done &= ~(1 << PORT_RAW_OUT);
+				if (!online_node->hw_ctx->sw_all_done && hw_ctx->virtualsensor_dec_int_done == 0) {
+					dcam_online_mipi_fetch_reset(online_node->hw_ctx);
+					complete(&online_node->dev->fetch_done);
+				}
+			}
 			dcam_online_node_irq_proc(param, online_node);
+		}
 		break;
 	default:
 		break;
@@ -753,6 +752,11 @@ static int dcamfetch_node_frame_start(void *param)
 		hw_start->in_trim = dcam_port->in_trim;
 		hw_start->endian = dcam_port->endian;
 		hw_start->out_fmt = dcam_port->dcamout_fmt;
+
+		if (dcam_port->port_id == PORT_BIN_OUT ||
+			dcam_port->port_id == PORT_FULL_OUT ||
+			dcam_port->port_id == PORT_RAW_OUT)
+			online_node->hw_ctx->sw_all_done |= 1 << (dcam_port->port_id);
 	}
 
 	dcam_slice_hw_info_set(slice, pframe, lbuf_width, &online_node->blk_pm);
