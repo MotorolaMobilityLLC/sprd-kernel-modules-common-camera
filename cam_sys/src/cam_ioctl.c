@@ -1714,14 +1714,15 @@ static int camioctl_stream_on(struct camera_module *module, unsigned long arg)
 		}
 	}
 	module->dcam_ctx_bind_state = 1;
-	atomic_set(&module->timeout_flag, 1);
 	module->timeout_num = 0;
-
-	if (module->cam_uinfo.is_longexp)
-		timer = CAMERA_LONGEXP_TIMEOUT;
-	else
-		timer = CAMERA_TIMEOUT;
-	ret = camcore_timer_start(&module->cam_timer, timer);
+	if (!module->cam_uinfo.virtualsensor) {
+		atomic_set(&module->timeout_flag, 1);
+		if (module->cam_uinfo.is_longexp)
+			timer = CAMERA_LONGEXP_TIMEOUT;
+		else
+			timer = CAMERA_TIMEOUT;
+		ret = camcore_timer_start(&module->cam_timer, timer);
+	}
 	atomic_set(&module->state, CAM_RUNNING);
 	atomic_inc(&module->grp->runner_nr);
 

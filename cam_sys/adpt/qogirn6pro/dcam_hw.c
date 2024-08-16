@@ -2967,7 +2967,7 @@ static int dcamhw_reset_mipicap_fetch(void *handle, void *arg)
 	idx = *(uint32_t *)arg;
 	DCAM_REG_MWR(idx, DCAM_MIPI_CAP_CFG, BIT_12, 0 << 12);
 	pr_debug("DCAM%d: reset mipi cap fetch.\n", idx);
-	return 0;
+	return 1;
 }
 
 static int dcamhw_raw_path_src_sel(void *handle, void *arg)
