@@ -914,7 +914,15 @@ int dcam_fetch_node_stop_proc(struct dcam_fetch_node *node, void *param)
 		pr_err("fail to get valid param %p %p\n", node, param);
 		return -EFAULT;
 	}
+	if (!node->hw_ctx->dcam_irq_cb_func)
+		return ret;
 
+	camthread_stop(&node->thread);
+	ret = wait_for_completion_interruptible_timeout(&node->frm_done, DCAM_OFFLINE_TIMEOUT);
+	if (ret == 0)
+		pr_err("fail to wait node %d, timeout.\n", node->online_node.node_id);
+	else
+		pr_info("wait time %d ms\n", ret);
 	node->hw_ctx->is_virtualsensor_proc = 0;
 	node->hw_ctx->dcam_irq_cb_func = NULL;
 	node->hw_ctx->dcam_irq_cb_handle = NULL;
@@ -1038,7 +1046,6 @@ void dcam_fetch_node_put(struct dcam_fetch_node *node)
 	}
 
 	CAM_QUEUE_CLEAN(&node->online_node.port_queue, struct dcam_online_port, list);
-	camthread_stop(&node->thread);
 	CAM_QUEUE_CLEAN(&node->in_queue, struct cam_frame, list);
 	CAM_QUEUE_CLEAN(&node->proc_queue, struct cam_frame, list);
 	if (atomic_dec_return(&node->user_cnt) == 0) {
