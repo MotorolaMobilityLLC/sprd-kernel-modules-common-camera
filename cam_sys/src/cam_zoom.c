@@ -919,7 +919,8 @@ static int camzoom_channel_size_normal_calc(struct camera_module *module)
 		else
 			xtm_need_size = trim_pv.size_x * trim_pv.size_y;
 		if ((dcam_out.w < LTM_MIN_TILE_WIDTH * 8)
-			&& (atomic_read(&module->state) == CAM_RUNNING) && ltm_hist_en
+			&& ((atomic_read(&module->state) == CAM_RUNNING)
+			|| (atomic_read(&module->state) == CAM_STREAM_ON)) && ltm_hist_en
 			&& (ch_prev->swap_size.w * ch_prev->swap_size.h >= xtm_need_size)) {
 			isp_scaler_crop_need = 1;
 			if (module->zoom_solution == ZOOM_SCALER) {

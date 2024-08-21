@@ -605,6 +605,11 @@ int cam_pipeline_buffer_alloc(struct cam_pipeline *pipe, struct cam_buf_alloc_de
 	for (i = CAM_PIPELINE_NODE_NUM - 1; i >= 0; i--) {
 		if (!pipe->node_list[i])
 			continue;
+		if (param->alloc_stop_signal && (*param->alloc_stop_signal)
+				&& param->stream_on_buf_com) {
+			complete(param->stream_on_buf_com);
+			break;
+		}
 		ret = cam_node_buffer_alloc(pipe->node_list[i], param);
 		if (ret)
 			pr_err("fail to alloc buf for node %s\n", cam_node_name_get(i));
