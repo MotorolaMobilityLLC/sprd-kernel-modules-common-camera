@@ -80,6 +80,7 @@ struct isp_node_uinfo {
 	uint32_t pyr_layer_num;
 	enum cam_en_status nr3_fbc_fbd;
 	enum isp_fetch_path_select fetch_path_sel;
+	enum cam_en_status is_node_close;
 };
 
 struct isp_node_desc {
