@@ -1187,6 +1187,10 @@ int dcam_offline_node_blkpm_fid_set(struct dcam_offline_node *node, void *param)
 		param_frame = CAM_QUEUE_DEQUEUE(&node->blk_param_queue, struct cam_frame, list);
 		if (param_frame) {
 			if (param_frame->common.fid == 0xffff) {
+				if (param_frame->common.blkparam_info.param_block) {
+					pr_info("init dcam blk buf.\n");
+					cam_block_dcam_init(param_frame->common.blkparam_info.param_block);
+				}
 				param_frame->common.fid = fid;
 				node->pm = param_frame->common.blkparam_info.param_block;
 				CAM_QUEUE_ENQUEUE(&node->blk_param_queue, &param_frame->list);
