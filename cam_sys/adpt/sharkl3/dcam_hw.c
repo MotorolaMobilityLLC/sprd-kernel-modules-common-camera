@@ -603,7 +603,7 @@ static int dcamhw_fetch_set(void *handle, void *arg)
 	DCAM_AXIM_MWR(IMG_FETCH_CTRL, 0xFF << 4, 0x1 << 4);
 	/* HW LIMIT, bypass lsc normal for 9 - FF, abnormal 1 - 8 */
 	if (fetch->simu_mode)
-		DCAM_AXIM_MWR(IMG_FETCH_CTRL, 0xFF << 4, 0x49 << 4);
+		DCAM_AXIM_MWR(IMG_FETCH_CTRL, 0xFF << 4, 0x24 << 4);
 	fetch_pitch /= 4;
 	DCAM_REG_MWR(fetch->idx, DCAM_MIPI_CAP_CFG, 0x7, 0x3);
 	DCAM_REG_MWR(fetch->idx, DCAM_MIPI_CAP_CFG,
