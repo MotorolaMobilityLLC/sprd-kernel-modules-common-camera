@@ -1188,7 +1188,7 @@ int dcam_offline_node_blkpm_fid_set(struct dcam_offline_node *node, void *param)
 		if (param_frame) {
 			if (param_frame->common.fid == 0xffff) {
 				if (param_frame->common.blkparam_info.param_block) {
-					pr_info("init dcam blk buf.\n");
+					//pr_info("init dcam blk buf.\n");
 					cam_block_dcam_init(param_frame->common.blkparam_info.param_block);
 				}
 				param_frame->common.fid = fid;
