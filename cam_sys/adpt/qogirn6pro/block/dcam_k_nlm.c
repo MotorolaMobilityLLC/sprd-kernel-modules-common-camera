@@ -64,7 +64,6 @@ static int load_vst_ivst_buf(struct dcam_isp_k_block *p)
 
 		val = DCAM_REG_RD(idx, DCAM_BUF_CTRL);
 		DCAM_REG_MWR(idx, DCAM_BUF_CTRL, BIT_17, ~(val & 0x20000));
-
 	}
 	if (nlm_info->ivst_bypass == 0 && nlm_info->ivst_table_addr) {
 		buf_len = ISP_VST_IVST_NUM2 * 4;
@@ -86,7 +85,6 @@ static int load_vst_ivst_buf(struct dcam_isp_k_block *p)
 
 		val = DCAM_REG_RD(idx, DCAM_BUF_CTRL);
 		DCAM_REG_MWR(idx, DCAM_BUF_CTRL, BIT_18, ~(val & 0x40000));
-
 	}
 
 	return ret;

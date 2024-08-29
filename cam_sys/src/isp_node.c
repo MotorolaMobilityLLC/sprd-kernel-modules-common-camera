@@ -1015,6 +1015,11 @@ static int ispnode_start_proc(void *node)
 				target_fid, port_cfg.sync_slw_vid_en);
 			if (ret)
 				pr_err("fail to set fmcu slw queue\n");
+			if (inode->uinfo.is_node_close) {
+				pr_info("node%d close, exit isp slowmotion proc.\n", inode->cfg_id);
+				complete(&inode->frm_done);
+				goto exit;
+			}
 		}
 	}
 
