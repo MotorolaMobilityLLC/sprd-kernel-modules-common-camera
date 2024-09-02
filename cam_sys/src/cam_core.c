@@ -2238,6 +2238,12 @@ static int camcore_virtual_sensor_proc(struct camera_module *module,
 	struct channel_context *ch = NULL;
 	struct cam_frame *src_frame = NULL;
 
+	if (atomic_read(&module->state) != CAM_RUNNING) {
+		pr_err("fail to get cam%d error state: %d\n", module->idx,
+			atomic_read(&module->state));
+		return -EFAULT;
+	}
+
 	ch = &module->channel[CAM_CH_CAP];
 	if (ch->enable == 0) {
 		pr_debug("cap channel is not enable \n");
