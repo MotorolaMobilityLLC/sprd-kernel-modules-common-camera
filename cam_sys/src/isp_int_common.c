@@ -35,7 +35,7 @@ uint32_t irq_done_sw[ISP_CONTEXT_SW_NUM][32];
 char *isp_dev_name[] = {"isp0", "isp1"};
 
 static int ispint_common_error_done(
-	enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t is_reset)
+	enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t is_reset, uint32_t irq_line)
 {
 	struct isp_pipe_dev *dev = NULL;
 	struct isp_hw_context *pctx_hw = NULL;
@@ -49,7 +49,7 @@ static int ispint_common_error_done(
 		pctx_hw->postproc_func(dev, hw_idx, POSTPROC_FRAME_ERROR_DONE, &is_reset);
 
 	if (dev->sec_mode == SEC_UNABLE)
-		ret = ispint_err_pre_proc(hw_idx, dev);
+		ret = ispint_err_pre_proc(hw_idx, dev, irq_line);
 	return ret;
 }
 
@@ -73,7 +73,7 @@ static int ispintcommon_isr_root_unlikely(int c_id, struct isp_int_ctxs_com ctxs
 		}
 		is_reset = (ctxs_com.irq_line & ISP_INT_FALAT_ERR_MASK) ? CAM_ENABLE : CAM_DISABLE;
 		/*handle the error here*/
-		if (ispint_common_error_done(c_id, isp_handle, is_reset)) {
+		if (ispint_common_error_done(c_id, isp_handle, is_reset, ctxs_com.irq_line)) {
 			pr_err("fail to handle the error here c_id %d irq_line 0x%x\n", c_id, ctxs_com.irq_line);
 			return IRQ_HANDLED;
 		}

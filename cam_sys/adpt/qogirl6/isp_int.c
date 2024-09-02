@@ -51,7 +51,7 @@ static void ispint_rgb_gtm_hists_done(enum isp_context_hw_id hw_idx, void *isp_h
 	return;
 }
 
-int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
+int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t irq_line)
 {
 	unsigned long addr = 0;
 	struct isp_pipe_dev *dev = NULL;

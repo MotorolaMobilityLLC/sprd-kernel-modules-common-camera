@@ -38,7 +38,7 @@ static const uint32_t isp_irq_process[] = {
 	ISP_INT_FMCU_STORE_DONE,
 };
 
-int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
+int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t irq_line)
 {
 	unsigned long addr = 0;
 	struct isp_pipe_dev *dev = NULL;

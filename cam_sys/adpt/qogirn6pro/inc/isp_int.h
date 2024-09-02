@@ -106,7 +106,7 @@ struct isp_int_ctxs_com {
 };
 
 void ispint_iommu_regs_dump(void);
-int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle);
+int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t irq_line);
 struct isp_int_ctxs_com isp_int_reg_handle(int c_id);
 uint32_t isp_int_get_mmu_irq_line(struct isp_int_ctxs_com ctxs_com);
 

@@ -60,7 +60,7 @@ static void ispint_hist_cal_done(enum isp_context_hw_id hw_idx, void *isp_handle
 	return;
 }
 
-int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
+int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t irq_line)
 {
 	struct isp_pipe_dev *dev = NULL;
 	struct isp_hw_context *pctx_hw = NULL;
