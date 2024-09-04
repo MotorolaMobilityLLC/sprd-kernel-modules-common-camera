@@ -90,6 +90,7 @@ struct dcam_online_port {
 	uint32_t scaler_sel;/* 0: bining, 1: RDS, 2&3: bypass */
 	uint32_t zoom_ratio_w;
 	uint32_t total_zoom_crop_w;
+	struct img_trim ori_user_trim;
 	struct img_trim next_roi;
 	struct img_size in_size;
 	struct img_trim in_trim;

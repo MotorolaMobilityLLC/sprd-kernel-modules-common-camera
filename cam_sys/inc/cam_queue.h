@@ -108,6 +108,7 @@ struct cam_zoom_base {
 	uint32_t ratio_width;
 	uint32_t total_crop_width;
 	uint32_t need_post_proc;
+	struct img_trim ori_user_crop;
 	struct img_size src;
 	struct img_trim crop;
 	struct img_size dst;

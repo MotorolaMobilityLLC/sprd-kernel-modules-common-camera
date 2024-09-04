@@ -381,6 +381,7 @@ static int camzoom_port_info_cfg(struct cam_zoom_port *zoom_port,
 			zoom_base->dst = param->dcam_dst[node_type][zoom_port->port_id];
 			zoom_base->ratio_width = param->zoom_ratio_width;
 			zoom_base->total_crop_width = param->total_crop_width;
+			zoom_base->ori_user_crop = param->ori_user_crop;
 			valid = 1;
 			CAM_ZOOM_DEBUG("%s: dcam port %d size %d %d trim %d %d %d %d dst %d %d\n",
 				cam_node_name_get(node_type), zoom_port->port_id, zoom_base->src.w, zoom_base->src.h,
@@ -966,6 +967,10 @@ int cam_zoom_channel_size_config(
 	zoom_info.zoom_ratio_width = ch_uinfo->zoom_ratio_base.w;
 	zoom_info.total_crop_width = channel->total_trim_dcam.size_x;
 	zoom_info.dcam_src_size = zoom_info.sn_rect_size;
+	zoom_info.ori_user_crop.start_x = channel->ch_uinfo.src_crop.x;
+	zoom_info.ori_user_crop.start_y = channel->ch_uinfo.src_crop.y;
+	zoom_info.ori_user_crop.size_x = channel->ch_uinfo.src_crop.w;
+	zoom_info.ori_user_crop.size_y = channel->ch_uinfo.src_crop.h;
 	if (IS_VALID_DCAM_IMG_PORT(channel->dcam_port_id)) {
 		node_type = CAM_NODE_TYPE_DCAM_ONLINE;
 		zoom_info.dcam_crop[node_type][channel->dcam_port_id] = channel->trim_dcam;
@@ -1252,6 +1257,7 @@ int cam_zoom_frame_base_get(struct cam_zoom_base *zoom_base, struct cam_zoom_ind
 					zoom_base->dst = zoom_port->zoom_base.dst;
 					zoom_base->ratio_width = zoom_port->zoom_base.ratio_width;
 					zoom_base->total_crop_width = zoom_port->zoom_base.total_crop_width;
+					zoom_base->ori_user_crop = zoom_port->zoom_base.ori_user_crop;
 					zoom_base->need_post_proc = zoom_port->zoom_base.need_post_proc;
 					break;
 				}
