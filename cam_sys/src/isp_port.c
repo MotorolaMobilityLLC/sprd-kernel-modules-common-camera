@@ -1515,7 +1515,7 @@ static int ispport_video_slowmotion(struct isp_port *port, struct isp_port_cfg *
 					}
 				} while ((!out_frame) && (cnt < TIMEOUT_WAIT_FOR_VALID_BUFFER));
 				if (cnt == TIMEOUT_WAIT_FOR_VALID_BUFFER)
-					pr_err("fail to wait valid slw vid buffer, timeout.\n");
+					pr_err("fail to wait valid slw vid buffer timeout, target_fid %d\n", port_cfg->target_fid);
 				if (out_frame)
 					pr_debug("sync success, user_fid=%d, mfd=0x%x\n",
 						out_frame->common.user_fid, out_frame->common.buf.mfd);

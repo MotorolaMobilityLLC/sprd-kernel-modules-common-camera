@@ -315,10 +315,36 @@ static int ispnode_postproc_irq(
 	return ret;
 }
 
+static uint32_t ispnode_slw_need_vid_num(struct isp_node_uinfo *uinfo)
+{
+	uint32_t vid_valid_count = 0, res_num = 0, valid_cnt = 0;
+
+	if (uinfo->stage_a_valid_count == 0)
+		return (uinfo->slowmotion_count - 1);
+
+	if (uinfo->frame_num.stage_a_frame_num > 0) {
+		res_num = uinfo->frame_num.stage_a_frame_num;
+		valid_cnt = uinfo->stage_a_valid_count;
+	} else if (uinfo->frame_num.stage_b_frame_num > 0) {
+		res_num = uinfo->frame_num.stage_b_frame_num;
+		valid_cnt = uinfo->slowmotion_count;
+	} else if(uinfo->frame_num.stage_c_frame_num > 0) {
+		res_num = uinfo->frame_num.stage_c_frame_num;
+		valid_cnt = uinfo->stage_a_valid_count;
+	} else if (uinfo->stage_a_valid_count)
+		return 0;
+
+	if ((res_num / valid_cnt) >= 1)
+		vid_valid_count = valid_cnt - 1;
+	else
+		vid_valid_count = res_num % valid_cnt;
+	return vid_valid_count;
+}
+
 static uint32_t ispnode_fid_across_context_get(struct isp_node *inode, enum camera_id cam_id)
 {
 	struct isp_port *port = NULL;
-	uint32_t target_fid = 0, port_fid = 0;
+	uint32_t target_fid = 0, port_fid = 0, vid_valid_count = 0, is_pre_reserved = 0;
 
 	if (!inode)
 		return CAMERA_RESERVE_FRAME_NUM;
@@ -328,11 +354,18 @@ static uint32_t ispnode_fid_across_context_get(struct isp_node *inode, enum came
 	CAM_QUEUE_FOR_EACH_ENTRY(port, &inode->port_queue.head, list) {
 		if (port->type == PORT_TRANSFER_OUT && atomic_read(&port->user_cnt) > 0) {
 			port->port_cfg_cb_func(&port_fid, ISP_PORT_UFRAME_FID_GET, port);
+			if (port->port_id == PORT_PRE_OUT && port_fid == CAMERA_RESERVE_FRAME_NUM)
+				is_pre_reserved = 1;
 			target_fid = min(target_fid, port_fid);
 			pr_debug("port%d user_fid %u\n", port->port_id, port_fid);
 		}
 	}
-	pr_debug("target_fid %u, cam_id = %d\n", target_fid, cam_id);
+
+	if (is_pre_reserved && inode->uinfo.enable_slowmotion) {
+		vid_valid_count = ispnode_slw_need_vid_num(&inode->uinfo);
+		target_fid = target_fid + vid_valid_count;
+	}
+	pr_debug("target_fid %u, cam_id = %d, is_pre_reserved = %d\n", target_fid, cam_id, is_pre_reserved);
 
 	return target_fid;
 }
@@ -776,32 +809,6 @@ static int ispnode_copy_param(struct cam_ispblk_frame *param_frame, struct isp_n
 		}
 	}
 	return ret;
-}
-
-static uint32_t ispnode_slw_need_vid_num(struct isp_node_uinfo *uinfo)
-{
-	uint32_t vid_valid_count = 0, res_num = 0, valid_cnt = 0;
-
-	if (uinfo->stage_a_valid_count == 0)
-		return (uinfo->slowmotion_count - 1);
-
-	if (uinfo->frame_num.stage_a_frame_num > 0) {
-		res_num = uinfo->frame_num.stage_a_frame_num;
-		valid_cnt = uinfo->stage_a_valid_count;
-	} else if (uinfo->frame_num.stage_b_frame_num > 0) {
-		res_num = uinfo->frame_num.stage_b_frame_num;
-		valid_cnt = uinfo->slowmotion_count;
-	} else if(uinfo->frame_num.stage_c_frame_num > 0) {
-		res_num = uinfo->frame_num.stage_c_frame_num;
-		valid_cnt = uinfo->stage_a_valid_count;
-	} else if (uinfo->stage_a_valid_count)
-		return 0;
-
-	if ((res_num / valid_cnt) >= 1)
-		vid_valid_count = valid_cnt - 1;
-	else
-		vid_valid_count = res_num % valid_cnt;
-	return vid_valid_count;
 }
 
 static void ispnode_3dnr_cap_stream_state_set(struct isp_node *node, struct camera_frame *pframe)
