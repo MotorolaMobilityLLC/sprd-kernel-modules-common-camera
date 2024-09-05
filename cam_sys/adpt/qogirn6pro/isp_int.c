@@ -16,6 +16,7 @@
 #include "isp_int.h"
 #include "isp_int_common.h"
 #include "isp_reg.h"
+#include "isp_fmcu.h"
 
 #ifdef pr_fmt
 #undef pr_fmt
@@ -37,12 +38,13 @@ static const uint32_t isp_irq_process[] = {
 	ISP_INT_FMCU_STORE_DONE,
 };
 
-int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
+int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle, uint32_t irq_line)
 {
-	uint32_t idx = 0;
+	uint32_t idx = 0, cmd_num = 0;
 	unsigned long addr = 0;
 	struct isp_pipe_dev *dev = NULL;
 	struct isp_hw_context *pctx_hw = NULL;
+	struct isp_fmcu_ctx_desc *fmcu_ctx = NULL;
 	uint32_t isp_int_base[ISP_CONTEXT_HW_NUM] = {
 		ISP_P0_INT_BASE, ISP_P1_INT_BASE,
 		ISP_C0_INT_BASE, ISP_C1_INT_BASE,
@@ -50,6 +52,8 @@ int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
 
 	dev = (struct isp_pipe_dev *)isp_handle;
 	pctx_hw = &dev->hw_ctx[hw_idx];
+
+	fmcu_ctx = (struct isp_fmcu_ctx_desc *)pctx_hw->fmcu_handle;
 	idx = pctx_hw->cfg_id;
 	if (idx >= ISP_CONTEXT_SW_NUM) {
 		pr_err("fail to get sw_id:%d for hw_idx=%d\n", idx, hw_idx);
@@ -283,6 +287,20 @@ int ispint_err_pre_proc(enum isp_context_hw_id hw_idx, void *isp_handle)
 			ISP_REG_RD(idx, addr + 4),
 			ISP_REG_RD(idx, addr + 8),
 			ISP_REG_RD(idx, addr + 12));
+	}
+
+	if ((irq_line & (1 << ISP_INT_FMCU_CMD_ERROR)) && fmcu_ctx) {
+		addr = (unsigned long)fmcu_ctx->cmd_buf[!fmcu_ctx->cur_buf_id];
+		cmd_num = (uint32_t)fmcu_ctx->cmdq_pos[!fmcu_ctx->cur_buf_id] / 2;
+		pr_info("cmd num %d\n", cmd_num);
+		for (idx = 0; idx <= cmd_num; idx += 2) {
+			pr_info("a:0x%08x c: 0x%08x | a:0x%08x c: 0x%08x\n",
+				*(uint32_t *)(addr + 4),
+				*(uint32_t *)(addr),
+				*(uint32_t *)(addr + 12),
+				*(uint32_t *)(addr + 8));
+			addr += 16;
+		}
 	}
 
 	return 0;

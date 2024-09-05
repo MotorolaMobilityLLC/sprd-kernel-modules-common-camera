@@ -934,7 +934,8 @@ static int dcamoffline_node_frame_start(void *param)
 			/* only for l3 icap scene */
 			if (pipeline->pipeline_graph->type ==
 				CAM_PIPELINE_ONLINERAW_2_COPY_2_USER_2_OFFLINEYUV) {
-				if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW) {
+				if (node->node_type == CAM_NODE_TYPE_DCAM_OFFLINE_LSC_RAW
+					|| node->csi_controller_idx == CSI_ID_0) {
 					pr_debug("update blc %d rgb %d lsc %d\n", pm->blc.blc_info.bypass,
 						pm->rgb.gain_info.bypass, pm->lsc.lens_info.bypass);
 					if (pm->blc.blc_info.bypass == 0) {

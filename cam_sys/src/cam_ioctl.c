@@ -434,7 +434,7 @@ static int camioctl_param_cfg(struct camera_module *module, unsigned long arg)
 						|| param.sub_block == DCAM_BLOCK_AFM || param.sub_block == DCAM_BLOCK_PDAF)
 					break;
 				/* it is strongly dependent on the hardware block to match the software  macor definition */
-				if (blk_type.sub_block <= DCAM_BLOCK_LSC) {
+				if (blk_type.sub_block <= DCAM_BLOCK_LSC && module->csi_controller_idx == CSI_ID_0) {
 					if (module->capture_type == CAM_CAPTURE_STOP) {
 						ret = CAM_PIPEINE_DCAM_OFFLINE_LSC_RAW_NODE_CFG(&module->channel[CAM_CH_CAP],
 							CAM_PIPELINE_CFG_BLK_PARAM, &param);

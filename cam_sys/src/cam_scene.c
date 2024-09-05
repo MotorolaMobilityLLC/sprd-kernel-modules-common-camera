@@ -3271,7 +3271,7 @@ int cam_scene_dcamoffline_lscraw_desc_get(void *module_ptr,
 		void *channel_ptr, struct dcam_offline_node_desc *dcam_offline_desc)
 {
 	int ret = 0;
-	uint32_t rawpath_id = 0;
+	uint32_t rawpath_id = 0, csi_controller_idx = 0;
 	struct cam_hw_info *hw = NULL;
 	struct camera_module *module = NULL;
 	struct channel_context *channel = NULL;
@@ -3281,9 +3281,15 @@ int cam_scene_dcamoffline_lscraw_desc_get(void *module_ptr,
 	hw = module->grp->hw_info;
 	rawpath_id = camcore_dcampath_id_convert(hw->ip_dcam[0]->dcamhw_abt->dcam_raw_path_id);
 
+	for (csi_controller_idx = 0; csi_controller_idx < CSI_ID_MAX; csi_controller_idx++) {
+		if (csi_controller_idx != module->csi_controller_idx) {
+			dcam_offline_desc->csi_controller_idx = csi_controller_idx;
+			break;
+		}
+	}
+
 	dcam_offline_desc->dev = module->dcam_dev_handle;
 	dcam_offline_desc->buf_manager_handle = module->grp->global_buf_manager;
-	dcam_offline_desc->csi_controller_idx = CSI_ID_1;
 	dcam_offline_desc->pattern = module->cam_uinfo.sensor_if.img_ptn;
 	dcam_offline_desc->port_desc.endian = ENDIAN_LITTLE;
 	dcam_offline_desc->endian = ENDIAN_LITTLE;
