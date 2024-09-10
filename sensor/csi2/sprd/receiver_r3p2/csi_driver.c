@@ -1129,7 +1129,7 @@ void dphy_afe_cali(struct csi_dt_node_info *dt_info, int32_t idx){
 		phy_write(idx, 0xd0, 0, BIT_6 | BIT_5);
 
 }
-static int csi_reset[CSI_MAX_COUNT] = {0, 0, 0};
+static atomic_t csi_reset[CSI_MAX_COUNT] = {{0}, {0}, {0}};
 
 void csi_phy_init(struct csi_dt_node_info *dt_info, int32_t idx)
 {
@@ -1156,18 +1156,16 @@ void csi_phy_init(struct csi_dt_node_info *dt_info, int32_t idx)
 	}
 
 	spin_lock_irqsave(&csi_reset_lock[idx], flag);
-	if (csi_reset[idx] < 0)
-		csi_reset[idx] = 0;
 
-	pr_info("csi_reset[%d] %d\n", idx, csi_reset[idx]);
-	if(csi_reset[idx] == 0){
+	pr_info("csi_reset[%d] %d\n", idx, atomic_read(&csi_reset[idx]));
+	if(atomic_add_return(1, &csi_reset[idx]) == 1){
 		csi_ahb_reset(phy, dt_info->controller_id);
 		csi_reset_controller(idx);
 		csi_shut_down_phy(0, idx);
 		csi_reset_phy(idx);
 		csi_phy_testclr(dt_info->controller_id, &dt_info->phy);
 	}
-	csi_reset[idx]++;
+
 	spin_unlock_irqrestore(&csi_reset_lock[idx], flag);
 
 	switch (phy->phy_id) {
@@ -1309,10 +1307,10 @@ void csi_event_enable(int32_t idx)
 
 void csi_close(int32_t idx)
 {
-	pr_info("csi_reset[%d] %d\n", idx, csi_reset[idx]);
+	pr_info("csi_reset[%d] %d\n", idx, atomic_read(&csi_reset[idx]));
 	csi_shut_down_phy(1, idx);
 	csi_reset_phy(idx);
-	csi_reset[idx]--;
+	atomic_add_unless(&csi_reset[idx], -1, 0);
 	//if(csi_reset[idx] == 0)
 	//	csi_reset_controller(idx);
 }
