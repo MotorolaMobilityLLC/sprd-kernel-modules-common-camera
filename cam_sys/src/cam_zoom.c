@@ -870,16 +870,15 @@ int cam_zoom_channel_size_calc(struct camera_module *module)
 	}
 
 	if (ch_cap->enable) {
+		ch_cap->xtm_zoom.isp_scaler_crop_need = isp_scaler_crop_need;
+		ch_cap->xtm_zoom.dcam_out = dcam_out;
+		ch_cap->xtm_zoom.trim_c = trim_c;
 		if (isp_scaler_crop_need && (trim_c.size_x < dcam_out.w || trim_c.size_y < dcam_out.h)) {
 			trim_c.size_x = dcam_out.w;
 			trim_c.size_y = dcam_out.h;
 			trim_c.start_x = ((ch_cap->ch_uinfo.src_size.w - trim_c.size_x) >> 1) & ~1;
 			trim_c.start_y = ((ch_cap->ch_uinfo.src_size.h - trim_c.size_y) >> 1) & ~1;
 			pr_info("trim_c new: %u %u %u %u\n", trim_c.start_x, trim_c.start_y, trim_c.size_x, trim_c.size_y);
-			ch_cap->latest_user_crop.x = trim_c.start_x;
-			ch_cap->latest_user_crop.y = trim_c.start_y;
-			ch_cap->latest_user_crop.w = trim_c.size_x;
-			ch_cap->latest_user_crop.h = trim_c.size_y;
 		}
 		ch_cap->trim_dcam = trim_c;
 		ch_cap->dst_dcam.w = ch_cap->trim_dcam.size_x;
@@ -910,7 +909,7 @@ int cam_zoom_channel_size_config(
 {
 	int ret = 0;
 	uint32_t need_raw_port = 0, raw_port_id = 0, raw2yuv_port_id = 0;
-	uint32_t node_type = CAM_NODE_TYPE_MAX;
+	uint32_t node_type = CAM_NODE_TYPE_MAX, isp_scaler_crop_need = 0;
 	struct channel_context *ch_cap = NULL;
 	struct channel_context *ch_vid = NULL;
 	struct channel_context *ch_vir = NULL;
@@ -918,6 +917,8 @@ int cam_zoom_channel_size_config(
 	struct cam_hw_info *hw = NULL;
 	struct cam_zoom_desc zoom_info = {0};
 	struct cam_zoom_base raw_zoom_base = {0};
+	struct img_trim trim_c = {0};
+	struct img_size dcam_out = {0};
 
 	if (!module || !channel) {
 		pr_err("fail to get valid param %p %p\n", module, channel);
@@ -1055,6 +1056,18 @@ int cam_zoom_channel_size_config(
 	}
 
 	ret = cam_zoom_param_set(&zoom_info);
+
+	if (channel->ch_id == CAM_CH_CAP && ch_cap->enable) {
+		isp_scaler_crop_need = ch_cap->xtm_zoom.isp_scaler_crop_need;
+		dcam_out = ch_cap->xtm_zoom.dcam_out;
+		trim_c = ch_cap->xtm_zoom.trim_c;
+		if (isp_scaler_crop_need && (trim_c.size_x < dcam_out.w || trim_c.size_y < dcam_out.h)) {
+			ch_cap->latest_user_crop.x = ch_cap->trim_dcam.start_x;
+			ch_cap->latest_user_crop.y = ch_cap->trim_dcam.start_y;
+			ch_cap->latest_user_crop.w = ch_cap->trim_dcam.size_x;
+			ch_cap->latest_user_crop.h = ch_cap->trim_dcam.size_y;
+		}
+	}
 
 	if (channel->nonzsl_pre_pipeline) {
 		uint32_t ratio = 1;

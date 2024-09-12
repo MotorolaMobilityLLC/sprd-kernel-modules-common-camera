@@ -2263,6 +2263,7 @@ static void camcore_channel_default_param_set(struct channel_context *channel, u
 	channel->ch_uinfo.sensor_raw_fmt = -1;
 	channel->dump_ee_buf_cnt = 0;
 	channel->blk_pm.idx = DCAM_HW_CONTEXT_MAX;
+	channel->xtm_zoom.isp_scaler_crop_need = 0;
 	cam_block_dcam_init(&channel->blk_pm);
 	init_completion(&channel->alloc_com);
 	init_completion(&channel->stream_on_buf_com);
