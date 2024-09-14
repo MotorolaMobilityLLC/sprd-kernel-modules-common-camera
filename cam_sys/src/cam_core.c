@@ -2268,8 +2268,10 @@ static int camcore_virtual_sensor_proc(struct camera_module *module,
 	src_frame->common.link_from.node_type = CAM_NODE_TYPE_USER;
 	src_frame->common.link_from.node_id = CAM_LINK_DEFAULT_NODE_ID;
 	ret = cam_buf_ionbuf_get(&src_frame->common.buf);
-	if (ret)
+	if (ret) {
+		pr_err("fail to get ion buffer\n");
 		goto virtualsensor_src_fail;
+	}
 
 	ret = CAM_PIPEINE_DCAM_ONLINE_NODE_CFG(ch, CAM_PIPELINE_CFG_FETCH_BUF, src_frame);
 	if (ret)
@@ -2583,6 +2585,7 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 		pframe = cam_queue_empty_frame_get(CAM_FRAME_GENERAL);
 		ret |= get_user(pframe->common.buf.mfd, &uparam->fd_array[i]);
 		if (pframe->common.buf.mfd == 0) {
+			pr_warn("warning: invalid buffer from user\n");
 			cam_queue_empty_frame_put(pframe);
 			continue;
 		}
@@ -2658,7 +2661,10 @@ static int camcore_postproc_param_get(struct camera_module *module, struct cam_p
 					!module->grp->hw_info->ip_isp->isphw_abt->fetch_raw_support) {
 					postproc_param->icap_dump_frm = pfrm[3];
 					postproc_param->need_cfg_icap = 1;
-					pfrm[3]->common.channel_id = CAM_CH_RAW;
+					if (!pfrm[3])
+						postproc_param->need_cfg_icap = 0;
+					else
+						pfrm[3]->common.channel_id = CAM_CH_RAW;
 				}
 			} else {
 				postproc_param->need_update_zoom = 1;

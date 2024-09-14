@@ -443,6 +443,7 @@ void dcam_int_common_nr3_port_done(void *param)
 
 	irq_proc.of = CAP_DATA_DONE;
 	irq_proc.is_nr3_done = 1;
+	irq_proc.dcam_port_id = PORT_DCAM_OUT_MAX;
 	dcam_hw_ctx->dcam_irq_cb_func(&irq_proc, dcam_hw_ctx->dcam_irq_cb_handle);
 }
 

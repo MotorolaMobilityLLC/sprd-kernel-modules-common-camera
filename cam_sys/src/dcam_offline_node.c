@@ -1051,7 +1051,8 @@ input_err:
 	}
 	complete(&node->slice_done);
 	complete(&node->frm_done);
-	complete(&node->dev->fetch_done);
+	if (node->hw_ctx->is_virtualsensor_proc)
+		complete(&node->dev->fetch_done);
 	dcamoffline_ctx_unbind(node);
 	up_read(node->switch_recovery_lock);
 	return ret;

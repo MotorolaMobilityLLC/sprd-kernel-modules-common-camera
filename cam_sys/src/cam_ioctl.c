@@ -2197,10 +2197,6 @@ static int camioctl_capture_stop(struct camera_module *module,
 				CAM_PIPEINE_SHUTOFF_PARAM_CFG(ch, pipeline_shutoff);
 		}
 		ret = CAM_PIPEINE_FRAME_CACHE_NODE_CFG(ch, CAM_PIPELINE_CFG_CAP_PARAM, node_id, &cap_param);
-
-		if (module->channel[CAM_CH_RAW].need_dcam_raw)
-			ret = CAM_PIPEINE_DCAM_ONLINE_OUT_PORT_CFG(ch, ch->raw_port_id,
-				CAM_PIPELINE_CFG_ALTER_BUF_CLR, NULL);
 	}
 
 	if (module->cam_uinfo.alg_type == ALG_TYPE_CAP_AINR &&

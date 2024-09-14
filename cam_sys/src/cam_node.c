@@ -1347,6 +1347,7 @@ static int camnode_outbuf_back(void *handle, void *in_param)
 	int ret = 0;
 	struct cam_node *node = NULL;
 	struct cam_node_cfg_param *node_param = NULL;
+	struct cam_frame *pframe = NULL;
 
 	if (!handle || !in_param) {
 		pr_err("fail to get valid input ptr %p %p\n", handle, in_param);
@@ -1357,7 +1358,11 @@ static int camnode_outbuf_back(void *handle, void *in_param)
 	node_param = (struct cam_node_cfg_param *)in_param;
 	switch (node->node_graph->type) {
 	case CAM_NODE_TYPE_DCAM_ONLINE:
-		ret = node->ops.cfg_port_param(node, PORT_CFG_BUFFER_SET, node_param);
+		pframe = (struct cam_frame *)node_param->param;
+		if (pframe->common.cfg_to_alter_q ==  CAM_ENABLE)
+			ret = dcam_online_node_cfg_alter_buf(node->handle, node_param);
+		else
+			ret = node->ops.cfg_port_param(node, PORT_CFG_BUFFER_SET, node_param);
 		break;
 	case CAM_NODE_TYPE_DCAM_OFFLINE:
 	case CAM_NODE_TYPE_DCAM_OFFLINE_BPC_RAW:

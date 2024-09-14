@@ -181,8 +181,8 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 	slice_info = &node->hw_ctx->slice_info;
 
 	if (slice_info->slice_num > 0) {
-		pr_debug("dcam%d fetch slice num %d count %d\n",
-			online_node->hw_ctx_id, slice_info->slice_num, slice_info->slice_count);
+		pr_debug("dcam%d fetch slice num %d count %d, offline_pre %d\n",
+			online_node->hw_ctx_id, slice_info->slice_num, slice_info->slice_count, node->offline_pre_en);
 		for (i = DCAM_PATH_FULL; i <= DCAM_PATH_BIN; i++)
 			path_done[i] = atomic_read(&node->hw_ctx->path_done[i]);
 		if ((node->offline_pre_en && path_done[DCAM_PATH_FULL] == path_done[DCAM_PATH_BIN])
@@ -193,12 +193,6 @@ static int dcamfetch_done_proc(void *param, void *handle, struct dcam_hw_context
 		if (path_done[DCAM_PATH_FULL] != slice_info->slice_num
 			&& path_done[DCAM_PATH_BIN] != slice_info->slice_num)
 			return 0;
-	}
-
-	online_node->hw_ctx->sw_all_done &= ~(1 << (irq_proc->dcam_port_id));
-	if (!online_node->hw_ctx->sw_all_done && hw_ctx->virtualsensor_dec_int_done == 0) {
-		dcam_online_mipi_fetch_reset(node->hw_ctx);
-		complete(&online_node->dev->fetch_done);
 	}
 
 	CAM_QUEUE_FOR_EACH_ENTRY(dcam_port, &online_node->port_queue.head, list) {
@@ -240,7 +234,6 @@ return_fetch_buf:
 				if (online_node->data_cb_func)
 					online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, frame, online_node->data_cb_handle);
 			}
-			complete(&node->frm_done);
 			break;
 		case PORT_BIN_OUT:
 			cnt = atomic_read(&dcam_port->set_frm_cnt);
@@ -302,7 +295,6 @@ bin_return_fetch_buf:
 					if (online_node->data_cb_func)
 						online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, frame, online_node->data_cb_handle);
 				}
-				complete(&node->frm_done);
 			}
 			break;
 		default:
@@ -311,6 +303,12 @@ bin_return_fetch_buf:
 			break;
 		}
 	}
+	online_node->hw_ctx->sw_all_done &= ~(1 << (irq_proc->dcam_port_id));
+	if (!online_node->hw_ctx->sw_all_done) {
+		dcam_online_mipi_fetch_reset(&node->online_node);
+		complete(&online_node->dev->fetch_done);
+	}
+
 	return ret;
 }
 
@@ -361,10 +359,10 @@ static int dcamfetch_irq_proc(void *param, void *handle)
 			atomic_inc(&hw_ctx->path_done[path_id]);
 			dcamfetch_done_proc(param, handle, hw_ctx);
 		} else {
-			if (irq_proc->dcam_port_id == PORT_RAW_OUT && !irq_proc->is_nr3_done) {
-				online_node->hw_ctx->sw_all_done &= ~(1 << PORT_RAW_OUT);
-				if (!online_node->hw_ctx->sw_all_done && hw_ctx->virtualsensor_dec_int_done == 0) {
-					dcam_online_mipi_fetch_reset(online_node->hw_ctx);
+			if (irq_proc->dcam_port_id == PORT_RAW_OUT || irq_proc->is_nr3_done) {
+				online_node->hw_ctx->sw_all_done &= ~(1 << irq_proc->dcam_port_id);
+				if (!online_node->hw_ctx->sw_all_done) {
+					dcam_online_mipi_fetch_reset(online_node);
 					complete(&online_node->dev->fetch_done);
 				}
 			}
@@ -386,8 +384,10 @@ static int dcamfetch_frm_set(struct dcam_fetch_node *node, void *param)
 	pframe = (struct cam_frame *)param;
 	pframe->common.priv_data = node;
 	ret = CAM_QUEUE_ENQUEUE(&node->in_queue, &pframe->list);
-	if (ret)
+	if (ret) {
+		pr_err("fail to enqueue src buffer cnt %d\n", node->in_queue.cnt);
 		return -1;
+	}
 	complete(&node->thread.thread_com);
 
 	return ret;
@@ -508,14 +508,7 @@ static int dcamfetch_hw_frame_param_set(struct dcam_hw_context *hw_ctx, void *de
 	hw = hw_ctx->hw;
 	dcam_hwctx_frame_param_set(hw_ctx);
 	dcam_hwctx_binning_4in1_set(hw_ctx);
-	if (hw_ctx->is_virtualsensor_proc) {
-		ret = wait_for_completion_interruptible_timeout(&dev->fetch_done, DCAM_OFFLINE_TIMEOUT);
-		if (ret <= 0) {
-			pr_err("fail to wait as dcam%d offline fetch timeout. ret: %d\n",
-				hw_ctx->hw_ctx_id, ret);
-			return -EFAULT;
-		}
-	}
+
 	ret = dcam_hwctx_fetch_set(hw_ctx);
 	hw->dcam_ioctl(hw, hw_ctx->hw_ctx_id, DCAM_HW_CFG_RECORD_ADDR, hw_ctx);
 	return ret;
@@ -641,7 +634,6 @@ static int dcamfetch_node_frame_start(void *param)
 	struct dcam_hw_path_start *hw_start = NULL;
 	struct dcam_hw_path_size *hw_size = NULL;
 	struct dcam_hw_cfg_store_addr *hw_store = NULL;
-
 	struct cam_frame *pframe = NULL;
 	struct dcam_isp_k_block *pm = NULL;
 	struct dcam_offline_slice_info *slice = NULL;
@@ -655,7 +647,7 @@ static int dcamfetch_node_frame_start(void *param)
 	}
 
 	pr_debug("dcam fetch frame start %p\n", param);
-	ret = wait_for_completion_interruptible_timeout(&node->frm_done, DCAM_OFFLINE_TIMEOUT);
+	ret = wait_for_completion_interruptible_timeout(&online_node->dev->fetch_done, DCAM_OFFLINE_TIMEOUT);
 	if (ret <= 0) {
 		pframe = CAM_QUEUE_DEQUEUE(&node->in_queue, struct cam_frame, list);
 		if (!pframe) {
@@ -681,9 +673,6 @@ static int dcamfetch_node_frame_start(void *param)
 		online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe, online_node->data_cb_handle);
 		return ret;
 	}
-
-	for (i = DCAM_PATH_FULL; i <= DCAM_PATH_BIN; i++)
-		atomic_set(&online_node->hw_ctx->path_done[i], 0);
 
 	slice = &online_node->hw_ctx->slice_info;
 	pframe = dcamfetch_cycle_frame(node);
@@ -757,7 +746,12 @@ static int dcamfetch_node_frame_start(void *param)
 			dcam_port->port_id == PORT_FULL_OUT ||
 			dcam_port->port_id == PORT_RAW_OUT)
 			online_node->hw_ctx->sw_all_done |= 1 << (dcam_port->port_id);
+		if (online_node->is_3dnr)
+			online_node->hw_ctx->sw_all_done |= 1 << (PORT_DCAM_OUT_MAX);
 	}
+
+	for (i = DCAM_PATH_FULL; i <= DCAM_PATH_BIN; i++)
+		atomic_set(&online_node->hw_ctx->path_done[i], 0);
 
 	dcam_slice_hw_info_set(slice, pframe, lbuf_width, &online_node->blk_pm);
 	ret = dcamfetch_hw_frame_param_set(online_node->hw_ctx, online_node->dev);
@@ -781,7 +775,6 @@ fetch_return_buf:
 	online_node->data_cb_func(CAM_CB_DCAM_RET_SRC_BUF, pframe, online_node->data_cb_handle);
 fetch_input_err:
 	complete(&node->slice_done);
-	complete(&node->frm_done);
 	complete(&online_node->dev->fetch_done);
 	return ret;
 }
@@ -918,7 +911,7 @@ int dcam_fetch_node_stop_proc(struct dcam_fetch_node *node, void *param)
 		return ret;
 
 	camthread_stop(&node->thread);
-	ret = wait_for_completion_interruptible_timeout(&node->frm_done, DCAM_OFFLINE_TIMEOUT);
+	ret = wait_for_completion_interruptible_timeout(&node->online_node.dev->fetch_done, DCAM_OFFLINE_TIMEOUT);
 	if (ret == 0)
 		pr_err("fail to wait node %d, timeout.\n", node->online_node.node_id);
 	else
@@ -993,10 +986,10 @@ void *dcam_fetch_node_get(uint32_t node_id, struct dcam_fetch_node_desc *param)
 	CAM_QUEUE_INIT(&node->online_node.port_queue, PORT_DCAM_OUT_MAX, NULL);
 	node->online_node.node_id = node_id;
 	node->online_node.node_type = param->online_node_desc->node_type;
-	init_completion(&node->frm_done);
-	complete(&node->frm_done);
 	init_completion(&node->slice_done);
 	complete(&node->slice_done);
+	init_completion(&node->online_node.dev->fetch_done);
+	complete(&node->online_node.dev->fetch_done);
 	CAM_QUEUE_INIT(&node->in_queue, DCAM_FETCH_IN_Q_LEN, dcamfetch_src_frame_ret);
 	CAM_QUEUE_INIT(&node->proc_queue, DCAM_FETCH_PROC_Q_LEN, dcamfetch_src_frame_ret);
 	thrd = &node->thread;

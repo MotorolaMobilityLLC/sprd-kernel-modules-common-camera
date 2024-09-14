@@ -1581,10 +1581,14 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 				!node->param_frame_sync && !node->need_dcam_raw) || (port->port_id == PORT_FULL_OUT &&
 				node->alg_type == ALG_TYPE_CAP_XDR && cam_node->need_fetch == CAM_DISABLE &&
 				hw->ip_dcam[0]->dcamhw_abt->bpc_raw_support == CAM_ENABLE)) {
-				if ((port->port_id != PORT_FULL_OUT) && (port->port_cfg_cb_func)) {
+				if (port->port_cfg_cb_func) {
 					port->port_cfg_cb_func((void *)&frame, DCAM_PORT_BUFFER_CFG_GET, port);
-					if (frame)
-						cam_queue_empty_frame_put(frame);
+					if (frame) {
+						if (!frame->common.is_reserved)
+							ret = port->port_cfg_cb_func(frame, DCAM_PORT_BUFFER_CFG_SET, port);
+						else
+							cam_queue_empty_frame_put(frame);
+					}
 				}
 				CAM_NODE_SHUTOFF_PARAM_INIT(node_shutoff);
 				node_shutoff.outport_shutoff[port->port_id].port_id = port->port_id;
@@ -1833,15 +1837,19 @@ static int dcamonline_dummy_proc(struct dcam_online_node *node, void *param, str
 	return 0;
 }
 
-void dcam_online_mipi_fetch_reset(struct dcam_hw_context *hw_ctx)
+void dcam_online_mipi_fetch_reset(struct dcam_online_node *node)
 {
 	int ret = 0;
+	struct dcam_hw_context *hw_ctx = NULL;
 
-	ret = hw_ctx->hw->dcam_ioctl(hw_ctx->hw, hw_ctx->hw_ctx_id,
-		DCAM_HW_CFG_MIPI_CAP_FETCH_RESET, &hw_ctx->hw_ctx_id);
-	if (ret == 1)
-		dcam_hwctx_slice_force_copy(hw_ctx, 1);
-	pr_debug("mipi fetch reset done\n");
+	if (node->alg_type != ALG_TYPE_DEFAULT) {
+		hw_ctx = node->hw_ctx;
+		ret = hw_ctx->hw->dcam_ioctl(hw_ctx->hw, hw_ctx->hw_ctx_id,
+			DCAM_HW_CFG_MIPI_CAP_FETCH_RESET, &hw_ctx->hw_ctx_id);
+		if (ret == 1)
+			dcam_hwctx_slice_force_copy(hw_ctx, 1);
+	}
+	pr_debug("mipi fetch reset. type %d\n", node->alg_type);
 }
 
 int dcam_online_set_raw_sel(void *handle, void *param)

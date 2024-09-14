@@ -136,7 +136,7 @@ struct dcam_online_node {
 	void *shutoff_cfg_cb_handle;
 };
 
-void dcam_online_mipi_fetch_reset(struct dcam_hw_context *hw_ctx);
+void dcam_online_mipi_fetch_reset(struct dcam_online_node *node);
 int dcam_online_node_fid_get(void *handle, void *param);
 int dcam_online_node_cfg_alter_buf(void *handle, void *param);
 int dcam_online_node_clr_alter_buf(void *handle, void *param);
