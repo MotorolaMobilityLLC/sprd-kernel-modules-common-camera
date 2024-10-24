@@ -1630,7 +1630,7 @@ static int dcamonline_dev_start(struct dcam_online_node *node, void *param)
 err:
 	if (node->nr3_frm)
 		cam_queue_empty_frame_put(node->nr3_frm);
-
+	dcamonline_ctx_unbind(node);
 	return ret;
 }
 
