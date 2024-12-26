@@ -1140,10 +1140,10 @@ static int camcore_pipeline_callback(enum cam_cb_type type, void *param, void *p
 		}
 
 		pframe->common.evt = IMG_TX_DONE;
-		if (pframe->common.channel_id == CAM_CH_CAP && pframe->common.raw_src == ORI_RAW_SRC_SEL)
-			pframe->common.irq_property = CAM_FRAME_ORIGINAL_RAW;
 		if (pframe->common.irq_type == CAMERA_IRQ_4IN1_DONE)
 			pframe->common.channel_id = CAM_CH_RAW;
+                if (pframe->common.channel_id == CAM_CH_CAP && pframe->common.raw_src == ORI_RAW_SRC_SEL)
+                        pframe->common.irq_property = CAM_FRAME_ORIGINAL_RAW;
 		if (pframe->common.irq_type != CAMERA_IRQ_4IN1_DONE)
 			pframe->common.irq_type = CAMERA_IRQ_IMG;
 		if (pframe->common.irq_property == CAM_FRAME_ORIGINAL_RAW)

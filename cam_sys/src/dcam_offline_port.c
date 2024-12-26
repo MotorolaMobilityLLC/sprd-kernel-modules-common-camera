@@ -270,7 +270,7 @@ static int dcamoffline_port_param_get(void *handle, void *param)
 	buf_desc.mmu_type = CAM_BUF_IOMMUDEV_DCAM;
 	frame = cam_buf_manager_buf_dequeue(&dcam_port->unprocess_pool, &buf_desc, dcam_port->buf_manager_handle);
 	if (!frame) {
-		if (dcam_port->port_id == PORT_OFFLINE_RAW_OUT && dcam_port->offline_need_dcam_raw) {
+		if ((dcam_port->port_id == PORT_OFFLINE_RAW_OUT && dcam_port->offline_need_dcam_raw) || (dcam_port->port_id == PORT_OFFLINE_GTM_HIST_OUT)) {
 			pr_warn("warning: offline icap can not get buffer, skip port %d\n", dcam_port->port_id);
 			return 0;
 		}
