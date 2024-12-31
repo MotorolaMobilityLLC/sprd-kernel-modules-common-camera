@@ -670,6 +670,10 @@ struct sprd_img_auto_3dnr_mode {
 	uint32_t auto_3dnr_enable;
 };
 
+struct sprd_img_full_size_mode {
+	uint32_t full_size_enable;
+};
+
 struct sprd_img_longexp_mode {
 	uint32_t need_longexp;
 	uint32_t reserved;
@@ -1104,6 +1108,7 @@ struct sprd_cfg_param_status {
 #define SPRD_ISP_IO_CFG_PARAM_BUF_INIT   _IOWR(SPRD_IMG_IO_MAGIC, 86, struct isp_buf_param_init)
 #define SPRD_IMG_IO_SET_PRE_RAW_FLAG     _IOW(SPRD_IMG_IO_MAGIC, 87, uint32_t)
 #define SPRD_IMG_IO_PUT_OUTPUT_SIZE      _IOW(SPRD_IMG_IO_MAGIC, 88, struct sprd_img_parm)
+#define SPRD_IMG_IO_SET_FULL_SIZE_MODE   _IOW(SPRD_IMG_IO_MAGIC, 89, uint32_t)
 
 /*
  * Dump dcam register.

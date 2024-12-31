@@ -2460,6 +2460,29 @@ static int camioctl_auto_3dnr_mode_set(struct camera_module *module,
 	return ret;
 }
 
+static int camioctl_full_size_set(struct camera_module *module,
+		unsigned long arg)
+{
+	int ret = 0;
+	struct sprd_img_full_size_mode parm = {0};
+
+	if (!module) {
+		pr_err("fail to get valid param\n");
+		return -EINVAL;
+	}
+
+	memset((void *)&parm, 0, sizeof(parm));
+	ret = copy_from_user(&parm, (void __user *)arg, sizeof(parm));
+	if (ret) {
+		pr_err("fail to get user info ret %d\n", ret);
+		return -EFAULT;
+	}
+	module->full_size_enable = parm.full_size_enable;
+	pr_info("full_size_enable %d\n", module->full_size_enable);
+
+	return ret;
+}
+
 static int camioctl_capability_get(struct camera_module *module,
 		unsigned long arg)
 {

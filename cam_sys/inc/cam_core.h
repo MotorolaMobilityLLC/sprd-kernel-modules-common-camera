@@ -294,6 +294,7 @@ struct camera_module {
 	int64_t capture_times;/* *ns, timestamp get from start_capture */
 	enum capture_scene cap_scene;
 	enum cam_en_status auto_3dnr;/* 1: enable hw,and alloc buffer before stream on */
+	enum cam_en_status full_size_enable;
 	struct sprd_img_flash_info flash_info;
 	uint32_t flash_skip_fid;
 	enum dcam_path_state path_state;
